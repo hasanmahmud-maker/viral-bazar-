@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://viral-bazar.pages.dev/sitemap.xml
