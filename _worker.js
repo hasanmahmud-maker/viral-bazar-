@@ -1,0 +1,270 @@
+/**
+ * Viral Bazar — Cloudflare Pages advanced-mode worker (_worker.js).
+ * Server-side dynamic layer over the static Viral Bazar 2.0 build:
+ *  - SSR homepage: live products/settings/approved reviews from Supabase
+ *    injected as window.__VB_SSR__ + SEO/OG meta + JSON-LD ItemList.
+ *  - Same-origin /api/* proxy to Supabase Edge Functions / REST so the
+ *    browser never has to call supabase.co for orders/tracking/coupons/
+ *    fraud-check/courier/admin actions.
+ *  - Dynamic /product/<sku> pages with Product JSON-LD, /sitemap.xml,
+ *    /robots.txt generated server-side from live data.
+ *  - Everything else: static assets via env.ASSETS.
+ * Only the public anon/publishable key (already shipped in the site JS)
+ * is used here. No service-role or courier keys exist in this worker.
+ */
+
+const SUPABASE_URL = "https://emrqjzazsrbmzhdnrdln.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_7YYBlUxakcBtbrF0hdEKVA_dl2UujK-";
+const SITE_ORIGIN = "https://viral-bazar.pages.dev";
+
+const API_PROXY = {
+  "/api/order": "create-order",
+  "/api/track": "track-order",
+  "/api/coupon": "validate-coupon",
+  "/api/fraud-check": "fraud-check",
+  "/api/courier-dispatch": "courier-dispatch",
+  "/api/admin-order-action": "admin-order-action",
+};
+
+function sbHeaders(extra) {
+  return Object.assign(
+    { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY },
+    extra || {}
+  );
+}
+
+async function sbRest(path) {
+  const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+    headers: sbHeaders(),
+    cf: { cacheTtl: 60, cacheEverything: true },
+  });
+  if (!res.ok) throw new Error("Supabase REST " + res.status + " for " + path);
+  return res.json();
+}
+
+async function fetchLiveData() {
+  const [products, settings, reviews] = await Promise.all([
+    sbRest("products?select=*&is_active=eq.true&deleted_at=is.null&order=created_at.asc&limit=500"),
+    sbRest("shop_settings?select=*&limit=100"),
+    sbRest("review_screenshots?select=id,customer_name,source,image_url,rating,note,status,created_at&status=eq.approved&order=created_at.desc&limit=100"),
+  ]);
+  return { products, shop_settings: settings, reviews, fetched_at: new Date().toISOString() };
+}
+
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function jsonForScript(obj) {
+  return JSON.stringify(obj).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
+}
+
+function productName(p) { return p.name_en || p.name_bn || p.sku; }
+function productDesc(p) { return p.description_en || p.description_bn || ""; }
+function productImage(p) {
+  return p.image_url || (SITE_ORIGIN + "/assets/hero-default.webp");
+}
+
+function itemListJsonLd(products) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Viral Bazar products",
+    numberOfItems: products.length,
+    itemListElement: products.map((p, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      item: {
+        "@type": "Product",
+        name: productName(p),
+        sku: p.sku,
+        description: productDesc(p),
+        image: productImage(p),
+        url: SITE_ORIGIN + "/product/" + encodeURIComponent(p.sku),
+        offers: {
+          "@type": "Offer",
+          priceCurrency: "BDT",
+          price: Number(p.price || 0),
+          availability: Number(p.stock_quantity || 0) > 0
+            ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        },
+      },
+    })),
+  };
+}
+
+function ssrInjection(data) {
+  const products = data.products || [];
+  const desc = "Viral Bazar — household items, games and showpieces with cash on delivery across all 64 districts of Bangladesh. " +
+    products.length + " products available now.";
+  return [
+    '<meta name="description" content="' + escHtml(desc) + '" data-vb-ssr="1" />',
+    '<meta property="og:description" content="' + escHtml(desc) + '" data-vb-ssr="1" />',
+    '<script type="application/ld+json" data-vb-ssr="1">' + jsonForScript(itemListJsonLd(products)) + "</script>",
+    "<script>window.__VB_API_BASE__=\"/api\";window.__VB_SSR__=" + jsonForScript(data) + ";" +
+    "(function(){var ssr=window.__VB_SSR__;if(!ssr||!window.fetch)return;var orig=window.fetch.bind(window);" +
+    "window.fetch=function(input,init){try{var u=typeof input==='string'?input:(input&&input.url)||'';" +
+    "var m=((init&&init.method)||(input&&input.method)||'GET').toUpperCase();" +
+    "if(m==='GET'&&u.indexOf('/rest/v1/')>-1){var rows=null;" +
+    "if(u.indexOf('/rest/v1/products')>-1)rows=ssr.products;" +
+    "else if(u.indexOf('/rest/v1/shop_settings')>-1)rows=ssr.shop_settings;" +
+    "else if(u.indexOf('/rest/v1/review_screenshots')>-1&&u.indexOf('status=eq.approved')>-1)rows=ssr.reviews;" +
+    "if(rows)return Promise.resolve(new Response(JSON.stringify(rows),{status:200,headers:{'Content-Type':'application/json'}}));}" +
+    "}catch(e){}return orig(input,init);};})();</script>",
+  ].join("\n    ");
+}
+
+async function serveHomepage(request, env) {
+  const assetRes = await env.ASSETS.fetch(new Request(new URL("/index.html", request.url), request));
+  let data = null;
+  try { data = await fetchLiveData(); } catch (e) { data = null; }
+  if (!data || !Array.isArray(data.products)) return assetRes; // static fallback, embedded catalogue
+  let html = await assetRes.text();
+  const injection = ssrInjection(data);
+  if (html.includes("</head>")) html = html.replace("</head>", "    " + injection + "\n  </head>");
+  else html = injection + html;
+  const headers = new Headers(assetRes.headers);
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+  headers.set("X-VB-SSR", "products=" + data.products.length);
+  return new Response(html, { status: 200, headers });
+}
+
+async function serveProductPage(request, env, sku) {
+  let product = null;
+  try {
+    const rows = await sbRest(
+      "products?select=*&sku=eq." + encodeURIComponent(sku) +
+      "&is_active=eq.true&deleted_at=is.null&limit=1"
+    );
+    product = Array.isArray(rows) && rows[0] ? rows[0] : null;
+  } catch (e) { product = null; }
+  if (!product) {
+    return Response.redirect(new URL("/#product/" + encodeURIComponent(sku), request.url).toString(), 302);
+  }
+  const assetRes = await env.ASSETS.fetch(new Request(new URL("/index.html", request.url), request));
+  let html = await assetRes.text();
+  const name = productName(product);
+  const desc = productDesc(product) || (name + " — cash on delivery across Bangladesh from Viral Bazar.");
+  const url = SITE_ORIGIN + "/product/" + encodeURIComponent(product.sku);
+  const img = productImage(product);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name, sku: product.sku, description: desc, image: img, url,
+    offers: {
+      "@type": "Offer", priceCurrency: "BDT", price: Number(product.price || 0),
+      availability: Number(product.stock_quantity || 0) > 0
+        ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      url,
+    },
+  };
+  const head = [
+    "<title>" + escHtml(name) + " — Viral Bazar</title>",
+    '<meta name="description" content="' + escHtml(desc) + '" />',
+    '<link rel="canonical" href="' + escHtml(url) + '" />',
+    '<meta property="og:type" content="product" />',
+    '<meta property="og:title" content="' + escHtml(name) + ' — Viral Bazar" />',
+    '<meta property="og:description" content="' + escHtml(desc) + '" />',
+    '<meta property="og:image" content="' + escHtml(img) + '" />',
+    '<meta property="og:url" content="' + escHtml(url) + '" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
+    '<script type="application/ld+json">' + jsonForScript(jsonLd) + "</script>",
+    "<script>window.__VB_API_BASE__=\"/api\";window.__VB_SSR_PRODUCT__=" + jsonForScript(product) +
+      ";if(!location.hash){history.replaceState(null,\"\",\"/product/" + encodeURIComponent(product.sku) +
+      "#product/" + encodeURIComponent(product.sku) + "\");}</script>",
+  ].join("\n    ");
+  html = html.replace(/<title>[^<]*<\/title>/, "");
+  if (html.includes("</head>")) html = html.replace("</head>", "    " + head + "\n  </head>");
+  else html = head + html;
+  const headers = new Headers(assetRes.headers);
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+  return new Response(html, { status: 200, headers });
+}
+
+async function serveSitemap() {
+  let products = [];
+  try {
+    products = await sbRest("products?select=sku,updated_at&is_active=eq.true&deleted_at=is.null&order=created_at.asc&limit=500");
+  } catch (e) { products = []; }
+  const urls = [SITE_ORIGIN + "/"].concat(
+    (products || []).map((p) => SITE_ORIGIN + "/product/" + encodeURIComponent(p.sku))
+  );
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls.map((u) => "  <url><loc>" + escHtml(u) + "</loc></url>").join("\n") +
+    "\n</urlset>\n";
+  return new Response(xml, {
+    headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, s-maxage=300" },
+  });
+}
+
+function serveRobots() {
+  const body = "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: " + SITE_ORIGIN + "/sitemap.xml\n";
+  return new Response(body, {
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, s-maxage=3600" },
+  });
+}
+
+async function proxyFunction(request, fnName) {
+  const headers = new Headers();
+  const auth = request.headers.get("Authorization");
+  headers.set("apikey", SUPABASE_ANON_KEY);
+  headers.set("Authorization", auth || ("Bearer " + SUPABASE_ANON_KEY));
+  headers.set("Content-Type", request.headers.get("Content-Type") || "application/json");
+  const body = request.method === "GET" || request.method === "HEAD" ? undefined : await request.text();
+  const res = await fetch(SUPABASE_URL + "/functions/v1/" + fnName, {
+    method: request.method, headers, body,
+  });
+  const outHeaders = new Headers();
+  outHeaders.set("Content-Type", res.headers.get("Content-Type") || "application/json");
+  outHeaders.set("Cache-Control", "no-store");
+  return new Response(await res.text(), { status: res.status, headers: outHeaders });
+}
+
+async function proxyRest(path) {
+  try {
+    const data = await sbRest(path);
+    return new Response(JSON.stringify(data), {
+      headers: { "Content-Type": "application/json", "Cache-Control": "public, s-maxage=60" },
+    });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: "Upstream data unavailable" }), {
+      status: 502, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  }
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (request.method === "POST" && API_PROXY[path]) {
+      return proxyFunction(request, API_PROXY[path]);
+    }
+    if (request.method === "GET" && path === "/api/products") {
+      return proxyRest("products?select=*&is_active=eq.true&deleted_at=is.null&order=created_at.asc&limit=500");
+    }
+    if (request.method === "GET" && path === "/api/settings") {
+      return proxyRest("shop_settings?select=*&limit=100");
+    }
+    if (request.method === "GET" && path === "/api/reviews") {
+      return proxyRest("review_screenshots?select=id,customer_name,source,image_url,rating,note,status,created_at&status=eq.approved&order=created_at.desc&limit=100");
+    }
+    if (request.method === "GET" && (path === "/" || path === "/index.html")) {
+      return serveHomepage(request, env);
+    }
+    if (request.method === "GET" && path.startsWith("/product/")) {
+      const sku = decodeURIComponent(path.slice("/product/".length).replace(/\/$/, ""));
+      if (sku && !sku.includes("/")) return serveProductPage(request, env, sku);
+    }
+    if (request.method === "GET" && path === "/sitemap.xml") return serveSitemap();
+    if (request.method === "GET" && path === "/robots.txt") return serveRobots();
+
+    return env.ASSETS.fetch(request);
+  },
+};
