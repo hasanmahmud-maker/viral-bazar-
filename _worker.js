@@ -17,6 +17,140 @@ const SUPABASE_URL = "https://emrqjzazsrbmzhdnrdln.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_7YYBlUxakcBtbrF0hdEKVA_dl2UujK-";
 const SITE_ORIGIN = "https://viral-bazar.pages.dev";
 
+/* Image + cache optimization (2026-12-22): known-SKU product photos are
+   served from Cloudflare static assets instead of Supabase Storage, so
+   homepage visits no longer spend Supabase egress on the 23 posters.
+   Unknown/future admin-uploaded products keep their Supabase image_url. */
+const LOCAL_PRODUCT_IMAGES = {
+  "VB-CLEAN-001": { card: "/assets/img-3.jpg", full: "/assets/img-3.jpg" },
+  "VB-GLOVE-001": { card: "/assets/img-5.jpg", full: "/assets/img-5.jpg" },
+  "VB-NAIL-001": { card: "/assets/img-6.jpg", full: "/assets/img-6.jpg" },
+  "VB-BATH-001": { card: "/assets/img-7.jpg", full: "/assets/img-7.jpg" },
+  "VB-SOAP-001": { card: "/assets/img-8.jpg", full: "/assets/img-8.jpg" },
+  "VB-PLATE-001": { card: "/assets/img-9.jpg", full: "/assets/img-9.jpg" },
+  "VB-ICE-001": { card: "/assets/img-10.jpg", full: "/assets/img-10.jpg" },
+  "VB-SINK-001": { card: "/assets/img-11.jpg", full: "/assets/img-11.jpg" },
+  "VB-SPRAY-001": { card: "/assets/img-12.jpg", full: "/assets/img-12.jpg" },
+  "VB-BRUSH-001": { card: "/assets/img-13.jpg", full: "/assets/img-13.jpg" },
+  "VB-APRON-001": { card: "/assets/img-14.jpg", full: "/assets/img-14.jpg" },
+  "VB-HOLDER-001": { card: "/assets/img-15.jpg", full: "/assets/img-15.jpg" },
+  "VB-HOLDER-002": { card: "/assets/img-16.jpg", full: "/assets/img-16.jpg" },
+  "VB-PEN-001": { card: "/assets/img-4.jpg", full: "/assets/img-4.jpg" },
+  "VB-HOTBAG-001": { card: "/assets/img-17.jpg", full: "/assets/img-17.jpg" },
+  "VB-WIPER-001": { card: "/assets/img-18.jpg", full: "/assets/img-18.jpg" },
+  "VB-MOUTH-001": { card: "/assets/img-19.jpg", full: "/assets/img-19.jpg" },
+  "VB-BODY-001": { card: "/assets/img-20.jpg", full: "/assets/img-20.jpg" },
+  "VB-SCRUB-001": { card: "/assets/img-21.jpg", full: "/assets/img-21.jpg" },
+  "VB-NOZZLE-001": { card: "/assets/img-22.jpg", full: "/assets/img-22.jpg" },
+  "VB-PILLOW-001": { card: "/assets/img-23.jpg", full: "/assets/img-23.jpg" },
+  "VB-OIL-001": { card: "/assets/img-24.jpg", full: "/assets/img-24.jpg" },
+  "VB-NEB-001": { card: "/assets/img-25.jpg", full: "/assets/img-25.jpg" },
+};
+
+function localImagesForSku(sku) {
+  return LOCAL_PRODUCT_IMAGES[String(sku || "").toUpperCase()] || null;
+}
+
+function isKnownMainImageUrl(url, local) {
+  if (!url || !local) return false;
+  const file = String(url).split(/[?#]/)[0].split("/").pop().toLowerCase();
+  const base = file.replace(/-600\.webp$/, "").replace(/\.(jpe?g|png|webp)$/, "");
+  return localImagesForSku(base) === local;
+}
+
+/* Known SKU: API/SSR image_url becomes the Cloudflare card image,
+   image_full_url + gallery main become the Cloudflare full image.
+   Genuine extra gallery photos are preserved; only the Storage copy
+   of the main poster is removed. */
+function rewriteProductImages(row) {
+  if (!row || typeof row !== "object") return row;
+  const local = localImagesForSku(row.sku);
+  if (!local) return row;
+  const card = SITE_ORIGIN + local.card;
+  const full = SITE_ORIGIN + local.full;
+  row.image_url = card;
+  row.image_full_url = full;
+  const extras = [];
+  if (Array.isArray(row.images)) {
+    for (const item of row.images) {
+      const url = typeof item === "object" && item
+        ? (item.url || item.image_url || item.src || "")
+        : item;
+      if (!url || url === card || url === full || isKnownMainImageUrl(url, local)) continue;
+      if (!extras.includes(item)) extras.push(item);
+    }
+  }
+  row.images = [full].concat(extras);
+  return row;
+}
+
+function rewriteProductRows(rows) {
+  return Array.isArray(rows) ? rows.map(rewriteProductImages) : rows;
+}
+
+const CACHE_60 = "public, max-age=60, s-maxage=60, stale-while-revalidate=300";
+const CACHE_3600 = "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400";
+
+function jsonResponse(data, cacheControl, status) {
+  return new Response(JSON.stringify(data), {
+    status: status || 200,
+    headers: { "Content-Type": "application/json", "Cache-Control": cacheControl },
+  });
+}
+
+/* Public GET edge cache. Authenticated requests bypass it, and only
+   successful responses are stored. POST/order/auth/admin routes never
+   pass through here and keep Cache-Control: no-store. */
+async function withEdgeCache(request, ctx, producer, cacheKeyUrl) {
+  if (request.method !== "GET" ||
+      request.headers.has("Authorization") ||
+      request.headers.has("Cookie")) {
+    return producer();
+  }
+  const cache = caches.default;
+  const key = new Request(cacheKeyUrl || request.url, { method: "GET" });
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const response = await producer();
+  if (response.status === 200) {
+    const store = response.clone();
+    if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(key, store));
+    else await cache.put(key, store);
+  }
+  return response;
+}
+
+function staticCacheControl(url) {
+  const path = url.pathname.toLowerCase();
+  if (/\.(?:jpe?g|png|webp|gif|svg|ico|woff2?)$/.test(path)) {
+    return "public, max-age=31536000, immutable";
+  }
+  if (/\.(?:css|js)$/.test(path)) {
+    /* index.html references CSS/JS with ?v=<version>; bump that
+       version on every code deploy. Unversioned direct requests get
+       a moderate cache instead of immutable. */
+    return url.searchParams.has("v")
+      ? "public, max-age=31536000, immutable"
+      : "public, max-age=86400, stale-while-revalidate=604800";
+  }
+  return "public, max-age=86400, stale-while-revalidate=604800";
+}
+
+async function serveStaticAsset(request, env) {
+  const response = await env.ASSETS.fetch(request);
+  if ((request.method !== "GET" && request.method !== "HEAD") ||
+      !new URL(request.url).pathname.startsWith("/assets/")) {
+    return response;
+  }
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", staticCacheControl(new URL(request.url)));
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 const API_PROXY = {
   "/api/order": "create-order",
   "/api/track": "track-order",
@@ -48,7 +182,12 @@ async function fetchLiveData() {
     sbRest("shop_settings?select=*&limit=100"),
     sbRest("review_screenshots?select=id,customer_name,source,image_url,rating,note,status,created_at&status=eq.approved&order=created_at.desc&limit=100"),
   ]);
-  return { products, shop_settings: settings, reviews, fetched_at: new Date().toISOString() };
+  return {
+    products: rewriteProductRows(products),
+    shop_settings: settings,
+    reviews,
+    fetched_at: new Date().toISOString(),
+  };
 }
 
 function escHtml(s) {
@@ -64,7 +203,10 @@ function jsonForScript(obj) {
 function productName(p) { return p.name_en || p.name_bn || p.sku; }
 function productDesc(p) { return p.description_en || p.description_bn || ""; }
 function productImage(p) {
-  return p.image_url || (SITE_ORIGIN + "/assets/hero-default.webp");
+  const local = localImagesForSku(p && p.sku);
+  if (local) return SITE_ORIGIN + local.full;
+  return (p && (p.image_full_url || p.image_url)) ||
+    (SITE_ORIGIN + "/assets/hero-default.webp");
 }
 
 function itemListJsonLd(products) {
@@ -146,7 +288,7 @@ function htmlResponse(html, extraHeaders) {
   // original asset no longer describe the injected document.
   const headers = new Headers(extraHeaders || {});
   headers.set("Content-Type", "text/html; charset=utf-8");
-  headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+  headers.set("Cache-Control", CACHE_60);
   return new Response(html, { status: 200, headers });
 }
 
@@ -154,7 +296,12 @@ async function serveHomepage(request, env) {
   let html = await fetchIndexHtml(request, env);
   let data = null;
   try { data = await fetchLiveData(); } catch (e) { data = null; }
-  if (!data || !Array.isArray(data.products)) return htmlResponse(html); // static fallback, embedded catalogue
+  if (!data || !Array.isArray(data.products)) {
+    // Static fallback (embedded catalogue): never edge-cache a degraded page.
+    const fallback = htmlResponse(html);
+    fallback.headers.set("Cache-Control", "no-store");
+    return fallback;
+  }
   const injection = ssrInjection(data);
   html = html.replace("</head>", "    " + injection + "\n  </head>");
   return htmlResponse(html, { "X-VB-SSR": "products=" + data.products.length });
@@ -167,7 +314,7 @@ async function serveProductPage(request, env, sku) {
       "products?select=*&sku=eq." + encodeURIComponent(sku) +
       "&is_active=eq.true&deleted_at=is.null&limit=1"
     );
-    product = Array.isArray(rows) && rows[0] ? rows[0] : null;
+    product = Array.isArray(rows) && rows[0] ? rewriteProductImages(rows[0]) : null;
   } catch (e) { product = null; }
   if (!product) {
     return Response.redirect(new URL("/#product/" + encodeURIComponent(sku), request.url).toString(), 302);
@@ -221,14 +368,18 @@ async function serveSitemap() {
     urls.map((u) => "  <url><loc>" + escHtml(u) + "</loc></url>").join("\n") +
     "\n</urlset>\n";
   return new Response(xml, {
-    headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, s-maxage=300" },
+    headers: {
+      "Content-Type": "application/xml; charset=utf-8",
+      // Supabase failure/empty catalogue: do not cache a sitemap with no products.
+      "Cache-Control": products && products.length ? CACHE_3600 : "no-store",
+    },
   });
 }
 
 function serveRobots() {
   const body = "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: " + SITE_ORIGIN + "/sitemap.xml\n";
   return new Response(body, {
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, s-maxage=3600" },
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": CACHE_3600 },
   });
 }
 
@@ -271,9 +422,8 @@ async function catalogSearch(url) {
     });
     if (!res.ok) throw new Error("catalog_search " + res.status);
     const data = await res.json();
-    return new Response(JSON.stringify({ success: true, ...data }), {
-      headers: { "Content-Type": "application/json", "Cache-Control": "public, s-maxage=60" },
-    });
+    if (Array.isArray(data.items)) data.items = rewriteProductRows(data.items);
+    return jsonResponse({ success: true, ...data }, CACHE_60);
   } catch (e) {
     return new Response(JSON.stringify({ success: false, error: "Search unavailable", code: "SEARCH_UNAVAILABLE" }), {
       status: 502, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
@@ -281,16 +431,12 @@ async function catalogSearch(url) {
   }
 }
 
-async function proxyRest(path) {
+async function proxyRest(path, rewriteProducts) {
   try {
     const data = await sbRest(path);
-    return new Response(JSON.stringify(data), {
-      headers: { "Content-Type": "application/json", "Cache-Control": "public, s-maxage=60" },
-    });
+    return jsonResponse(rewriteProducts ? rewriteProductRows(data) : data, CACHE_60);
   } catch (e) {
-    return new Response(JSON.stringify({ error: "Upstream data unavailable" }), {
-      status: 502, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
-    });
+    return jsonResponse({ error: "Upstream data unavailable" }, "no-store", 502);
   }
 }
 
@@ -325,33 +471,47 @@ export default {
       return proxyFunction(request, API_PROXY[path]);
     }
     if (request.method === "GET" && path === "/api/catalog/search") {
-      return catalogSearch(url);
+      return withEdgeCache(request, ctx, () => catalogSearch(url));
     }
     if (request.method === "GET" && path.startsWith("/api/products/")) {
       const slug = decodeURIComponent(path.slice("/api/products/".length).replace(/\/$/, ""));
       if (slug && !slug.includes("/")) {
-        return proxyRest("products?select=*&is_active=eq.true&deleted_at=is.null&or=(slug.eq." + encodeURIComponent(slug.toLowerCase()) + ",sku.eq." + encodeURIComponent(slug.toUpperCase()) + ")&limit=1");
+        return withEdgeCache(request, ctx, () => proxyRest(
+          "products?select=*&is_active=eq.true&deleted_at=is.null&or=(slug.eq." +
+          encodeURIComponent(slug.toLowerCase()) + ",sku.eq." +
+          encodeURIComponent(slug.toUpperCase()) + ")&limit=1", true));
       }
     }
     if (request.method === "GET" && path === "/api/products") {
-      return proxyRest("products?select=*&is_active=eq.true&deleted_at=is.null&order=created_at.asc&limit=500");
+      return withEdgeCache(request, ctx, () => proxyRest(
+        "products?select=*&is_active=eq.true&deleted_at=is.null&order=created_at.asc&limit=500", true));
     }
     if (request.method === "GET" && path === "/api/settings") {
-      return proxyRest("shop_settings?select=*&limit=100");
+      return withEdgeCache(request, ctx, () => proxyRest("shop_settings?select=*&limit=100", false));
     }
     if (request.method === "GET" && path === "/api/reviews") {
-      return proxyRest("review_screenshots?select=id,customer_name,source,image_url,rating,note,status,created_at&status=eq.approved&order=created_at.desc&limit=100");
+      return withEdgeCache(request, ctx, () => proxyRest(
+        "review_screenshots?select=id,customer_name,source,image_url,rating,note,status,created_at&status=eq.approved&order=created_at.desc&limit=100", false));
     }
     if (request.method === "GET" && (path === "/" || path === "/index.html")) {
-      return serveHomepage(request, env);
+      // Query string excluded from the cache key so ?q=... visits share one entry.
+      return withEdgeCache(request, ctx, () => serveHomepage(request, env),
+        new URL("/", request.url).toString());
     }
     if (request.method === "GET" && path.startsWith("/product/")) {
       const sku = decodeURIComponent(path.slice("/product/".length).replace(/\/$/, ""));
-      if (sku && !sku.includes("/")) return serveProductPage(request, env, sku);
+      if (sku && !sku.includes("/")) {
+        return withEdgeCache(request, ctx, () => serveProductPage(request, env, sku),
+          new URL("/product/" + encodeURIComponent(sku), request.url).toString());
+      }
     }
-    if (request.method === "GET" && path === "/sitemap.xml") return serveSitemap();
-    if (request.method === "GET" && path === "/robots.txt") return serveRobots();
+    if (request.method === "GET" && path === "/sitemap.xml") {
+      return withEdgeCache(request, ctx, () => serveSitemap());
+    }
+    if (request.method === "GET" && path === "/robots.txt") {
+      return withEdgeCache(request, ctx, async () => serveRobots());
+    }
 
-    return env.ASSETS.fetch(request);
+    return serveStaticAsset(request, env);
   },
 };

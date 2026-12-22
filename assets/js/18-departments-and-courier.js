@@ -25,10 +25,10 @@
           rows.push({ key:"deals", title:(dealsOv && (dealsOv.bn || dealsOv.en)) ? (bn() ? (dealsOv.bn || dealsOv.en) : (dealsOv.en || dealsOv.bn)) : T("অফার ও ট্রেন্ডিং","Offers & Trending"), items:deals });
           return rows.filter(function(r){ return r.items.length; }).map(function(r){
             var tiles = r.items.map(function(p){
-              var thumbs = r.items.filter(function(x){ return x.id !== p.id && x.img; }).slice(0,3)
-                .map(function(x){ return '<img src="' + esc2(x.img) + '" alt="' + esc2(pname(x)) + '" loading="lazy" />'; }).join("");
+              var thumbs = r.items.filter(function(x){ return x.id !== p.id && productCardImage(x); }).slice(0,3)
+                .map(function(x){ return '<img src="' + esc2(productCardImage(x)) + '" alt="' + esc2(pname(x)) + '" width="600" height="600" loading="lazy" decoding="async" />'; }).join("");
               return '<article class="dept-tile">' +
-                '<button type="button" class="dt-media-btn" data-dept-qv="' + esc2(p.id) + '" aria-label="' + esc2(pname(p)) + '"><span class="dt-media" style="display:block">' + (p.img ? '<img src="' + esc2(p.img) + '" alt="' + esc2(pname(p)) + '" loading="lazy" />' : '<span class="ph">' + esc2(catLabel(p.cat)) + '</span>') + '</span></button>' +
+                '<button type="button" class="dt-media-btn" data-dept-qv="' + esc2(p.id) + '" aria-label="' + esc2(pname(p)) + '"><span class="dt-media" style="display:block">' + (productCardImage(p) ? '<img src="' + esc2(productCardImage(p)) + '" alt="' + esc2(pname(p)) + '" width="600" height="600" loading="lazy" decoding="async" />' : '<span class="ph">' + esc2(catLabel(p.cat)) + '</span>') + '</span></button>' +
                 '<button type="button" class="dt-name-btn" data-dept-qv="' + esc2(p.id) + '"><span class="dt-name">' + esc2(pname(p)) + '</span></button>' +
                 '<span class="dt-price">' + taka(p.price) + (p.old_price ? ' <span style="color:#7a6e68;text-decoration:line-through;font-weight:400">' + taka(p.old_price) + '</span>' : '') + '</span>' +
                 '<span class="p-stock ' + stockInfo(p).cls + '" style="display:block">' + esc2(stockInfo(p).short) + '</span>' +
@@ -47,7 +47,7 @@
         function renderDept(){
           var host = document.getElementById("deptRows");
           if (!host) return;
-          var sig = document.documentElement.lang + "|" + Object.keys(CATS).map(function(k){ return k + ":" + CATS[k].bn + ":" + CATS[k].en + ":" + (CATS[k].img || ""); }).join(",") + "|" + ((window.VB_TEXT_OVERRIDES && window.VB_TEXT_OVERRIDES.dept_deals) ? JSON.stringify(window.VB_TEXT_OVERRIDES.dept_deals) : "") + "|" + PRODUCTS.map(function(p){ return p.id + ":" + p.price + ":" + p.img + ":" + (p.stock == null ? "" : p.stock) + ":" + (p.in_stock ? 1 : 0); }).join(",");
+          var sig = document.documentElement.lang + "|" + Object.keys(CATS).map(function(k){ return k + ":" + CATS[k].bn + ":" + CATS[k].en + ":" + (CATS[k].img || ""); }).join(",") + "|" + ((window.VB_TEXT_OVERRIDES && window.VB_TEXT_OVERRIDES.dept_deals) ? JSON.stringify(window.VB_TEXT_OVERRIDES.dept_deals) : "") + "|" + PRODUCTS.map(function(p){ return p.id + ":" + p.price + ":" + productCardImage(p) + ":" + (p.stock == null ? "" : p.stock) + ":" + (p.in_stock ? 1 : 0); }).join(",");
           if (sig === deptSig) return;
           deptSig = sig;
           host.innerHTML = deptRowsHTML();

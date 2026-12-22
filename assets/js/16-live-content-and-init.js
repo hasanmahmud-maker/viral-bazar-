@@ -58,7 +58,7 @@
       };
       var dynHeroId = null, dynPromoLink = "";
       var dynLastPayload = null, dynLastStr = "", dynInFlight = false, dynLastFetch = 0, dynPendingRender = false;
-      var DYN_CACHE_KEY = "vb_live_content_v5"; /* v5: drops caches saved before zone-based delivery charges (old flat-charge texts must not come back) */
+      var DYN_CACHE_KEY = "vb_live_content_v6"; /* v6: drops payloads cached before local known-SKU image preference */
       var dynRetryCount = 0, dynRetryTimer = null;
       var DYN_TABLES = [
         ["site_content", "site_content?select=*&limit=500"],
@@ -309,9 +309,9 @@
         var pl = dynGet(map, ["promo_link", "promo_url"]);
         if (pl !== undefined && dynSafeUrl(pl)) dynPromoLink = dynSafeUrl(pl);
         var hi = dynGet(map, ["hero_image", "hero_img", "hero_banner"]);
-        if (hi !== undefined && dynSafeUrl(hi)) SETTINGS.hero_image = dynSafeUrl(hi);
+        if (hi !== undefined && dynSafeUrl(hi)) SETTINGS.hero_image = preferLocalProductImage(dynSafeUrl(hi), false);
         var hph = dynGet(map, ["hero_photo", "hero_photo_url"]);
-        if (hph !== undefined && dynSafeUrl(hph)) SETTINGS.hero_photo = dynSafeUrl(hph);
+        if (hph !== undefined && dynSafeUrl(hph)) SETTINGS.hero_photo = preferLocalProductImage(dynSafeUrl(hph), true);
         var hphs = dynGet(map, ["hero_photos", "hero_photo_list"]);
         if (Array.isArray(hphs)){
           SETTINGS.hero_photos = vbHeroPhotoList({ hero_photos: hphs.filter(function(u){ return !!dynSafeUrl(u); }) });
@@ -385,7 +385,7 @@
           cats[key] = {
             bn: nameBn || nameEn || (base ? base.bn : key),
             en: nameEn || nameBn || (base ? base.en : key),
-            img: dynSafeUrl(dynPick(row, ["image_url", "image", "img", "photo_url", "icon_url"])) || (base ? base.img : "")
+            img: preferLocalProductImage(dynSafeUrl(dynPick(row, ["image_url", "image", "img", "photo_url", "icon_url"])), false) || (base ? base.img : "")
           };
           if (row.id !== undefined && row.id !== null) byId[String(row.id)] = key;
           byId[key] = key;
@@ -527,7 +527,7 @@
         var place = String(dynPick(b, ["placement", "position", "type", "slot"]) || "").toLowerCase();
         var img = dynSafeUrl(dynPick(b, ["image_url", "image", "img", "photo_url"]));
         if (img && (place.indexOf("hero") > -1 || place.indexOf("slider") > -1 || place.indexOf("home") > -1)){
-          SETTINGS.hero_image = img;
+          SETTINGS.hero_image = preferLocalProductImage(img, false);
         }
       }
       function dynShopSettingsObject(rows){
@@ -580,9 +580,10 @@
            live price / stock / active win, so a deactivated product
            disappears and admin price edits apply. An empty array
            (no rows at all) keeps the embedded catalogue as fallback.
-           Known SKUs keep their local assets/ photo (remote URL kept
-           as img_remote fallback) so images survive a blocked
-           Supabase Storage host too. */
+           Known SKUs keep their local assets/ card + full photos so
+           storefront image traffic stays on Cloudflare and does not
+           consume Supabase Storage egress. Unknown/admin-uploaded
+           products keep their Supabase image_url. */
         var rawProducts = Array.isArray(payload.products) ? payload.products : null;
         var products = dynMapProducts(rawProducts, catInfo);
         if (rawProducts && rawProducts.length && products.length){ /* rows arrived but none mapped live (all inactive/malformed): keep the embedded catalogue on screen instead of an empty shop */
@@ -591,10 +592,19 @@
           products.forEach(function(p){
             var e = p.sku ? embeddedBySku[String(p.sku)] : null;
             if (!e) return;
-            p.img_remote = p.img || e.img_remote || "";
+            /* Known SKU: Cloudflare card/full copies win over the
+               Supabase Storage image_url. Genuine extra gallery
+               photos stay; the Storage copy of the main photo and
+               the card copy are dropped from the gallery so product
+               detail never downloads the same poster three times. */
+            delete p.img_remote;
             if (e.img) p.img = e.img;
-            if (!p.images || !p.images.length) p.images = e.images.slice();
-            else if (e.img && p.images.indexOf(e.img) < 0) p.images = [e.img].concat(p.images);
+            if (e.img_full) p.img_full = e.img_full;
+            var extras = (p.images || []).filter(function(u){
+              return u && u !== e.img && u !== e.img_full &&
+                localProductImageForUrl(u, true) !== e.img_full;
+            });
+            p.images = [e.img_full || e.img].concat(extras);
             if (!p.desc_bn && e.desc_bn) p.desc_bn = e.desc_bn;
             if (!p.desc_en && e.desc_en) p.desc_en = e.desc_en;
             if (p.pop === 99) p.pop = e.pop;
@@ -612,9 +622,9 @@
             if (!CATS[p.cat]){
               var base = dynCatBase(p.cat);
               CATS[p.cat] = base ? dynClone(base)
-                : { bn: p.cat.replace(/-/g, " "), en: p.cat.replace(/-/g, " "), img: p.img || "" };
+                : { bn: p.cat.replace(/-/g, " "), en: p.cat.replace(/-/g, " "), img: productCardImage(p) || "" };
             }
-            if (!CATS[p.cat].img && p.img) CATS[p.cat].img = p.img;
+            if (!CATS[p.cat].img && p.img) CATS[p.cat].img = productCardImage(p);
           });
           var feat = PRODUCTS.filter(function(p){ return p.featured; });
           var rest = PRODUCTS.filter(function(p){ return !p.featured; });
@@ -826,7 +836,7 @@
         document.getElementById("heroSub").textContent = lang === "bn" ? (SETTINGS.hero_subtitle_bn || SETTINGS.hero_subtitle_en) : (SETTINGS.hero_subtitle_en || SETTINGS.hero_subtitle_bn);
         var hp = prodById(dynHeroId) || PRODUCTS[0];
         var heroCap = document.querySelector(".vbh-caption");
-        if (hp && (SETTINGS.hero_image || hp.img)){
+        if (hp && (SETTINGS.hero_image || productCardImage(hp))){
           if (heroCap) heroCap.classList.remove("vb-no-product");
           document.getElementById("heroCapName").textContent = pname(hp);
           document.getElementById("heroCapPrice").textContent = taka(hp.price);
@@ -838,7 +848,8 @@
             if (hPh) hPh.replaceWith(hImg); else if (hWrap) hWrap.insertBefore(hImg, hWrap.firstChild);
           }
           if (hImg){
-            var hSrc = SETTINGS.hero_image || hp.img;
+            var hSrc = preferLocalProductImage(SETTINGS.hero_image, false) || productCardImage(hp);
+            hImg.width = 600; hImg.height = 600; hImg.decoding = "async"; hImg.loading = "eager";
             if (hImg.getAttribute("src") !== hSrc) hImg.setAttribute("src", hSrc);
             hImg.alt = pname(hp); hImg.setAttribute("data-ph", hp.cat);
           }

@@ -13,7 +13,10 @@ assets/
   CHANGES.md                — কি কি চেঞ্জ হয়েছে তার তালিকা
   css/                      — সব stylesheet (11টা ফাইল)
   js/                       — সব JavaScript (22টা ফাইল)
-  *.jpg / *.png / *.webp    — product, hero ও logo ছবি
+  img-3.jpg … img-25.jpg    — 23টা known product-এর Cloudflare ছবি (live)
+  card/*-600.webp           — একই ছবির 600px WebP (preview-তে তৈরি, live-এ manual upload লাগবে)
+  IMAGE-CACHE-DEPLOY.md     — live _worker.js + _headers cache deploy note
+  *.jpg / *.png / *.webp    — product full, hero ও logo ছবি
 ```
 
 ## Dynamic data কোথা থেকে আসে
@@ -78,3 +81,11 @@ Admin panel বা AI API দিয়ে Supabase-এ কিছু বদলা
 4. Deploy-এর সময় `index.html` + পুরো `assets/` folder একসাথে
    যাবে (GitHub/Cloudflare-এ `_worker.js` আলাদা থাকে, সেটা
    server-side dynamic rendering-এর জন্য)।
+5. CSS/JS reference-এ `?v=20261222-imgcache1` cache version আছে।
+   Code বদলে deploy করলে `index.html`-এর সব CSS/JS reference-এ
+   এই version বাড়াতে হবে, নইলে immutable cache পুরোনো file ধরতে পারে।
+6. Known 23 SKU-র ছবি Cloudflare local asset থেকে যাবে:
+   card ও detail দুটোতেই repo-র `assets/img-3.jpg` …
+   `assets/img-25.jpg` (SKU অনুযায়ী mapping
+   `js/01-settings-and-data.js`-এর PRODUCTS-এ)। নতুন
+   admin-uploaded product-এর Supabase `image_url` আগের মতোই চলবে।

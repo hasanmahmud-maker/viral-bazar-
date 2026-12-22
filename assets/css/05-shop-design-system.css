@@ -174,7 +174,7 @@ body.vb-nav-open .vb-scrim,.vb-scrim.show{opacity:1;pointer-events:auto}
 .grid{display:grid!important;grid-template-columns:repeat(4,1fr);gap:16px!important}
 .p-card{background:#fff!important;border:0!important;border-radius:20px!important;overflow:hidden;box-shadow:none!important;display:flex;flex-direction:column}
 .p-media{position:relative;border-radius:20px;overflow:hidden;background:#f2f4f5;cursor:pointer}
-.p-media img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block}
+.p-media img{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;display:block}
 .off-badge{position:absolute;top:12px;left:12px;background:#d92a0f;color:#fff;font-size:12px;font-weight:600;border-radius:9999px;padding:4px 10px}
 .hot-badge{position:absolute;left:12px;background:#fff;color:#000;font-size:12px;font-weight:600;border-radius:9999px;padding:4px 10px}
 .oos{position:absolute;bottom:12px;left:12px;background:#121212;color:#fff;font-size:12px;border-radius:9999px;padding:4px 10px}

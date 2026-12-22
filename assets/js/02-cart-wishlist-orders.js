@@ -43,14 +43,31 @@
         return [];
       }
       function defaultSize(p){ var sz = productSizes(p); if (!sz.length) return ""; return sz.indexOf("M") > -1 ? "M" : sz[Math.min(1, sz.length - 1)]; }
+      function productCardImage(p){
+        if (!p) return "";
+        return localProductImageForSku(p.sku || p.id, false) ||
+          preferLocalProductImage(p.img || p.image_url || "", false);
+      }
+      function productFullImage(p){
+        if (!p) return "";
+        return localProductImageForSku(p.sku || p.id, true) ||
+          p.img_full || preferLocalProductImage(p.img || p.image_url || "", true);
+      }
       function productImages(p){
-        var imgs = [];
+        var imgs = [], main = productFullImage(p), card = productCardImage(p);
+        if (main) imgs.push(main);
         if (Array.isArray(p.images)) p.images.forEach(function(im){
           var u = typeof im === "object" && im ? (im.url || im.image_url || im.src || "") : im;
-          if (u && imgs.indexOf(u) < 0) imgs.push(u);
+          /* The known SKU's Storage copy and 600px card copy are the
+             same photo as the local full image — never load them as
+             extra gallery thumbnails. Genuine extra gallery photos
+             (including future admin uploads) are preserved. */
+          if (!u || u === card || u === main) return;
+          if (localProductImageForSku(p.sku || p.id, true) &&
+              localProductImageForUrl(u, true) === main) return;
+          if (imgs.indexOf(u) < 0) imgs.push(u);
         });
-        if (p.img && imgs.indexOf(p.img) < 0) imgs.unshift(p.img);
-        return imgs.length ? imgs : [p.img || ""];
+        return imgs.length ? imgs : [main || card || ""];
       }
 
       /* ---------- persistent state ---------- */
@@ -297,7 +314,7 @@ function renderCart(){
         foot.style.display = "block";
         view.innerHTML = cartItems.map(function(it, idx){
           var pr = prodById(it.id);
-          return '<div class="c-item"><img src="' + esc(pr.img) + '" alt="' + esc(pname(pr)) + '" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />' +
+          return '<div class="c-item"><img src="' + esc(productCardImage(pr)) + '" alt="' + esc(pname(pr)) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />' +
             '<div class="c-info"><p class="c-name">' + esc(pname(pr)) + '</p>' +
             (itemVariantText(it) ? '<p class="c-price">' + (it.colour_hex ? '<span class="var-dot" style="background:' + esc(it.colour_hex) + '"></span>' : '') + esc(itemVariantText(it)) + '</p>' : '') +
             '<p class="c-price">' + taka(pr.price) + ' × ' + bnDigits(it.qty) + ' = <strong>' + taka(pr.price * it.qty) + '</strong></p>' +
@@ -342,7 +359,7 @@ function renderCart(){
         if (!ids.length){ body.innerHTML = '<div class="cart-empty">' + s("wish_empty") + '</div>'; return; }
         body.innerHTML = ids.filter(function(id){ return !!prodById(id); }).map(function(id){
           var pr = prodById(id);
-          return '<div class="c-item"><img src="' + esc(pr.img) + '" alt="' + esc(pname(pr)) + '" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />' +
+          return '<div class="c-item"><img src="' + esc(productCardImage(pr)) + '" alt="' + esc(pname(pr)) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />' +
             '<div class="c-info"><p class="c-name">' + esc(pname(pr)) + '</p>' +
             '<p class="c-price"><strong>' + taka(pr.price) + '</strong>' + (offPct(pr) > 0 ? ' <span style="text-decoration:line-through">' + taka(pr.old_price) + '</span>' : '') + '</p>' +
             '<div class="qty-row"><button type="button" class="mini-btn" data-wadd="' + pr.id + '" ' + (!pr.in_stock ? "disabled" : "") + '>' + s("add_to_cart") + '</button>' +

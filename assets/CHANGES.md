@@ -121,3 +121,35 @@ assets/
    endpoint-এ wired, কিন্তু SMS provider এখনো চালু নেই বলে settings
    check করে "শীঘ্রই আসছে" সৎ message দেখায়, fake OTP নয়। Provider
    চালু হলেই একই UI কাজ করবে।
+
+
+## 2026-12-22 (রাত ৩) — Image + cache optimization
+
+1. **Local product image** — 23টা known SKU-র card/cart/wishlist/
+   dashboard/search/department/hero featured ও product detail ছবি
+   এখন Cloudflare-এর repo-তে আগে থেকেই থাকা
+   `assets/img-3.jpg` … `assets/img-25.jpg` (600–800px) থেকে যাবে।
+   Live Supabase row-এর Storage `image_url` known SKU-তে আর
+   storefront/SSR/API-তে ব্যবহার হবে না। নতুন admin-uploaded
+   product-এর Supabase ছবি আগের মতোই কাজ করবে। (600px WebP card
+   version preview-তে `assets/card/`-এ তৈরি আছে, কিন্তু GitHub
+   push tool binary file upload করতে পারে না বলে live-এ repo
+   JPG-ই যাচ্ছে; WebP গুলো manually upload করলে পরে switch করা
+   যাবে।)
+2. **Image weight** — 23টা product ছবি Supabase full poster মোট
+   5,082,511 bytes-এর বদলে এখন Cloudflare থেকে মোট 1,365,989
+   bytes; Supabase Storage egress এই ছবিগুলোর জন্য প্রায় শূন্য।
+   Hero একই ছবির WebP version (39,847 → 27,416 bytes) preload +
+   fetchpriority high।
+3. **Loading** — hero ও featured প্রথম row eager; বাকি product/
+   category/department/search/cart/dashboard ছবি lazy + async decode,
+   width/heightসহ যাতে layout shift না হয়।
+4. **Cache** — live `_worker.js`-এ known-SKU image rewrite,
+   homepage/product/API 60s edge cache (stale-while-revalidate
+   300s), sitemap/robots 3600s, static asset immutable/moderate
+   cache আর repo-root `_headers` deploy হয়েছে
+   (`assets/IMAGE-CACHE-DEPLOY.md`)। Price/stock বদল সর্বোচ্চ
+   প্রায় 60 সেকেন্ড দেরিতে দেখাতে পারে; order/auth/admin কখনো
+   cache হবে না।
+5. **CSS/JS version** — `index.html`-এ `?v=20261222-imgcache1`;
+   পরের code deploy-এ version বাড়াতে হবে।

@@ -55,7 +55,7 @@
       function vbHeroPhotoList(d){
         var out = [], seen = {};
         function push(v){
-          v = String(v == null ? "" : v).trim();
+          v = preferLocalProductImage(String(v == null ? "" : v).trim(), true);
           if (v && !seen[v] && out.length < 10){ seen[v] = 1; out.push(v); }
         }
         if (d && Array.isArray(d.hero_photos)) d.hero_photos.forEach(push);
@@ -81,6 +81,8 @@
         }
         if (list.length > 1){
           var pre = new Image();
+          pre.decoding = "async";
+          if ("fetchPriority" in pre) pre.fetchPriority = "low";
           pre.src = list[(vbHeroSlide.idx + 1) % list.length];
         }
       }
@@ -96,7 +98,7 @@
         var img = document.getElementById("heroPhotoImg");
         if (!img) return;
         var list = vbHeroPhotoList({ hero_photos: SETTINGS.hero_photos, hero_photo: SETTINGS.hero_photo || SETTINGS.hero_image });
-        if (!list.length) list = ["assets/img-2.jpg"];
+        if (!list.length) list = ["assets/hero-default.webp"];
         var sig = list.join("\n");
         if (sig === vbHeroSlide.sig) return; /* language/theme repaints keep the slide running */
         vbHeroSlide.sig = sig;

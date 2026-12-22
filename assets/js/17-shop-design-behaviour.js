@@ -380,11 +380,12 @@
           slideIdx = ((i % slideIds.length) + slideIds.length) % slideIds.length;
           var p = prodById(slideIds[slideIdx]);
           if (!p) return;
-          if (cap) cap.classList.toggle("vb-no-product", !(SETTINGS.hero_image || p.img));
+          if (cap) cap.classList.toggle("vb-no-product", !(SETTINGS.hero_image || productCardImage(p)));
           slideId = p.id;
           var img = $("heroImg");
           if (img){
-            var src = (slideIdx === 0 && SETTINGS.hero_image) ? SETTINGS.hero_image : p.img;
+            var src = (slideIdx === 0 && SETTINGS.hero_image) ? preferLocalProductImage(SETTINGS.hero_image, false) : productCardImage(p);
+            img.width = 600; img.height = 600; img.decoding = "async"; img.loading = "eager";
             if (img.getAttribute("src") !== src) img.setAttribute("src", src);
             img.alt = pname(p);
           }

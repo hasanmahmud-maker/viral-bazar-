@@ -6,7 +6,7 @@
    Full file map: assets/FILE-MAP.md
    ============================================================ */
       /* ---------- product cards ---------- */
-      function cardHTML(p){
+      function cardHTML(p, eager){
         var off = offPct(p);
         var wished = wishlist[p.id] ? " wished" : "";
         var cols = productColours(p);
@@ -16,7 +16,7 @@
         }).join("");
         return '<article class="p-card"><div class="p-media">' +
           '<button type="button" class="p-media-btn" data-qv="' + esc(p.id) + '" aria-label="' + esc(pname(p)) + ' — ' + s("pd_desc") + '">' +
-          (p.img ? '<img src="' + esc(p.img) + '" alt="' + esc(pname(p)) + '" loading="lazy" data-ph="' + esc(p.cat) + '"' + (p.img_remote && p.img_remote !== p.img ? ' data-fallback="' + esc(p.img_remote) + '"' : '') + ' />' : '<div class="ph">' + esc(catLabel(p.cat)) + '</div>') +
+          (productCardImage(p) ? '<img src="' + esc(productCardImage(p)) + '" alt="' + esc(pname(p)) + '" width="600" height="600" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async" data-ph="' + esc(p.cat) + '" />' : '<div class="ph">' + esc(catLabel(p.cat)) + '</div>') +
           (off > 0 ? '<span class="off-badge">−' + bnDigits(off) + '%</span>' : '') +
           (p.badge ? '<span class="hot-badge" style="top:' + (off > 0 ? "3.15rem" : "1.55rem") + '">' + esc(p.badge) + '</span>' : '') +
           (!p.in_stock ? '<span class="oos">' + s("out_of_stock") + '</span>' : '') +
@@ -40,7 +40,7 @@
       }
       function renderFeatured(){
         var feat = FEATURED_IDS.map(function(id){ return prodById(id); }).filter(Boolean);
-        document.getElementById("featGrid").innerHTML = feat.map(cardHTML).join("");
+        document.getElementById("featGrid").innerHTML = feat.map(function(p, i){ return cardHTML(p, i < 4); }).join("");
         var sec = document.getElementById("featSec");
         if (sec) sec.hidden = !feat.length;
       }
@@ -120,7 +120,7 @@
         document.getElementById("catGrid").innerHTML = Object.keys(CATS).map(function(k){
           var count = PRODUCTS.filter(function(p){ return p.cat === k; }).length;
           return '<button type="button" class="cat-card" data-goto-cat="' + esc(k) + '">' +
-            (CATS[k].img ? '<img src="' + esc(CATS[k].img) + '" alt="' + esc(catLabel(k)) + '" data-ph="' + esc(k) + '" data-phclass="ph" />' : '') +
+            (CATS[k].img ? '<img src="' + esc(preferLocalProductImage(CATS[k].img, false)) + '" alt="' + esc(catLabel(k)) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + esc(k) + '" data-phclass="ph" />' : '') +
             '<span><span class="cn">' + esc(catLabel(k)) + '</span>' +
             '<span class="cc">' + bnDigits(count) + ' ' + s("items_count") + '</span>' +
             '<span class="ca">' + s("shop_cat") + '</span></span></button>';
@@ -135,7 +135,7 @@
         document.getElementById("tipsGrid").innerHTML = TIPS.map(function(tp){
           var title = lang === "bn" ? (tp.t_bn || tp.t_en) : (tp.t_en || tp.t_bn);
           var desc = lang === "bn" ? (tp.d_bn || tp.d_en) : (tp.d_en || tp.d_bn);
-          return '<article class="tip-card"><img src="' + tp.img + '" alt="' + esc(title) + '" loading="lazy" data-ph="' + tp.cat + '" />' +
+          return '<article class="tip-card"><img src="' + esc(preferLocalProductImage(tp.img, false)) + '" alt="' + esc(title) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + tp.cat + '" />' +
             '<div class="tip-body"><span class="tip-tag">' + catLabel(tp.cat) + '</span>' +
             '<h3>' + esc(title) + '</h3><p>' + esc(desc) + '</p>' +
             '<a class="tip-link" href="#products" data-tip-cat="' + tp.cat + '">' + s("read_more") + '</a></div></article>';
@@ -304,7 +304,7 @@
           return '<figure class="rr-card">' +
             (r.image_url
               ? '<a href="' + esc(r.image_url) + '" target="_blank" rel="noopener" aria-label="' + esc(alt) + '">' +
-                '<img src="' + esc(r.image_url) + '" alt="' + esc(alt) + '" loading="lazy" /></a>'
+                '<img src="' + esc(r.image_url) + '" alt="' + esc(alt) + '" loading="lazy" decoding="async" /></a>'
               : '') +
             '<figcaption>' +
             (rating ? rrStarsHTML(rating) : '') +

@@ -203,7 +203,7 @@
           '<p class="pd-crumb">' + s("pd_home") + ' · ' + s("pd_products") + ' · ' + esc(catLabel(pr.cat)) + ' · <strong>' + esc(pname(pr)) + '</strong></p>' +
           '<div class="pd-grid">' +
             '<div><div class="pd-media">' +
-              '<img src="' + esc(imgs[pdImg]) + '" alt="' + esc(pname(pr)) + '" data-ph="' + esc(pr.cat) + '" />' +
+              '<img src="' + esc(imgs[pdImg]) + '" alt="' + esc(pname(pr)) + '" width="1200" height="1200" loading="eager" fetchpriority="high" decoding="async" data-ph="' + esc(pr.cat) + '" />' +
               (off > 0 ? '<span class="off-badge">−' + bnDigits(off) + '%</span>' : '') +
               '<div class="p-actions"><button type="button" class="p-act' + wished + '" id="pdWish" aria-label="' + s("wishlist") + ': ' + esc(pname(pr)) + '">' + ICONS.heart + '</button></div>' +
               (!pr.in_stock ? '<span class="oos">' + s("out_of_stock") + '</span>' : '') +
