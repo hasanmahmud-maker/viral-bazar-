@@ -116,20 +116,48 @@ function ssrInjection(data) {
   ].join("\n    ");
 }
 
-async function serveHomepage(request, env) {
-  const assetRes = await env.ASSETS.fetch(new Request(new URL("/index.html", request.url), request));
-  let data = null;
-  try { data = await fetchLiveData(); } catch (e) { data = null; }
-  if (!data || !Array.isArray(data.products)) return assetRes; // static fallback, embedded catalogue
-  let html = await assetRes.text();
-  const injection = ssrInjection(data);
-  if (html.includes("</head>")) html = html.replace("</head>", "    " + injection + "\n  </head>");
-  else html = injection + html;
-  const headers = new Headers(assetRes.headers);
+async function fetchIndexHtml(request, env) {
+  const origin = new URL(request.url).origin;
+  // Cloudflare Pages answers /index.html with a redirect to / and an empty
+  // body. Fetching that path here previously produced a blank page with only
+  // the injected head tags, so always read the document from / and follow
+  // any asset redirect explicitly.
+  let res = await env.ASSETS.fetch(new Request(origin + "/", {
+    method: "GET",
+    headers: { Accept: "text/html" },
+  }));
+  for (let i = 0; i < 3 && res.status >= 300 && res.status < 400; i++) {
+    const location = res.headers.get("Location");
+    if (!location) break;
+    res = await env.ASSETS.fetch(new Request(new URL(location, origin).toString(), {
+      method: "GET",
+      headers: { Accept: "text/html" },
+    }));
+  }
+  const html = await res.text();
+  if (!res.ok || !html.includes("</head>") || !html.includes('id="mainContent"')) {
+    throw new Error("Static index asset unavailable: " + res.status);
+  }
+  return html;
+}
+
+function htmlResponse(html, extraHeaders) {
+  // Do not copy asset headers: Content-Length/ETag/Content-Encoding from the
+  // original asset no longer describe the injected document.
+  const headers = new Headers(extraHeaders || {});
   headers.set("Content-Type", "text/html; charset=utf-8");
   headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
-  headers.set("X-VB-SSR", "products=" + data.products.length);
   return new Response(html, { status: 200, headers });
+}
+
+async function serveHomepage(request, env) {
+  let html = await fetchIndexHtml(request, env);
+  let data = null;
+  try { data = await fetchLiveData(); } catch (e) { data = null; }
+  if (!data || !Array.isArray(data.products)) return htmlResponse(html); // static fallback, embedded catalogue
+  const injection = ssrInjection(data);
+  html = html.replace("</head>", "    " + injection + "\n  </head>");
+  return htmlResponse(html, { "X-VB-SSR": "products=" + data.products.length });
 }
 
 async function serveProductPage(request, env, sku) {
@@ -144,8 +172,7 @@ async function serveProductPage(request, env, sku) {
   if (!product) {
     return Response.redirect(new URL("/#product/" + encodeURIComponent(sku), request.url).toString(), 302);
   }
-  const assetRes = await env.ASSETS.fetch(new Request(new URL("/index.html", request.url), request));
-  let html = await assetRes.text();
+  let html = await fetchIndexHtml(request, env);
   const name = productName(product);
   const desc = productDesc(product) || (name + " — cash on delivery across Bangladesh from Viral Bazar.");
   const url = SITE_ORIGIN + "/product/" + encodeURIComponent(product.sku);
@@ -177,12 +204,8 @@ async function serveProductPage(request, env, sku) {
       "#product/" + encodeURIComponent(product.sku) + "\");}</script>",
   ].join("\n    ");
   html = html.replace(/<title>[^<]*<\/title>/, "");
-  if (html.includes("</head>")) html = html.replace("</head>", "    " + head + "\n  </head>");
-  else html = head + html;
-  const headers = new Headers(assetRes.headers);
-  headers.set("Content-Type", "text/html; charset=utf-8");
-  headers.set("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
-  return new Response(html, { status: 200, headers });
+  html = html.replace("</head>", "    " + head + "\n  </head>");
+  return htmlResponse(html);
 }
 
 async function serveSitemap() {
