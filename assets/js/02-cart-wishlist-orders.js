@@ -177,6 +177,7 @@
       function updateCartBadge(){
         var n = cartCountTotal(), el = document.getElementById("cartCount");
         el.textContent = bnDigits(n); el.style.display = n > 0 ? "flex" : "none";
+        if (typeof syncAccountLive === "function") syncAccountLive();
       }
       /* Delivery charge depends on the customer's district
          (Steadfast zone rates for a standard parcel picked up in
@@ -333,6 +334,7 @@ function renderCart(){
       function updateWishBadge(){
         var n = wishCountTotal(), el = document.getElementById("wishCount");
         el.textContent = bnDigits(n); el.style.display = n > 0 ? "flex" : "none";
+        if (typeof syncAccountLive === "function") syncAccountLive();
       }
       function renderWish(){
         var body = document.getElementById("wishBody");

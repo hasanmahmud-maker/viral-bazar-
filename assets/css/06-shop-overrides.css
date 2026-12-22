@@ -117,8 +117,12 @@ html[data-theme="dark"] .adm-banner{color:#f0d48a!important}
 html[data-theme="dark"] .p-stock.ok{color:#34d399}html[data-theme="dark"] .p-stock.low{color:#fbbf24}
 .p-cta{display:flex;gap:8px;margin-top:12px}
 .p-cta .buy-now-btn{flex:1.15;margin-top:0;height:42px;padding:0 10px;white-space:nowrap}
-.p-add-btn{flex:1;height:42px;border-radius:9999px;border:1.5px solid var(--vb-ink,#000);background:transparent;color:var(--vb-ink,#000);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;white-space:nowrap;transition:background .15s,color .15s}
-.p-add-btn:hover{background:var(--vb-soft,#f2f4f5)}
+/* Add to Cart: light greyish fill (same tone as the hero secondary
+   button, --vb-soft), no outline. Order Now stays purple filled. */
+.p-add-btn{flex:1;height:42px;border-radius:9999px;border:0;background:var(--vb-soft,#f2f4f5);color:var(--vb-ink,#000);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;white-space:nowrap;transition:background .15s,transform .1s}
+.p-add-btn:hover{background:var(--vb-soft2,#e1e4e5)}
+.p-add-btn:active{background:var(--vb-soft2,#e1e4e5);transform:scale(.98)}
+.p-add-btn:focus-visible{outline:2px solid var(--vb-primary,#5433eb);outline-offset:2px}
 .p-add-btn:disabled{opacity:.45;cursor:not-allowed}
 .p-cta .buy-now-btn,.p-add-btn{min-width:0}
 @media(max-width:560px){.p-cta{gap:6px}.p-cta .buy-now-btn,.p-add-btn{font-size:12px;padding:0 4px;flex:1}.p-add-btn svg{display:none}}
@@ -168,8 +172,10 @@ html[data-theme="dark"] .pd-stock.ok{color:#34d399}html[data-theme="dark"] .pd-s
 .pd-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
 .pd-actions .pd-order{flex:1.2;min-width:170px;height:54px;border:0;border-radius:9999px;background:var(--vb-primary,#5433eb);color:var(--vb-on-primary,#fff);font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .pd-actions .pd-order:hover{background:var(--vb-primary-hover,#4524db)}
-.pd-actions .pd-add{flex:1;min-width:160px;height:54px;border-radius:9999px;border:1.5px solid var(--vb-ink,#000);background:transparent;color:var(--vb-ink,#000);font-family:inherit;font-size:15.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.pd-actions .pd-add:hover{background:var(--vb-soft,#f2f4f5)}
+.pd-actions .pd-add{flex:1;min-width:160px;height:54px;border-radius:9999px;border:0;background:var(--vb-soft,#f2f4f5);color:var(--vb-ink,#000);font-family:inherit;font-size:15.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,transform .1s}
+.pd-actions .pd-add:hover{background:var(--vb-soft2,#e1e4e5)}
+.pd-actions .pd-add:active{background:var(--vb-soft2,#e1e4e5);transform:scale(.98)}
+.pd-actions .pd-add:focus-visible{outline:2px solid var(--vb-primary,#5433eb);outline-offset:2px}
 .pd-actions button:disabled{opacity:.45;cursor:not-allowed}
 .pd-wa{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:52px;margin-top:10px;border:0;border-radius:9999px;background:#008552;color:#fff;font-family:inherit;font-size:15.5px;font-weight:700;cursor:pointer}
 .pd-wa:hover{background:#007047}

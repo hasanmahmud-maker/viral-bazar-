@@ -259,9 +259,12 @@ html[data-theme="dark"] .team-adm-mid span{color:var(--vb-muted,#aba5ba)}
 .vbh-cap-tx{flex:1;min-width:90px}
 .hero .vbh-caption .cap-t{display:block;font-size:14px;font-weight:600;line-height:1.35;color:var(--vb-ink)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
 .hero .vbh-caption .cap-p{display:block;font-size:14px;font-weight:700;color:var(--vb-primary)!important}
-.hero .vbh-caption .hero-add{margin-left:0;background:var(--vb-primary)!important;color:var(--vb-on-primary)!important;border:0;border-radius:9999px;padding:9px 16px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
-.hero .vbh-caption .hero-order{margin-left:0;background:var(--vb-soft);color:var(--vb-ink);border:0;border-radius:9999px;padding:9px 16px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
-.hero .vbh-caption .hero-order:hover{background:var(--vb-soft2)}
+/* Hero strip matches product cards: Order Now purple filled,
+   Add to Cart light greyish fill, no outline. */
+.hero .vbh-caption .hero-add{margin-left:0;background:var(--vb-soft)!important;color:var(--vb-ink)!important;border:0;border-radius:9999px;padding:9px 16px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.hero .vbh-caption .hero-add:hover{background:var(--vb-soft2)!important}
+.hero .vbh-caption .hero-order{margin-left:0;background:var(--vb-primary);color:var(--vb-on-primary);border:0;border-radius:9999px;padding:9px 16px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.hero .vbh-caption .hero-order:hover{background:var(--vb-primary-hover)}
 /* carousel arrows + dots */
 .vbh-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:34px;height:48px;border:0;background:rgba(255,255,255,.92);color:#00337f;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,18,64,.3);padding:0}
 .vbh-arrow:hover{background:#fff}

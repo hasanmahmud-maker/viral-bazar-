@@ -67,3 +67,57 @@ assets/
 - ফাইলের নম্বর/order বদলাবেন না — পরের ফাইল আগের ফাইলের
   function/variable ব্যবহার করে।
 - 2026-12-22-এ Hasan-এর নির্দেশে এই separated-file version live deploy করা হয়েছে।
+
+## 2026-12-22 (রাত) — My Account fix + redesign
+
+1. **Order leak fix** — নতুন account-এ আর device-এর পুরোনো local order
+   (যেমন test #ORD-1003 Mini USB Blender) দেখা যাবে না। Account-এর
+   My Orders-এ শুধু ওই account-এর server order; order না থাকলে
+   empty state। Guest My Orders / Track Order আগের মতোই।
+2. **District + Thana/Upazila** — My details ও Saved addresses দুই
+   form-এই checkout-এর মতো searchable ৬৪ জেলা + নির্ভরশীল
+   থানা/উপজেলা তালিকা (বাংলা/English search)। Save করলে preselected
+   হয়ে ফিরে আসে, checkout-এও prefill হয়।
+3. **Add to Cart button** — outline বাদ, হালকা ধূসর fill
+   (`--vb-soft` #f2f4f5), Order Now বেগুনি — product card, hero
+   strip ও product page সব জায়গায় একই।
+4. **My Account redesign** — avatar/name/email header, orders/cart/
+   wishlist stat, tab: My details, Saved addresses, My orders,
+   My cart (quantity/remove/total/checkout), Wishlist
+   (add-to-cart/remove)। Count live update হয়, empty state-এ
+   shop button। Bangla/English + light/dark দুটোই।
+
+## 2026-12-22 (রাত ২) — Customer Dashboard Panel
+
+1. **Dashboard panel** — সাইন ইন করা customer My Account চাপলেই full
+   dashboard: desktop-এ বাম sidebar (Dashboard, My Orders & History
+   count badge-সহ, Saved Addresses, Personal Details, My Reviews &
+   Q&A, Wallet & Refund Balance, Wishlist, My Cart, Account Settings
+   & Security, লাল Sign Out), header-এ "আমার অ্যাকাউন্ট / My Account"।
+   Mobile-এ উপরে profile header + Orders/Addresses/Profile/Wallet/
+   More tab। সাইন আউট অবস্থায় আগের sign-in form-ই আগে আসে।
+2. **আসল সংখ্যা শুধু** — profile card (নাম/ফোন/email), Total Orders,
+   Active Orders (mini progress-সহ), Saved Addresses, Wallet ৳0
+   (wallet backend এখনো নেই, চালু হলে এখানেই দেখা যাবে বলে নোট)।
+   কোনো fake সংখ্যা/Gold Member নেই।
+3. **Order timeline** — সর্বশেষ order ও সব order-এ Order Placed →
+   Processing → In Transit → Delivered, আসল order_status অনুযায়ী;
+   cancelled/returned সৎভাবে আলাদা দেখায়। Track Order, View
+   Invoice, Need Help (WhatsApp) button কাজ করে। নতুন account-এ
+   পুরনো device order leak fix আগের মতোই আছে।
+4. **Address Book** — Default badge-সহ card, edit/delete/default,
+   dashed "+ Add New Address" card; form-এ searchable ৬৪ জেলা +
+   থানা/উপজেলা। Personal Details-এ নাম/ফোন/email (read-only)/
+   জেলা/থানা/ঠিকানা, save হলে checkout-এ prefill।
+5. **Reviews/Q&A, Wishlist, Cart** — review লেখার button আসল review
+   section-এ নিয়ে যায় (fake review নেই); wishlist add-to-cart/
+   remove, cart quantity/remove/total/checkout।
+6. **Confirm password + phone** — account তৈরিতে Password + Confirm
+   password (মিল না হলে error) আর mobile number (01XXXXXXXXX,
+   বাংলা সংখ্যা চলবে) profile-এ সেভ হয়। Dashboard Settings থেকে
+   phone বদলানো ও password change (নতুন + confirm) যায়; Google-only
+   account-এ সৎ নোট।
+7. **Phone sign-up tab** — Email/Phone tab; Supabase phone OTP
+   endpoint-এ wired, কিন্তু SMS provider এখনো চালু নেই বলে settings
+   check করে "শীঘ্রই আসছে" সৎ message দেখায়, fake OTP নয়। Provider
+   চালু হলেই একই UI কাজ করবে।

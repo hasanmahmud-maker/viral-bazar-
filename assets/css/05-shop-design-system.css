@@ -125,7 +125,8 @@ body.vb-nav-open .vb-scrim,.vb-scrim.show{opacity:1;pointer-events:auto}
 .hero-caption{position:absolute;left:16px;bottom:16px;right:16px;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.96);border-radius:20px;padding:12px 16px}
 .cap-t{font-size:14px;font-weight:600}
 .cap-p{font-size:14px;color:#5433eb;font-weight:600}
-.hero-add{margin-left:auto;background:#5433eb;color:#fff;border:0;border-radius:9999px;padding:10px 20px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.hero-add{margin-left:auto;background:var(--vb-soft,#f2f4f5);color:var(--vb-ink,#000);border:0;border-radius:9999px;padding:10px 20px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.hero-add:hover{background:var(--vb-soft2,#e1e4e5)}
 .hero-note{font-size:12px;color:#7a6e68;padding:12px 16px;margin:0;background:#fff}
 .vb-dots{position:absolute;top:16px;right:16px;display:flex;gap:6px}
 .vb-dots button{width:8px;height:8px;border-radius:50%;border:0;background:rgba(255,255,255,.7);padding:0;cursor:pointer}
@@ -635,7 +636,7 @@ footer a:hover,footer .flink:hover{color:var(--vb-ink)!important}
 .hero-offer,#vbAnnounce,.vb-promo.p1,.promo,.vb-deal-tile,.adm-banner.preview,.courier-note{
   background:var(--vb-primary-soft)!important;color:var(--vb-primary)!important}
 .promo,.vb-deal-tile{color:var(--vb-ink)!important}
-.btn-primary,.btn-accent,.hero-search button,.hero-add,.buy-now-btn,.checkout-btn,.add-btn,
+.btn-primary,.btn-accent,.hero-search button,.buy-now-btn,.checkout-btn,.add-btn,
 .hdr-admin,.adm-home-top,.adm-home-side,.adm-btn,.bdg,.vb-nav button.on,.vb-bottomnav button.on,
 .cz-pv-cta,.ostatus,.pill,.pill.Shipped,.pill.Packed,.pill.Confirmed{
   background:var(--vb-primary)!important;color:var(--vb-on-primary)!important}

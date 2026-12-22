@@ -212,44 +212,64 @@
           .then(function(){ return fetchCustAddresses(); })
           .catch(function(){});
       }
+      var acctAddrFormOpen = false, acctEditAddrId = null;
+      function addrCardHTML(a, withActions){
+        var line = [a.address, a.thana, districtName(a.district)].filter(Boolean).join(", ");
+        var html = '<div class="addr-card dash-addr-card">' +
+          '<div class="dash-addr-top">' +
+            (a.is_default ? '<span class="addr-default-badge">' + L("ডিফল্ট", "Default") + "</span>" : '<span class="dash-addr-tag">' + L("ঠিকানা", "Address") + "</span>") +
+            (withActions ? '<span class="dash-addr-icons">' +
+              '<button type="button" class="dash-icon-btn" data-addr-edit="' + esc(a.id) + '" aria-label="' + L("ঠিকানা এডিট করুন", "Edit address") + '">' + acctIcon("edit") + "</button>" +
+              '<button type="button" class="dash-icon-btn addr-danger" data-addr-del="' + esc(a.id) + '" aria-label="' + L("ঠিকানা মুছুন", "Delete address") + '">' + acctIcon("trash") + "</button></span>" : "") +
+          "</div>" +
+          '<p class="dash-addr-name">' + L("নাম", "Name") + ": <strong>" + esc(a.name || "") + "</strong></p>" +
+          '<p>' + L("ফোন", "Phone") + ": " + esc(a.phone || "") + "<br>" +
+          L("জেলা", "District") + ": " + esc(districtName(a.district) || a.district || "") + "<br>" +
+          L("থানা", "Thana") + ": " + esc(a.thana || "") + "<br>" +
+          L("এলাকা / ঠিকানা", "Area / address") + ": " + esc(a.address || "") +
+          (a.landmark ? "<br>" + L("ল্যান্ডমার্ক", "Landmark") + ": " + esc(a.landmark) : "") + "</p>";
+        if (withActions){
+          html += '<div class="addr-actions">' +
+            '<button type="button" class="mini-btn" data-addr-use="' + esc(a.id) + '">' + L("এই ঠিকানায় অর্ডার করুন", "Order to this address") + "</button>" +
+            (a.is_default ? "" : '<button type="button" class="mini-btn" data-addr-default="' + esc(a.id) + '">' + L("ডিফল্ট করুন", "Make default") + "</button>") +
+            "</div>";
+        }
+        return html + "</div>";
+      }
       function addressBookHTML(){
-        var html = '<section class="acct-sec"><h3>' + L("সেভ করা ঠিকানা", "Saved addresses") +
-          (custAddresses.length ? " (" + bnDigits(custAddresses.length) + ")" : "") + "</h3>";
+        var html = '<section class="dash-card"><div class="dash-card-head"><h3>' + L("ঠিকানার বই", "Address Book") +
+          (custAddresses.length ? ' <span class="dash-count-pill">' + bnDigits(custAddresses.length) + "</span>" : "") + "</h3></div>";
         if (addressBookState === "unavailable"){
           html += '<p class="acct-note">' + L("ঠিকানা সেভ করার সুবিধাটি চালু হচ্ছে — কিছুক্ষণ পরে আবার দেখুন। ততদিন চেকআউটে ঠিকানা লিখলেই হবে।",
-            "Saved addresses are being set up — please check back shortly. Until then, just type your address at checkout.") + "</p>";
-        } else if (custAddresses.length){
-          html += custAddresses.map(function(a){
-            var line = [a.address, a.thana, districtName(a.district)].filter(Boolean).join(", ");
-            return '<div class="addr-card"><strong>' + esc(a.name || "") +
-              (a.is_default ? ' <span class="addr-default-badge">' + L("ডিফল্ট", "Default") + "</span>" : "") +
-              "</strong><p>" + esc(a.phone || "") + "<br>" + esc(line) +
-              (a.landmark ? "<br>" + esc(a.landmark) : "") + "</p>" +
-              '<div class="addr-actions">' +
-              '<button type="button" class="mini-btn" data-addr-use="' + esc(a.id) + '">' + L("এই ঠিকানায় অর্ডার করুন", "Order to this address") + "</button>" +
-              (a.is_default ? "" : '<button type="button" class="mini-btn" data-addr-default="' + esc(a.id) + '">' + L("ডিফল্ট করুন", "Make default") + "</button>") +
-              '<button type="button" class="mini-btn addr-danger" data-addr-del="' + esc(a.id) + '">' + L("মুছুন", "Delete") + "</button>" +
-              "</div></div>";
-          }).join("");
-        } else {
-          html += '<p class="acct-note">' + L("এখনো কোনো ঠিকানা সেভ করা নেই। নিচে একটি ঠিকানা যোগ করুন, অথবা চেকআউটের সময় সেভ করুন — পরের অর্ডারে এক চাপেই বসে যাবে।",
-            "No saved addresses yet. Add one below, or save it during checkout — next time it fills in with one tap.") + "</p>";
+            "Saved addresses are being set up — please check back shortly. Until then, just type your address at checkout.") + "</p></section>";
+          return html;
         }
-        if (addressBookState !== "unavailable"){
-          html += '<div class="addr-form"><h4>' + L("নতুন ঠিকানা যোগ করুন", "Add a new address") + "</h4>" +
-            acctField("abName", L("আপনার নাম", "Your name"), "") +
-            acctField("abPhone", L("মোবাইল নম্বর", "Mobile number"), "", "tel", "01XXXXXXXXX") +
-            '<div class="field"><label for="abDistrict">' + L("জেলা", "District") + '</label><select id="abDistrict">' +
-              '<option value="">' + s("sel_district") + "</option>" +
-              DISTRICTS.map(function(x){ return '<option value="' + x[0] + '">' + (lang === "bn" ? x[1] : x[0]) + "</option>"; }).join("") +
-            "</select></div>" +
-            acctField("abArea", L("থানা / উপজেলা", "Thana / Upazila"), "") +
-            '<div class="field"><label for="abAddr">' + L("সম্পূর্ণ ঠিকানা", "Full address") + '</label><textarea id="abAddr" rows="2"></textarea></div>' +
-            acctField("abLandmark", L("ল্যান্ডমার্ক (ঐচ্ছিক)", "Landmark (optional)"), "") +
-            '<label class="lead-opt"><input type="checkbox" id="abDefault" /> <span>' +
+        if (!custAddresses.length && !acctAddrFormOpen)
+          html += '<p class="acct-note">' + L("এখনো কোনো ঠিকানা সেভ করা নেই। নিচের কার্ডে চাপ দিয়ে একটি ঠিকানা যোগ করুন — পরের অর্ডারে এক চাপেই বসে যাবে।",
+            "No saved addresses yet. Tap the card below to add one — next order it fills in with one tap.") + "</p>";
+        html += '<div class="dash-addr-grid">' +
+          custAddresses.map(function(a){ return addrCardHTML(a, true); }).join("") +
+          (acctAddrFormOpen ? "" :
+            '<button type="button" class="dash-addr-add" id="abAddCard"><span class="dash-addr-plus">+</span>' +
+            L("নতুন ঠিকানা যোগ করুন", "Add New Address") + "</button>") +
+          "</div>";
+        if (acctAddrFormOpen){
+          var ed = acctEditAddrId
+            ? custAddresses.filter(function(a){ return String(a.id) === String(acctEditAddrId); })[0] : null;
+          html += '<div class="addr-form dash-addr-form"><h4>' +
+            (ed ? L("ঠিকানা এডিট করুন", "Edit address") : L("নতুন ঠিকানা যোগ করুন", "Add a new address")) + "</h4>" +
+            '<div class="dash-form-grid">' +
+            acctField("abName", L("আপনার নাম", "Your name"), ed ? ed.name : "") +
+            acctField("abPhone", L("মোবাইল নম্বর", "Mobile number"), ed ? ed.phone : "", "tel", "01XXXXXXXXX") +
+            acctLocFields("ab", ed ? ed.district : "", ed ? ed.thana : "") +
+            '<div class="field dash-span2"><label for="abAddr">' + L("সম্পূর্ণ ঠিকানা", "Full address") + '</label><textarea id="abAddr" rows="2">' + esc(ed ? (ed.address || "") : "") + "</textarea></div>" +
+            acctField("abLandmark", L("ল্যান্ডমার্ক (ঐচ্ছিক)", "Landmark (optional)"), ed ? (ed.landmark || "") : "") +
+            "</div>" +
+            '<label class="lead-opt"><input type="checkbox" id="abDefault"' + (ed && ed.is_default ? " checked" : "") + ' /> <span>' +
               L("এটিকে ডিফল্ট ঠিকানা করুন", "Make this my default address") + "</span></label>" +
             '<div class="acct-actions"><button type="button" class="btn btn-primary" id="abSaveBtn">' +
-              L("ঠিকানা সেভ করুন", "Save address") + "</button></div></div>";
+              (ed ? L("পরিবর্তন সেভ করুন", "Save changes") : L("ঠিকানা সেভ করুন", "Save address")) + "</button>" +
+              '<button type="button" class="btn btn-outline" id="abCancelBtn">' + L("বাতিল", "Cancel") + "</button></div></div>";
         }
         return html + "</section>";
       }
@@ -258,6 +278,24 @@
           "The address could not be saved — check your connection and try again."));
       }
       function bindAddressBook(){
+        bindAcctLoc("ab");
+        var addCard = document.getElementById("abAddCard");
+        if (addCard) addCard.addEventListener("click", function(){
+          acctAddrFormOpen = true; acctEditAddrId = null; renderAccount();
+          var n = document.getElementById("abName"); if (n) n.focus();
+        });
+        var cancelBtn = document.getElementById("abCancelBtn");
+        if (cancelBtn) cancelBtn.addEventListener("click", function(){
+          acctAddrFormOpen = false; acctEditAddrId = null; renderAccount();
+        });
+        document.querySelectorAll("[data-addr-edit]").forEach(function(btn){
+          btn.addEventListener("click", function(){
+            acctEditAddrId = btn.getAttribute("data-addr-edit");
+            acctAddrFormOpen = true; renderAccount();
+            var f = document.querySelector(".dash-addr-form");
+            if (f) f.scrollIntoView({ behavior: "smooth", block: "center" });
+          });
+        });
         var saveBtn = document.getElementById("abSaveBtn");
         if (saveBtn) saveBtn.addEventListener("click", function(){
           if (!custUser) return;
@@ -265,27 +303,41 @@
             name: document.getElementById("abName").value.trim(),
             phone: normalizePhone(document.getElementById("abPhone").value),
             district: document.getElementById("abDistrict").value,
-            area: document.getElementById("abArea").value.trim(),
+            area: acctAreaValue("ab"),
             address: document.getElementById("abAddr").value.trim(),
             landmark: document.getElementById("abLandmark").value.trim()
           };
           var makeDefault = document.getElementById("abDefault").checked || custAddresses.length === 0;
           if (d.name.length < 3){ setCustMsg("err", s("err_name")); return; }
           if (!validPhone(d.phone)){ setCustMsg("err", s("err_phone")); return; }
-          if (!d.district){ setCustMsg("err", s("err_district")); return; }
-          if (d.area.length < 2){ setCustMsg("err", s("err_area")); return; }
+          if (!d.district){
+            showToast(s("err_district"));
+            var dsEl = document.getElementById("abDistrictSearch");
+            if (dsEl){ dsEl.focus(); paintAcctLocList("ab", "district"); }
+            return;
+          }
+          if (d.area.length < 2){
+            showToast(s("err_area"));
+            var arEl = document.getElementById("abArea");
+            if (arEl){ arEl.focus(); paintAcctLocList("ab", "area"); }
+            return;
+          }
           if (d.address.length < 8){ setCustMsg("err", s("err_addr")); return; }
           saveBtn.disabled = true;
+          var editId = acctEditAddrId;
           var clearDefaults = makeDefault
             ? custRest("PATCH", "addresses?user_id=eq." + encodeURIComponent(custUser.id), { is_default: false })
             : Promise.resolve({ ok: true });
           clearDefaults.then(function(){
+            if (editId) return custRest("PATCH", "addresses?id=eq." + encodeURIComponent(editId) +
+              "&user_id=eq." + encodeURIComponent(custUser.id), addressRowFrom(d, makeDefault));
             return custRest("POST", "addresses", addressRowFrom(d, makeDefault));
           }).then(function(r){
             saveBtn.disabled = false;
             if (!r.ok){ addrSaveError(); return; }
+            acctAddrFormOpen = false; acctEditAddrId = null;
             fetchCustAddresses().then(function(){
-              setCustMsg("ok", L("ঠিকানা সেভ হয়েছে ✓", "Address saved ✓"));
+              setCustMsg("ok", editId ? L("ঠিকানা আপডেট হয়েছে ✓", "Address updated ✓") : L("ঠিকানা সেভ হয়েছে ✓", "Address saved ✓"));
             });
           }).catch(function(){ saveBtn.disabled = false; addrSaveError(); });
         });
@@ -319,6 +371,7 @@
             .then(function(r){
               if (!r.ok){ addrSaveError(); return; }
               if (String(selectedAddressId) === String(id)) selectedAddressId = null;
+              if (String(acctEditAddrId) === String(id)){ acctEditAddrId = null; acctAddrFormOpen = false; }
               fetchCustAddresses().then(function(){
                 setCustMsg("ok", L("ঠিকানা মুছে ফেলা হয়েছে।", "Address deleted."));
               });
@@ -423,6 +476,7 @@
       }
       function openAccount(){
         closeCart(); closeWish(); closeOrders(); closeTrack(); closeAdmin();
+        if (custUser) acctTab = "dashboard";
         renderAccount();
         document.getElementById("accountDrawer").classList.add("show");
         syncOverlay();
@@ -438,86 +492,717 @@
           '<input id="' + id + '" aria-label="' + esc(label) + '" type="' + (type || "text") + '" value="' + esc(val || "") + '"' +
           (ph ? ' placeholder="' + esc(ph) + '"' : "") + ' /></div>';
       }
-      function custOrderHTML(o){
+      /* Dashboard order timeline: Order Placed -> Processing ->
+         In Transit -> Delivered, driven by the real order_status.
+         Cancelled/returned are shown honestly, never as progress. */
+      function acctOrderStage(st){
+        return { Pending: 0, Confirmed: 1, Packed: 1, Shipped: 2, Delivered: 3 }[st];
+      }
+      function acctTimelineHTML(st){
+        if (st === "Cancelled" || st === "Returned")
+          return '<div class="dash-order-state ' + (st === "Cancelled" ? "is-cancelled" : "is-returned") + '">' +
+            acctIcon(st === "Cancelled" ? "x" : "back") + "<span>" +
+            (st === "Cancelled"
+              ? L("এই অর্ডারটি বাতিল করা হয়েছে।", "This order was cancelled.")
+              : L("এই অর্ডারটি ফেরত এসেছে।", "This order was returned.")) + "</span></div>";
+        var stage = acctOrderStage(st);
+        if (stage == null) stage = 0;
+        var steps = [L("অর্ডার হয়েছে", "Order Placed"), L("প্রসেসিং", "Processing"),
+                     L("পথে আছে", "In Transit"), L("ডেলিভারি হয়েছে", "Delivered")];
+        return '<div class="dash-timeline" role="img" aria-label="' + esc(statusLabel(st)) + '">' +
+          steps.map(function(lab, i){
+            return '<div class="dash-tl-step' + (i < stage ? " done" : "") + (i === stage ? " now" : "") + '">' +
+              '<span class="dash-tl-dot">' + (i < stage || st === "Delivered" ? acctIcon("check") : "") + "</span>" +
+              '<span class="dash-tl-lab">' + lab + "</span></div>";
+          }).join("") + "</div>";
+      }
+      function acctOrderItemProduct(it){
+        if (!it) return null;
+        var pr = prodById(it.product_id || it.id || it.sku || "");
+        if (pr) return pr;
+        var nm = String(it.name_en || it.name || "").trim().toLowerCase();
+        if (!nm) return null;
+        return PRODUCTS.filter(function(x){
+          return String(x.name_en || "").trim().toLowerCase() === nm ||
+                 String(x.name_bn || "").trim() === String(it.name_bn || "").trim();
+        })[0] || null;
+      }
+      function custOrderHTML(o, idx){
         var st = normStatus(o);
-        var items = (o.items || o.order_items || []).map(function(it){
-          var nm = lang === "bn" ? (it.name_bn || it.name || "") : (it.name_en || it.name || "");
-          return esc(nm) + " × " + bnDigits(it.qty || it.quantity || 1);
-        }).filter(Boolean).join("<br>");
+        var oid = String(o.order_code || o.id || "");
         var total = o.total != null ? o.total : (o.total_amount || 0);
-        return '<div class="order-card"><span class="oid">' + esc(o.order_code || o.id || "") + '</span>' +
-          ' <span class="odate">· ' + fmtDate(o.created_at || o.date || "") + '</span>' +
-          '<br><span class="ostatus">' + s("status_lbl") + ": " + statusLabel(st) + "</span>" + miniTimelineHTML(st) +
-          (items ? '<p class="oitems">' + items + "</p>" : "") +
-          '<p class="ototal">' + s("total") + ": " + taka(total) + " (" + s("cod_title") + ")</p></div>";
+        var items = (o.items || o.order_items || []).map(function(it){
+          var pr = acctOrderItemProduct(it);
+          var nm = lang === "bn" ? (it.name_bn || it.name || (pr && pr.name_bn) || "") : (it.name_en || it.name || (pr && pr.name_en) || "");
+          var qty = it.qty || it.quantity || 1;
+          return '<div class="dash-order-item">' +
+            (pr ? '<img src="' + esc(pr.img) + '" alt="' + esc(pname(pr)) + '" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />'
+                : '<span class="dash-order-noimg">' + acctIcon("box") + "</span>") +
+            '<span class="dash-order-item-info"><strong>' + esc(nm) + "</strong>" +
+            '<span>× ' + bnDigits(qty) + "</span></span></div>";
+        }).join("");
+        var helpText = L("আসসালামু আলাইকুম, আমার অর্ডার " + oid + " সম্পর্কে সাহায্য দরকার।",
+                         "Hello, I need help with my order " + oid + ".");
+        return '<article class="dash-order-card">' +
+          '<div class="dash-order-head"><span class="dash-order-id">' +
+            L("অর্ডার", "Order") + " <strong>" + esc(oid) + "</strong>" +
+            '<span class="dash-order-date">' + L("অর্ডারের তারিখ", "Placed on") + " " + fmtDate(o.created_at || o.date || "") + "</span></span>" +
+            '<span class="dash-order-total">' + s("total") + ": <strong>" + taka(total) + "</strong> (" + s("cod_title") + ")" +
+            '<span class="dash-status-pill st-' + st.toLowerCase() + '">' + statusLabel(st) + "</span></span></div>" +
+          acctTimelineHTML(st) +
+          (items ? '<div class="dash-order-items">' + items + "</div>" : "") +
+          '<div class="dash-order-actions">' +
+            '<button type="button" class="btn btn-primary dash-act-btn" data-acct-track="' + idx + '">' + acctIcon("pin") + L("অর্ডার ট্র্যাক করুন", "Track Order") + "</button>" +
+            '<button type="button" class="btn btn-outline dash-act-btn" data-acct-invoice="' + idx + '">' + acctIcon("doc") + L("ইনভয়েস দেখুন", "View Invoice") + "</button>" +
+            '<a class="btn btn-outline dash-act-btn" href="https://wa.me/8801325252615?text=' + encodeURIComponent(helpText) + '" target="_blank" rel="noreferrer">' + acctIcon("help") + L("সাহায্য দরকার?", "Need Help?") + "</a>" +
+          "</div></article>";
+      }
+      /* ---------- account district + thana/upazila picker ----------
+         Same searchable 64-district + dependent thana/upazila list as
+         checkout (DISTRICTS/UPAZILAS, Bangla+English search), reused in
+         My details (cp*) and Saved addresses (ab*). The hidden
+         <prefix>District holds the canonical English district; the
+         <prefix>Area input carries the canonical thana in data-value
+         when picked from the list (free-typed area still allowed). */
+      function acctDistrictRow(v){ return DISTRICTS.filter(function(x){ return x[0] === v || x[1] === v; })[0] || null; }
+      function acctAreaRow(dist, v){
+        var items = dist && UPAZILAS[dist] ? UPAZILAS[dist] : [];
+        return items.filter(function(x){ return x[0] === v || x[1] === v || locNorm(x[0]) === locNorm(v); })[0] || null;
+      }
+      function acctLocFields(prefix, districtVal, areaVal){
+        var drow = acctDistrictRow(districtVal);
+        var arow = drow ? acctAreaRow(drow[0], areaVal) : null;
+        var dDisp = drow ? (lang === "bn" ? drow[1] : drow[0]) : "";
+        var aDisp = arow ? (lang === "bn" ? arow[1] : arow[0]) : (areaVal || "");
+        return '<div class="field"><label for="' + prefix + 'DistrictSearch">' + L("জেলা", "District") + "</label>" +
+          '<div class="loc-wrap"><input id="' + prefix + 'DistrictSearch" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="' + prefix + 'DistrictList" placeholder="' + esc(s("sel_district")) + '" value="' + esc(dDisp) + '" />' +
+          '<input type="hidden" id="' + prefix + 'District" value="' + esc(drow ? drow[0] : "") + '" />' +
+          '<div class="loc-list acct-loc-list" id="' + prefix + 'DistrictList" role="listbox" hidden></div></div>' +
+          '<p class="loc-hint" id="' + prefix + 'DistrictHint"></p></div>' +
+          '<div class="field"><label for="' + prefix + 'Area">' + L("থানা / উপজেলা", "Thana / Upazila") + "</label>" +
+          '<div class="loc-wrap"><input id="' + prefix + 'Area" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="' + prefix + 'AreaList" placeholder="' + esc(s("ph_area")) + '" value="' + esc(aDisp) + '"' + (arow ? ' data-value="' + esc(arow[0]) + '"' : "") + " />" +
+          '<div class="loc-list acct-loc-list" id="' + prefix + 'AreaList" role="listbox" hidden></div></div>' +
+          '<p class="loc-hint" id="' + prefix + 'AreaHint"></p></div>';
+      }
+      function acctAreaValue(prefix){
+        var el = document.getElementById(prefix + "Area");
+        if (!el) return "";
+        return el.getAttribute("data-value") || el.value.trim();
+      }
+      function acctLocHints(prefix){
+        var dh = document.getElementById(prefix + "DistrictHint"), ah = document.getElementById(prefix + "AreaHint");
+        var hid = document.getElementById(prefix + "District");
+        var dist = hid ? hid.value : "";
+        if (dh) dh.textContent = L("৬৪ জেলা — বাংলা বা English-এ নাম লিখে খুঁজুন, তারপর জেলায় চাপ দিন।", "64 districts — type in English or Bangla, then tap your district.");
+        if (ah) ah.textContent = dist
+          ? L(districtName(dist) + " জেলার থানা/উপজেলা — নাম লিখে খুঁজুন বা তালিকা থেকে বেছে নিন।", "Thanas/upazilas of " + dist + " — type to search or pick from the list.")
+          : L("আগে জেলা বেছে নিন — সেই জেলার থানা/উপজেলা এখানে আসবে।", "Choose your district first — its thanas/upazilas will appear here.");
+      }
+      function paintAcctLocList(prefix, kind){
+        var isDist = kind === "district";
+        var input = document.getElementById(prefix + (isDist ? "DistrictSearch" : "Area"));
+        var list = document.getElementById(prefix + (isDist ? "DistrictList" : "AreaList"));
+        if (!input || !list) return;
+        var hid = document.getElementById(prefix + "District");
+        var dist = hid ? hid.value : "";
+        var items;
+        if (isDist) items = DISTRICTS;
+        else {
+          items = dist && UPAZILAS[dist] ? UPAZILAS[dist] : [];
+          if (!dist){
+            list.innerHTML = '<div class="loc-empty">' + L("আগে উপরে আপনার জেলা বেছে নিন — তারপর সেই জেলার সব থানা/উপজেলা এখানে আসবে।", "Pick your district above first — then all its thanas/upazilas appear here.") + "</div>";
+            list.hidden = false; input.setAttribute("aria-expanded", "true"); positionLocList(input, list); return;
+          }
+        }
+        var q = input.value;
+        var chosen = isDist ? dist : (input.getAttribute("data-value") || "");
+        if (chosen && (locNorm(q) === locNorm(chosen) || items.some(function(it){ return it[0] === chosen && q === it[1]; }))) q = "";
+        var found = locMatch(items, q);
+        /* Full list (field already holds the chosen value): keep the
+           chosen row first so it is never mistaken for another row. */
+        if (!q && chosen) found.sort(function(a, b){ return (b[0] === chosen) - (a[0] === chosen); });
+        list.innerHTML = found.length ? found.map(function(it){
+          var primary = lang === "bn" ? it[1] : it[0], secondary = lang === "bn" ? it[0] : it[1];
+          return '<button type="button" class="loc-item" role="option" data-acct-loc="' + kind + '" data-loc-en="' + esc(it[0]) + '" data-loc-bn="' + esc(it[1]) + '"><span>' + esc(primary) + "</span><small>" + esc(secondary) + "</small></button>";
+        }).join("") : '<div class="loc-empty">' + (isDist
+          ? L("এই নামে কোনো জেলা পাওয়া যায়নি — বানান দেখে আবার লিখুন।", "No district matches — check the spelling and try again.")
+          : L("এই নামে থানা/উপজেলা পাওয়া যায়নি — তালিকা থেকে বেছে নিন, অথবা নিজের এলাকার নাম লিখে রাখুন।", "No thana/upazila matches — pick from the list, or keep your typed area name.")) + "</div>";
+        list.hidden = false; input.setAttribute("aria-expanded", "true"); positionLocList(input, list);
+      }
+      function hideAcctLocList(prefix, kind){
+        var list = document.getElementById(prefix + (kind === "district" ? "DistrictList" : "AreaList"));
+        var input = document.getElementById(prefix + (kind === "district" ? "DistrictSearch" : "Area"));
+        if (list) list.hidden = true;
+        if (input) input.setAttribute("aria-expanded", "false");
+      }
+      function pickAcctDistrict(prefix, en){
+        var row = acctDistrictRow(en); if (!row) return;
+        var hidden = document.getElementById(prefix + "District");
+        var changed = hidden.value !== row[0];
+        hidden.value = row[0];
+        document.getElementById(prefix + "DistrictSearch").value = lang === "bn" ? row[1] : row[0];
+        if (changed){
+          var area = document.getElementById(prefix + "Area");
+          area.value = ""; area.removeAttribute("data-value");
+        }
+        hideAcctLocList(prefix, "district");
+        acctLocHints(prefix);
+        var areaEl = document.getElementById(prefix + "Area");
+        if (areaEl){ areaEl.focus(); paintAcctLocList(prefix, "area"); }
+      }
+      function pickAcctArea(prefix, en, bn){
+        var area = document.getElementById(prefix + "Area");
+        area.value = lang === "bn" ? bn : en;
+        area.setAttribute("data-value", en);
+        hideAcctLocList(prefix, "area");
+      }
+      var acctLocDocBound = false;
+      function bindAcctLoc(prefix){
+        var dIn = document.getElementById(prefix + "DistrictSearch"), aIn = document.getElementById(prefix + "Area");
+        if (!dIn || !aIn) return;
+        acctLocHints(prefix);
+        [["district", dIn], ["area", aIn]].forEach(function(cfg){
+          var kind = cfg[0], input = cfg[1];
+          input.addEventListener("focus", function(){ paintAcctLocList(prefix, kind); });
+          input.addEventListener("click", function(){ paintAcctLocList(prefix, kind); });
+          input.addEventListener("keydown", function(e){
+            if (e.key === "Enter"){
+              var first = document.querySelector("#" + prefix + (kind === "district" ? "DistrictList" : "AreaList") + " .loc-item");
+              if (first){ e.preventDefault(); first.click(); }
+            }
+            if (e.key === "Escape") hideAcctLocList(prefix, kind);
+          });
+          input.addEventListener("input", function(){
+            if (kind === "district"){
+              var hidden = document.getElementById(prefix + "District");
+              var exact = DISTRICTS.filter(function(x){ return locNorm(x[0]) === locNorm(input.value) || x[1] === input.value.trim(); })[0];
+              if (exact && hidden.value !== exact[0]){
+                hidden.value = exact[0];
+                var area = document.getElementById(prefix + "Area");
+                area.value = ""; area.removeAttribute("data-value");
+                acctLocHints(prefix);
+              } else if (!exact && hidden.value){ hidden.value = ""; acctLocHints(prefix); }
+            } else {
+              var dist = document.getElementById(prefix + "District").value;
+              var exactA = acctAreaRow(dist, input.value.trim());
+              if (exactA) input.setAttribute("data-value", exactA[0]); else input.removeAttribute("data-value");
+            }
+            paintAcctLocList(prefix, kind);
+          });
+          var list = document.getElementById(prefix + (kind === "district" ? "DistrictList" : "AreaList"));
+          list.addEventListener("click", function(e){
+            var btn = e.target.closest ? e.target.closest("[data-acct-loc]") : null;
+            if (!btn) return;
+            if (btn.getAttribute("data-acct-loc") === "district") pickAcctDistrict(prefix, btn.getAttribute("data-loc-en"));
+            else pickAcctArea(prefix, btn.getAttribute("data-loc-en"), btn.getAttribute("data-loc-bn"));
+          });
+        });
+        if (!acctLocDocBound){
+          acctLocDocBound = true;
+          document.addEventListener("click", function(e){
+            if (!e.target.closest || !e.target.closest(".loc-wrap"))
+              document.querySelectorAll(".acct-loc-list").forEach(function(l){ l.hidden = true; });
+          });
+        }
+      }
+
+      /* ---------- My Account: tabs, cart, wishlist, orders ---------- */
+      var acctTab = "dashboard";
+      function acctIcon(name){
+        var paths = {
+          user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',
+          pin: '<path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/>',
+          box: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>',
+          bag: '<path d="M5.5 8h13l-1.1 12.5H6.6z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/>',
+          heart: '<path d="M12 20.5S3.5 15.4 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.8-8.5 10.9-8.5 10.9z"/>',
+          home: '<path d="m3 9.5 9-7 9 7V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z"/><path d="M9.5 21v-7h5v7"/>',
+          star: '<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>',
+          wallet: '<path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12.5v3H6a2.5 2.5 0 0 0 0 5h13.5a1 1 0 0 1 1 1v4a2 2 0 0 1-2 2H6a2.5 2.5 0 0 1-2.5-2.5z"/><circle cx="16.8" cy="16" r="1.15" fill="currentColor" stroke="none"/>',
+          gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
+          logout: '<path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+          edit: '<path d="M16.9 4.1a2.1 2.1 0 0 1 3 3L8.5 18.5 4 20l1.5-4.5z"/>',
+          trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>',
+          check: '<path d="m4.5 12.5 5 5L19.5 7"/>',
+          x: '<path d="M6 6l12 12M18 6 6 18"/>',
+          back: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+          doc: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
+          help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.2V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>',
+          more: '<circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+          phone: '<path d="M5 4h4l1.5 4.5L8 10a12 12 0 0 0 6 6l1.5-2.5L20 15v4a1.8 1.8 0 0 1-2 1.8A16.5 16.5 0 0 1 3.2 6 1.8 1.8 0 0 1 5 4z"/>',
+          mail: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>'
+        };
+        return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || paths.user) + "</svg>";
+      }
+      function acctEmptyHTML(icon, title, text){
+        return '<div class="acct-empty"><span class="acct-empty-ic">' + acctIcon(icon) + "</span>" +
+          "<strong>" + title + "</strong><p>" + text + "</p>" +
+          '<button type="button" class="btn btn-primary" data-acct-shop>' + s("shop_now_btn") + "</button></div>";
+      }
+      function acctCartHTML(){
+        if (!cartItems.length)
+          return acctEmptyHTML("bag", L("আপনার কার্ট খালি", "Your cart is empty"),
+            L("পছন্দের পণ্য কার্টে যোগ করুন — এখান থেকে সরাসরি চেকআউট করতে পারবেন।", "Add products you like — you can check out right from here."));
+        var items = cartItems.map(function(it, idx){
+          var pr = prodById(it.id); if (!pr) return "";
+          var vt = itemVariantText(it);
+          return '<div class="acct-item"><img src="' + esc(pr.img) + '" alt="' + esc(pname(pr)) + '" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />' +
+            '<div class="acct-item-info"><p class="acct-item-name">' + esc(pname(pr)) + "</p>" +
+            (vt ? '<p class="acct-item-sub">' + (it.colour_hex ? '<span class="var-dot" style="background:' + esc(it.colour_hex) + '"></span>' : "") + esc(vt) + "</p>" : "") +
+            '<p class="acct-item-price">' + taka(pr.price) + " × " + bnDigits(it.qty) + " = <strong>" + taka(pr.price * it.qty) + "</strong></p>" +
+            '<div class="acct-item-row"><span class="acct-qty">' +
+              '<button type="button" data-acct-dec="' + idx + '" aria-label="' + s("qty_minus") + '">−</button><strong>' + bnDigits(it.qty) + "</strong>" +
+              '<button type="button" data-acct-inc="' + idx + '" aria-label="' + s("qty_plus") + '"' + (productStock(pr) !== null && cartQtyFor(it.id) >= productStock(pr) ? " disabled" : "") + ">+</button></span>" +
+              '<button type="button" class="rm-btn" data-acct-rm="' + idx + '">' + ICONS.trash + s("remove") + "</button>" +
+            "</div></div></div>";
+        }).join("");
+        return items +
+          '<div class="acct-cart-foot"><div class="acct-cart-total"><span>' + s("subtotal") + "</span><strong>" + taka(cartSubtotal()) + "</strong></div>" +
+          '<p class="acct-note">' + L("ডেলিভারি চার্জ চেকআউটে জেলা অনুযায়ী যোগ হবে। ক্যাশ অন ডেলিভারি।", "Delivery charge is added at checkout by district. Cash on delivery.") + "</p>" +
+          '<button type="button" class="btn btn-primary acct-checkout-btn" id="acctCheckoutBtn">' + L("চেকআউট করুন", "Checkout") + "</button>" +
+          '<button type="button" class="btn btn-outline acct-continue-btn" data-acct-shop>' + L("আরও কেনাকাটা করুন", "Continue shopping") + "</button></div>";
+      }
+      function acctWishHTML(){
+        var ids = Object.keys(wishlist).filter(function(id){ return !!prodById(id); });
+        if (!ids.length)
+          return acctEmptyHTML("heart", L("উইশলিস্ট খালি", "Your wishlist is empty"),
+            L("পছন্দের পণ্যে হার্ট চাপ দিন — সেগুলো এখানে জমা থাকবে।", "Tap the heart on products you like — they will be saved here."));
+        return ids.map(function(id){
+          var pr = prodById(id);
+          return '<div class="acct-item"><img src="' + esc(pr.img) + '" alt="' + esc(pname(pr)) + '" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />' +
+            '<div class="acct-item-info"><p class="acct-item-name">' + esc(pname(pr)) + "</p>" +
+            '<p class="acct-item-price"><strong>' + taka(pr.price) + "</strong>" +
+              (offPct(pr) > 0 ? ' <span class="acct-old-price">' + taka(pr.old_price) + "</span>" : "") +
+              (pr.in_stock ? "" : ' <span class="acct-oos">' + s("out_of_stock") + "</span>") + "</p>" +
+            '<div class="acct-item-row">' +
+              '<button type="button" class="acct-add-btn" data-acct-wadd="' + esc(pr.id) + '"' + (!pr.in_stock ? " disabled" : "") + ">" + ICONS.bag + "<span>" + s("add_to_cart") + "</span></button>" +
+              '<button type="button" class="rm-btn" data-acct-wrm="' + esc(pr.id) + '">' + ICONS.trash + s("remove") + "</button>" +
+            "</div></div></div>";
+        }).join("");
+      }
+      function acctOrdersHTML(){
+        /* Only this account's server orders (fetchCustOrders matches by
+           account email/user id). Device-local orders never leak into
+           an account — guest order history lives in My Orders/Track. */
+        if (!custOrders.length)
+          return acctEmptyHTML("box", L("এখনো কোনো অর্ডার নেই", "No orders yet"),
+            L("এই অ্যাকাউন্ট থেকে অর্ডার করলেই তা এখানে দেখা যাবে, স্ট্যাটাসসহ।", "Orders placed with this account will appear here with their status."));
+        return custOrders.map(function(o, i){ return custOrderHTML(o, i); }).join("");
+      }
+      function acctActiveOrders(){
+        return custOrders.filter(function(o){
+          var st = normStatus(o);
+          return st !== "Delivered" && st !== "Cancelled" && st !== "Returned";
+        });
+      }
+      function syncAccountLive(){
+        var d = document.getElementById("accountDrawer");
+        if (!d || !d.classList.contains("show") || !custUser) return;
+        if (acctTab === "cart" || acctTab === "wishlist" || acctTab === "dashboard"){
+          var main = d.querySelector(".dash-main");
+          var st = main ? main.scrollTop : 0;
+          renderAccount();
+          var main2 = d.querySelector(".dash-main");
+          if (main2) main2.scrollTop = st;
+          return;
+        }
+        var counts = { orders: custOrders.length, addresses: custAddresses.length, cart: cartCountTotal(), wishlist: wishCountTotal() };
+        document.querySelectorAll("[data-acct-count]").forEach(function(el){
+          var k = el.getAttribute("data-acct-count");
+          if (k in counts){ el.textContent = bnDigits(counts[k]); el.style.display = counts[k] ? "inline-flex" : "none"; }
+        });
+      }
+      /* ---------- customer dashboard panel ----------
+         Signed-in customers get a full dashboard (sidebar on desktop,
+         profile header + tabs on mobile) instead of the small drawer.
+         Every number is real: orders/addresses from the server, cart/
+         wishlist from the shop state, wallet ৳0 until a wallet exists. */
+      var custAuthTab = "email", custOtpSent = false, custOtpPhone = "";
+      function acctProfileData(){
+        var p = custProfile || {}, md = (custUser && custUser.user_metadata) || {};
+        return {
+          name: p.name || p.full_name || md.full_name || md.name || "",
+          phone: p.phone || md.phone || "",
+          district: p.district || md.district || "",
+          area: p.area || md.area || "",
+          address: p.address || md.address || ""
+        };
+      }
+      function dashMenu(){
+        return [
+          ["dashboard", "home", L("ড্যাশবোর্ড", "Dashboard"), null],
+          ["orders", "box", L("আমার অর্ডার ও হিস্ট্রি", "My Orders & History"), custOrders.length],
+          ["addresses", "pin", L("সেভ করা ঠিকানা", "Saved Addresses"), custAddresses.length],
+          ["profile", "user", L("ব্যক্তিগত তথ্য", "Personal Details"), null],
+          ["reviews", "star", L("আমার রিভিউ ও প্রশ্ন", "My Reviews & Q&A"), null],
+          ["wallet", "wallet", L("ওয়ালেট ও রিফান্ড ব্যালেন্স", "Wallet & Refund Balance"), "wallet"],
+          ["wishlist", "heart", L("উইশলিস্ট ও সেভ করা পণ্য", "Wishlist & Saved Items"), wishCountTotal()],
+          ["cart", "bag", L("আমার কার্ট", "My Cart"), cartCountTotal()],
+          ["settings", "gear", L("অ্যাকাউন্ট সেটিংস ও নিরাপত্তা", "Account Settings & Security"), null]
+        ];
+      }
+      function dashBadgeHTML(item){
+        if (item[3] === "wallet") return '<span class="dash-menu-badge is-money">' + taka(0) + "</span>";
+        if (item[3] === null || !item[3]) return "";
+        return '<span class="dash-menu-badge" data-acct-count="' + item[0] + '">' + bnDigits(item[3]) + "</span>";
+      }
+      function dashProfileCardHTML(pd, initial){
+        var drow = acctDistrictRow(pd.district);
+        return '<section class="dash-card dash-profile-card"><span class="acct-ava dash-ava">' + esc(initial) + "</span>" +
+          '<div class="dash-profile-info"><strong>' + esc(custDisplayName()) + "</strong>" +
+          '<span class="dash-profile-line">' +
+            (pd.phone ? acctIcon("phone") + esc(pd.phone) + '<span class="dash-dot-sep">·</span>' : "") +
+            acctIcon("mail") + esc(custUser.email || "") + "</span>" +
+          (drow ? '<span class="dash-profile-line">' + acctIcon("pin") +
+            esc([pd.area, districtName(drow[0])].filter(Boolean).join(", ")) + "</span>" : "") +
+          "</div>" +
+          '<button type="button" class="btn btn-outline dash-edit-profile" data-acct-tab="profile">' + acctIcon("edit") +
+            L("তথ্য এডিট করুন", "Edit profile") + "</button></section>";
+      }
+      function dashStatsHTML(){
+        var active = acctActiveOrders();
+        var latestActive = active[0];
+        var stage = latestActive ? acctOrderStage(normStatus(latestActive)) : null;
+        var segs = [0, 1, 2].map(function(i){
+          return '<i class="' + (stage !== null && i < stage ? "done" : "") + '"></i>';
+        }).join("");
+        var stageLab = latestActive
+          ? L("সর্বশেষ সক্রিয় অর্ডার: ", "Latest active: ") + statusLabel(normStatus(latestActive))
+          : L("কোনো সক্রিয় অর্ডার নেই", "No active order");
+        return '<div class="dash-stats">' +
+          '<button type="button" class="dash-stat" data-acct-tab="orders"><span class="dash-stat-top">' + acctIcon("box") + L("মোট অর্ডার", "Total Orders") + "</span><strong>" + bnDigits(custOrders.length) + "</strong></button>" +
+          '<button type="button" class="dash-stat" data-acct-tab="orders"><span class="dash-stat-top">' + acctIcon("bag") + L("সক্রিয় অর্ডার", "Active Orders") + "</span><strong>" + bnDigits(active.length) + '</strong><span class="dash-stat-segs">' + segs + '</span><span class="dash-stat-sub">' + stageLab + "</span></button>" +
+          '<button type="button" class="dash-stat" data-acct-tab="addresses"><span class="dash-stat-top">' + acctIcon("pin") + L("সেভ করা ঠিকানা", "Saved Addresses") + "</span><strong>" + bnDigits(custAddresses.length) + "</strong></button>" +
+          '<button type="button" class="dash-stat" data-acct-tab="wallet"><span class="dash-stat-top">' + acctIcon("wallet") + L("ওয়ালেট ব্যালেন্স", "Wallet Balance") + "</span><strong>" + taka(0) + "</strong></button>" +
+          "</div>";
+      }
+      function dashHomeHTML(pd, initial){
+        var latest = custOrders[0];
+        var html = dashProfileCardHTML(pd, initial) + dashStatsHTML();
+        html += '<section class="dash-card"><div class="dash-card-head"><h3>' + L("সর্বশেষ অর্ডার", "Latest order") + "</h3>" +
+          (custOrders.length ? '<button type="button" class="acct-link" data-acct-tab="orders">' + L("সব অর্ডার দেখুন", "View all orders") + "</button>" : "") + "</div>" +
+          (latest ? custOrderHTML(latest, 0)
+                  : acctEmptyHTML("box", L("এখনো কোনো অর্ডার নেই", "No orders yet"),
+                      L("এই অ্যাকাউন্ট থেকে অর্ডার করলেই তা এখানে দেখা যাবে, স্ট্যাটাসসহ।", "Orders placed with this account will appear here with their status."))) +
+          "</section>";
+        html += '<section class="dash-card"><div class="dash-card-head"><h3>' + L("ঠিকানার বই", "Address Book") + "</h3>" +
+          '<button type="button" class="acct-link" data-acct-tab="addresses">' + L("ঠিকানা ম্যানেজ করুন", "Manage addresses") + "</button></div>" +
+          (addressBookState === "unavailable"
+            ? '<p class="acct-note">' + L("ঠিকানা সেভ করার সুবিধাটি চালু হচ্ছে — কিছুক্ষণ পরে আবার দেখুন।", "Saved addresses are being set up — please check back shortly.") + "</p>"
+            : '<div class="dash-addr-grid">' +
+              custAddresses.slice(0, 2).map(function(a){ return addrCardHTML(a, false); }).join("") +
+              '<button type="button" class="dash-addr-add" data-acct-add-addr><span class="dash-addr-plus">+</span>' +
+                L("নতুন ঠিকানা যোগ করুন", "Add New Address") + "</button></div>") +
+          "</section>";
+        html += '<div class="dash-quick">' +
+          '<button type="button" class="dash-quick-tile" data-acct-tab="cart">' + acctIcon("bag") +
+            "<span><strong>" + L("আমার কার্ট", "My Cart") + "</strong><small>" +
+            (cartCountTotal() ? bnDigits(cartCountTotal()) + " " + L("টি পণ্য · মোট ", "items · subtotal ") + taka(cartSubtotal())
+                              : L("কার্ট খালি", "Your cart is empty")) + "</small></span></button>" +
+          '<button type="button" class="dash-quick-tile" data-acct-tab="wishlist">' + acctIcon("heart") +
+            "<span><strong>" + L("উইশলিস্ট", "Wishlist") + "</strong><small>" +
+            (wishCountTotal() ? bnDigits(wishCountTotal()) + " " + L("টি সেভ করা পণ্য", "saved items")
+                              : L("কোনো পণ্য সেভ করা নেই", "No saved items yet")) + "</small></span></button>" +
+          "</div>";
+        return html;
+      }
+      function dashProfileHTML(pd){
+        return '<section class="dash-card"><div class="dash-card-head"><h3>' + L("ব্যক্তিগত তথ্য", "Personal Details") + "</h3></div>" +
+          '<p class="acct-note">' + L("এই তথ্য চেকআউটে নিজে নিজে বসে যাবে, তাই অর্ডার করা হবে দ্রুত।", "These details fill in automatically at checkout, so ordering is faster.") + "</p>" +
+          '<div class="dash-form-grid">' +
+          acctField("cpName", L("আপনার নাম", "Your name"), pd.name) +
+          acctField("cpPhone", L("মোবাইল নম্বর", "Mobile number"), pd.phone, "tel", "01XXXXXXXXX") +
+          '<div class="field"><label for="cpEmail">' + L("ইমেইল", "Email") + '</label>' +
+            '<input id="cpEmail" type="email" value="' + esc(custUser.email || "") + '" readonly aria-readonly="true" /></div>' +
+          acctLocFields("cp", pd.district, pd.area) +
+          '<div class="field dash-span2"><label for="cpAddr">' + L("সম্পূর্ণ ঠিকানা", "Full address") + '</label><textarea id="cpAddr" rows="2">' + esc(pd.address) + "</textarea></div>" +
+          "</div>" +
+          '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custSaveProfileBtn">' + L("তথ্য সেভ করুন", "Save details") + "</button></div></section>";
+      }
+      function dashReviewsHTML(){
+        return '<section class="dash-card"><div class="dash-card-head"><h3>' + L("আমার রিভিউ ও প্রশ্ন", "My Reviews & Q&A") + "</h3></div>" +
+          '<div class="acct-empty"><span class="acct-empty-ic">' + acctIcon("star") + "</span>" +
+          "<strong>" + L("এখনো কোনো রিভিউ নেই", "No reviews yet") + "</strong>" +
+          "<p>" + L("Viral Bazar থেকে কেনাকাটা করে থাকলে আপনার অভিজ্ঞতা জানান — নাম, স্টার রেটিং আর ছোট্ট একটি নোট। আমাদের টিম যাচাই করার পর রিভিউটি পেজের নিচে প্রকাশিত হবে।",
+            "If you bought from Viral Bazar, share your experience — your name, a star rating and a short note. After our team approves it, your review appears at the bottom of the page.") + "</p>" +
+          '<button type="button" class="btn btn-primary" id="dashWriteReviewBtn">' + L("রিভিউ লিখুন", "Write a review") + "</button></div>" +
+          '<p class="acct-note dash-qa-note">' + L("পণ্য নিয়ে কোনো প্রশ্ন থাকলে WhatsApp-এ মেসেজ করুন — আমরা উত্তর দেব।",
+            "Questions about a product? Message us on WhatsApp and we will reply.") +
+          ' <a class="acct-link" href="https://wa.me/8801325252615" target="_blank" rel="noreferrer">WhatsApp: 01325-252615</a></p></section>';
+      }
+      function dashWalletHTML(){
+        return '<section class="dash-card"><div class="dash-card-head"><h3>' + L("ওয়ালেট ও রিফান্ড ব্যালেন্স", "Wallet & Refund Balance") + "</h3></div>" +
+          '<div class="dash-wallet-balance"><span>' + acctIcon("wallet") + L("বর্তমান ব্যালেন্স", "Current balance") + "</span><strong>" + taka(0) + "</strong></div>" +
+          '<p class="acct-note">' + L("ওয়ালেট সুবিধাটি এখনো চালু হয়নি। চালু হলে আপনার রিফান্ড ও ওয়ালেট ব্যালেন্স এখানেই দেখা যাবে, আর তা দিয়ে অর্ডারের টাকা দেওয়া যাবে। এখন সব অর্ডার ক্যাশ অন ডেলিভারিতে হয়।",
+            "The wallet is not available yet. When it launches, your refund and wallet balance will appear here and can be used to pay for orders. For now, every order is cash on delivery.") + "</p></section>";
+      }
+      function custHasEmailPassword(){
+        var providers = (custUser && custUser.app_metadata && custUser.app_metadata.providers) || [];
+        if (providers.length) return providers.indexOf("email") > -1;
+        var ids = (custUser && custUser.identities) || [];
+        if (ids.length) return ids.some(function(i){ return i.provider === "email"; });
+        return true;
+      }
+      function dashSettingsHTML(pd){
+        var html = '<section class="dash-card"><div class="dash-card-head"><h3>' + L("অ্যাকাউন্ট সেটিংস ও নিরাপত্তা", "Account Settings & Security") + "</h3></div>" +
+          '<div class="dash-form-grid">' +
+          '<div class="field"><label for="setEmail">' + L("ইমেইল", "Email") + '</label>' +
+            '<input id="setEmail" type="email" value="' + esc(custUser.email || "") + '" readonly aria-readonly="true" /></div>' +
+          acctField("setPhone", L("মোবাইল নম্বর", "Mobile number"), pd.phone, "tel", "01XXXXXXXXX") +
+          "</div>" +
+          '<div class="acct-actions"><button type="button" class="btn btn-primary" id="dashSavePhoneBtn">' + L("মোবাইল নম্বর সেভ করুন", "Save mobile number") + "</button></div></section>";
+        html += '<section class="dash-card"><div class="dash-card-head"><h3>' + L("পাসওয়ার্ড পরিবর্তন", "Change password") + "</h3></div>";
+        if (!custHasEmailPassword()){
+          html += '<p class="acct-note">' + L("আপনি Google দিয়ে সাইন ইন করেছেন, তাই এই অ্যাকাউন্টে আলাদা কোনো পাসওয়ার্ড নেই। Google অ্যাকাউন্টের পাসওয়ার্ড বদলাতে Google-এর সেটিংস ব্যবহার করুন। চাইলে ইমেইলে পাসওয়ার্ড সেট করার লিংকও পাঠাতে পারি।",
+            "You signed in with Google, so this account has no separate password. Change your Google password in your Google settings. If you like, we can also email you a link to set a password for this account.") + "</p>" +
+            '<div class="acct-actions"><button type="button" class="btn btn-outline" id="dashResetLinkBtn">' + L("ইমেইলে পাসওয়ার্ড সেট করার লিংক পাঠান", "Email me a password set-up link") + "</button></div>";
+        } else {
+          html += '<div class="dash-form-grid">' +
+            acctField("dashNewPass", L("নতুন পাসওয়ার্ড", "New password"), "", "password", "••••••••") +
+            acctField("dashNewPass2", L("নতুন পাসওয়ার্ড আবার লিখুন", "Confirm new password"), "", "password", "••••••••") +
+            "</div>" +
+            '<p class="acct-note">' + L("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।", "The password must be at least 6 characters.") + "</p>" +
+            '<div class="acct-actions"><button type="button" class="btn btn-primary" id="dashChangePassBtn">' + L("পাসওয়ার্ড পরিবর্তন করুন", "Change password") + "</button></div>";
+        }
+        html += "</section>" +
+          '<section class="dash-card dash-signout-card"><div><strong>' + L("সাইন আউট", "Sign out") + "</strong>" +
+          '<p class="acct-note">' + L("সাইন আউট করলেও অতিথি হিসেবে অর্ডার করতে পারবেন।", "You can still order as a guest after signing out.") + "</p></div>" +
+          '<button type="button" class="btn btn-outline dash-signout-btn js-acct-signout">' + acctIcon("logout") + L("সাইন আউট করুন", "Sign out") + "</button></section>";
+        return html;
+      }
+      function dashMoreHTML(){
+        return '<section class="dash-card"><div class="dash-card-head"><h3>' + L("আরও অপশন", "More options") + "</h3></div>" +
+          '<div class="dash-more-list">' + dashMenu().map(function(item){
+            return '<button type="button" class="dash-more-item' + (acctTab === item[0] ? " on" : "") + '" data-acct-tab="' + item[0] + '">' +
+              acctIcon(item[1]) + "<span>" + item[2] + "</span>" + dashBadgeHTML(item) + "</button>";
+          }).join("") +
+          '<button type="button" class="dash-more-item is-signout js-acct-signout">' + acctIcon("logout") +
+            "<span>" + L("সাইন আউট", "Sign Out") + "</span></button>" +
+          "</div></section>";
+      }
+      function dashSectionHTML(pd, initial){
+        if (acctTab === "orders")
+          return '<section class="dash-card"><div class="dash-card-head"><h3>' + L("আমার অর্ডার ও হিস্ট্রি", "My Orders & History") +
+            (custOrders.length ? ' <span class="dash-count-pill">' + bnDigits(custOrders.length) + "</span>" : "") + "</h3></div>" +
+            acctOrdersHTML() + "</section>";
+        if (acctTab === "addresses") return addressBookHTML();
+        if (acctTab === "profile") return dashProfileHTML(pd);
+        if (acctTab === "reviews") return dashReviewsHTML();
+        if (acctTab === "wallet") return dashWalletHTML();
+        if (acctTab === "wishlist")
+          return '<section class="dash-card"><div class="dash-card-head"><h3>' + L("উইশলিস্ট ও সেভ করা পণ্য", "Wishlist & Saved Items") + "</h3></div>" + acctWishHTML() + "</section>";
+        if (acctTab === "cart")
+          return '<section class="dash-card"><div class="dash-card-head"><h3>' + L("আমার কার্ট", "My Cart") + "</h3></div>" + acctCartHTML() + "</section>";
+        if (acctTab === "settings") return dashSettingsHTML(pd);
+        if (acctTab === "more") return dashMoreHTML();
+        acctTab = "dashboard";
+        return dashHomeHTML(pd, initial);
       }
       function renderAccount(){
         var body = document.getElementById("accountBody");
         var title = document.getElementById("accountTitle");
+        var drawer = document.getElementById("accountDrawer");
         if (!body) return;
         if (title) title.textContent = L("আমার অ্যাকাউন্ট", "My Account");
         var msg = custMsg ? '<p class="acct-msg show ' + custMsg.kind + '" role="status">' + esc(custMsg.text) + "</p>" : "";
         if (!custUser){
+          if (drawer) drawer.classList.remove("dash");
           var signup = custMode === "signup";
+          var phoneTab = custAuthTab === "phone";
           body.innerHTML = msg +
-            '<p class="acct-note">' + L("অ্যাকাউন্ট থাকলে আপনার অর্ডারগুলো এখানে দেখতে পাবেন এবং নাম-ঠিকানা সেভ থাকায় চেকআউট দ্রুত হবে। অ্যাকাউন্ট ছাড়াও অতিথি হিসেবে অর্ডার করা যাবে — কোনো বাধ্যবাধকতা নেই।",
-              "With an account you can see your orders here and check out faster with your saved name and address. Guest checkout always works too — an account is never required to order.") + "</p>" +
+            '<div class="acct-welcome"><span class="acct-welcome-ic">' + acctIcon("user") + "</span>" +
+              "<strong>" + L("স্বাগতম!", "Welcome!") + "</strong>" +
+              "<p>" + L("অ্যাকাউন্ট থাকলে আপনার অর্ডার, কার্ট আর উইশলিস্ট এক জায়গায় পাবেন, আর নাম-ঠিকানা সেভ থাকায় চেকআউট হবে দ্রুত। অ্যাকাউন্ট ছাড়াও অতিথি হিসেবে অর্ডার করা যাবে।",
+                "With an account your orders, cart and wishlist live in one place, and saved details make checkout faster. Guest checkout always works too.") + "</p></div>" +
             '<button type="button" class="acct-google" id="custGoogleBtn">' + L("Google দিয়ে চালিয়ে যান", "Continue with Google") + "</button>" +
-            '<div class="acct-or">' + L("অথবা ইমেইল দিয়ে", "or with email") + "</div>" +
-            acctField("custEmail", L("ইমেইল", "Email"), "", "email", "you@example.com") +
-            acctField("custPass", L("পাসওয়ার্ড", "Password"), "", "password", "••••••••") +
-            '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custAuthBtn"' + (custBusy ? " disabled" : "") + ">" +
-              (custBusy ? L("অপেক্ষা করুন…", "Please wait…") : signup ? L("অ্যাকাউন্ট তৈরি করুন", "Create account") : L("সাইন ইন করুন", "Sign in")) + "</button></div>" +
-            '<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:.4rem">' +
-              '<button type="button" class="acct-link" id="custModeBtn">' + (signup ? L("আগে থেকেই অ্যাকাউন্ট আছে? সাইন ইন করুন", "Already have an account? Sign in") : L("নতুন? অ্যাকাউন্ট তৈরি করুন", "New here? Create an account")) + "</button>" +
-              (signup ? "" : '<button type="button" class="acct-link" id="custForgotBtn">' + L("পাসওয়ার্ড ভুলে গেছেন?", "Forgot password?") + "</button>") +
-            "</div>";
+            '<div class="acct-or">' + L("অথবা", "or") + "</div>" +
+            '<div class="dash-auth-tabs" role="tablist">' +
+              '<button type="button" role="tab" aria-selected="' + !phoneTab + '" class="dash-auth-tab' + (!phoneTab ? " on" : "") + '" data-auth-tab="email">' + acctIcon("mail") + L("ইমেইল", "Email") + "</button>" +
+              '<button type="button" role="tab" aria-selected="' + phoneTab + '" class="dash-auth-tab' + (phoneTab ? " on" : "") + '" data-auth-tab="phone">' + acctIcon("phone") + L("মোবাইল নম্বর", "Phone") + "</button>" +
+            "</div>" +
+            (phoneTab
+              ? acctField("custPhoneAuth", L("মোবাইল নম্বর", "Mobile number"), custOtpPhone, "tel", "01XXXXXXXXX") +
+                (custOtpSent
+                  ? acctField("custOtp", L("SMS-এ পাঠানো কোড", "Code sent by SMS"), "", "text", "123456") +
+                    '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custOtpVerifyBtn"' + (custBusy ? " disabled" : "") + ">" +
+                      (custBusy ? L("অপেক্ষা করুন…", "Please wait…") : L("কোড যাচাই করে সাইন ইন করুন", "Verify code & sign in")) + "</button></div>" +
+                    '<button type="button" class="acct-link" id="custOtpResendBtn">' + L("কোড আবার পাঠান", "Resend code") + "</button>"
+                  : '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custOtpSendBtn"' + (custBusy ? " disabled" : "") + ">" +
+                      (custBusy ? L("অপেক্ষা করুন…", "Please wait…") : L("SMS কোড পাঠান", "Send SMS code")) + "</button></div>")
+              : acctField("custEmail", L("ইমেইল", "Email"), "", "email", "you@example.com") +
+                (signup ? acctField("custPhone", L("মোবাইল নম্বর", "Mobile number"), "", "tel", "01XXXXXXXXX") : "") +
+                acctField("custPass", L("পাসওয়ার্ড", "Password"), "", "password", "••••••••") +
+                (signup ? acctField("custPass2", L("পাসওয়ার্ড আবার লিখুন", "Confirm password"), "", "password", "••••••••") : "") +
+                '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custAuthBtn"' + (custBusy ? " disabled" : "") + ">" +
+                  (custBusy ? L("অপেক্ষা করুন…", "Please wait…") : signup ? L("অ্যাকাউন্ট তৈরি করুন", "Create account") : L("সাইন ইন করুন", "Sign in")) + "</button></div>" +
+                '<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:.4rem">' +
+                  '<button type="button" class="acct-link" id="custModeBtn">' + (signup ? L("আগে থেকেই অ্যাকাউন্ট আছে? সাইন ইন করুন", "Already have an account? Sign in") : L("নতুন? অ্যাকাউন্ট তৈরি করুন", "New here? Create an account")) + "</button>" +
+                  (signup ? "" : '<button type="button" class="acct-link" id="custForgotBtn">' + L("পাসওয়ার্ড ভুলে গেছেন?", "Forgot password?") + "</button>") +
+                "</div>");
           document.getElementById("custGoogleBtn").addEventListener("click", custGoogleLogin);
-          document.getElementById("custAuthBtn").addEventListener("click", custEmailAuth);
-          document.getElementById("custModeBtn").addEventListener("click", function(){
-            custMode = custMode === "signup" ? "signin" : "signup"; custMsg = null; renderAccount();
+          body.querySelectorAll("[data-auth-tab]").forEach(function(btn){
+            btn.addEventListener("click", function(){
+              custAuthTab = btn.getAttribute("data-auth-tab"); custMsg = null; renderAccount();
+            });
           });
-          var fg = document.getElementById("custForgotBtn");
-          if (fg) fg.addEventListener("click", custForgot);
-          ["custEmail", "custPass"].forEach(function(id){
-            document.getElementById(id).addEventListener("keydown", function(e){ if (e.key === "Enter") custEmailAuth(); });
-          });
+          if (phoneTab){
+            var sendBtn = document.getElementById("custOtpSendBtn");
+            if (sendBtn) sendBtn.addEventListener("click", custPhoneSendOtp);
+            var resendBtn = document.getElementById("custOtpResendBtn");
+            if (resendBtn) resendBtn.addEventListener("click", custPhoneSendOtp);
+            var verifyBtn = document.getElementById("custOtpVerifyBtn");
+            if (verifyBtn) verifyBtn.addEventListener("click", custPhoneVerifyOtp);
+            ["custPhoneAuth", "custOtp"].forEach(function(id){
+              var el = document.getElementById(id);
+              if (el) el.addEventListener("keydown", function(e){
+                if (e.key === "Enter") (custOtpSent && id === "custOtp" ? custPhoneVerifyOtp : custPhoneSendOtp)();
+              });
+            });
+          } else {
+            document.getElementById("custAuthBtn").addEventListener("click", custEmailAuth);
+            document.getElementById("custModeBtn").addEventListener("click", function(){
+              custMode = custMode === "signup" ? "signin" : "signup"; custMsg = null; renderAccount();
+            });
+            var fg = document.getElementById("custForgotBtn");
+            if (fg) fg.addEventListener("click", custForgot);
+            ["custEmail", "custPhone", "custPass", "custPass2"].forEach(function(id){
+              var el = document.getElementById(id);
+              if (el) el.addEventListener("keydown", function(e){ if (e.key === "Enter") custEmailAuth(); });
+            });
+          }
           return;
         }
-        var p = custProfile || {};
-        var md = custUser.user_metadata || {};
-        var name = p.name || p.full_name || md.full_name || md.name || "";
-        var phone = p.phone || md.phone || "";
-        var district = p.district || md.district || "";
-        var area = p.area || md.area || "";
-        var address = p.address || md.address || "";
+        if (drawer) drawer.classList.add("dash");
+        var pd = acctProfileData();
         var initial = (custDisplayName() || "V").trim().charAt(0).toUpperCase();
-        var serverIds = {};
-        custOrders.forEach(function(o){ serverIds[String(o.order_code || o.id)] = true; });
-        var localOnly = orders.filter(function(o){ return !serverIds[String(o.id)]; });
-        var allOrders = custOrders.concat(localOnly);
-        body.innerHTML = msg +
-          '<div class="acct-user"><span class="acct-ava">' + esc(initial) + '</span><span><strong>' +
-            esc(custDisplayName()) + "</strong><span>" + esc(custUser.email || "") + "</span></span></div>" +
-          '<section class="acct-sec"><h3>' + L("আমার তথ্য (দ্রুত চেকআউটের জন্য)", "My details (for faster checkout)") + "</h3>" +
-            acctField("cpName", L("আপনার নাম", "Your name"), name) +
-            acctField("cpPhone", L("মোবাইল নম্বর", "Mobile number"), phone, "tel", "01XXXXXXXXX") +
-            '<div class="field"><label for="cpDistrict">' + L("জেলা", "District") + '</label><select id="cpDistrict">' +
-              '<option value="">' + s("sel_district") + "</option>" +
-              DISTRICTS.map(function(x){ return '<option value="' + x[0] + '"' + (district === x[0] ? " selected" : "") + ">" + (lang === "bn" ? x[1] : x[0]) + "</option>"; }).join("") +
-            "</select></div>" +
-            acctField("cpArea", L("এলাকা / উপজেলা", "Area / Upazila"), area) +
-            '<div class="field"><label for="cpAddr">' + L("সম্পূর্ণ ঠিকানা", "Full address") + '</label><textarea id="cpAddr" rows="2">' + esc(address) + "</textarea></div>" +
-            '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custSaveProfileBtn">' + L("তথ্য সেভ করুন", "Save details") + "</button></div>" +
-          "</section>" +
-          addressBookHTML() +
-          '<section class="acct-sec"><h3>' + L("আমার অর্ডার", "My orders") + " (" + bnDigits(allOrders.length) + ")</h3>" +
-            (allOrders.length ? allOrders.map(custOrderHTML).join("")
-              : '<p class="acct-note">' + L("এখনো কোনো অর্ডার নেই। অর্ডার করলেই এখানে দেখা যাবে।", "No orders yet. Your orders will appear here once you place one.") + "</p>") +
-          "</section>" +
-          '<div class="acct-actions"><button type="button" class="btn btn-outline" id="custSignOutBtn">' + L("সাইন আউট", "Sign out") + "</button></div>";
-        document.getElementById("custSaveProfileBtn").addEventListener("click", custSaveProfile);
-        document.getElementById("custSignOutBtn").addEventListener("click", custSignOut);
+        var menu = dashMenu();
+        var mobileTabs = [
+          ["orders", "box", L("অর্ডার", "Orders")],
+          ["addresses", "pin", L("ঠিকানা", "Addresses")],
+          ["profile", "user", L("প্রোফাইল", "Profile")],
+          ["wallet", "wallet", L("ওয়ালেট", "Wallet")],
+          ["more", "more", L("আরও", "More")]
+        ];
+        var mobileActive = ["orders", "addresses", "profile", "wallet"].indexOf(acctTab) > -1 ? acctTab : "more";
+        body.innerHTML =
+          '<div class="dash-shell">' +
+            '<aside class="dash-sidebar">' +
+              '<div class="dash-brand"><img src="assets/vb-logo.png" alt="Viral Bazar" /><strong>Viral Bazar</strong></div>' +
+              '<nav class="dash-menu" aria-label="' + L("অ্যাকাউন্ট মেনু", "Account menu") + '">' +
+                menu.map(function(item){
+                  return '<button type="button" class="dash-menu-item' + (acctTab === item[0] ? " on" : "") + '" data-acct-tab="' + item[0] + '" aria-current="' + (acctTab === item[0]) + '">' +
+                    acctIcon(item[1]) + "<span>" + item[2] + "</span>" + dashBadgeHTML(item) + "</button>";
+                }).join("") +
+              "</nav>" +
+              '<button type="button" class="dash-menu-item is-signout js-acct-signout">' + acctIcon("logout") +
+                "<span>" + L("সাইন আউট", "Sign Out") + "</span></button>" +
+            "</aside>" +
+            '<div class="dash-main">' +
+              '<div class="dash-topbar">' +
+                '<button type="button" class="dash-mobile-profile" data-acct-tab="dashboard">' +
+                  '<span class="acct-ava dash-ava-sm">' + esc(initial) + "</span>" +
+                  '<span class="dash-mobile-profile-info"><strong>' + esc(custDisplayName()) + "</strong><span>" +
+                    esc([pd.phone, custUser.email || ""].filter(Boolean).join(" · ")) + "</span></span></button>" +
+                '<div class="dash-heading"><h2>' + L("আমার অ্যাকাউন্ট", "My Account") + "</h2><span>My Account</span></div>" +
+                '<span class="dash-top-actions">' +
+                  '<button type="button" class="dash-top-btn" data-acct-shop>' + acctIcon("home") + "<span>" + L("দোকানে ফিরুন", "Back to shop") + "</span></button>" +
+                  '<button type="button" class="dash-top-btn is-icon" id="dashCloseBtn" aria-label="' + L("বন্ধ করুন", "Close") + '">' + acctIcon("x") + "</button>" +
+                "</span>" +
+              "</div>" +
+              '<div class="dash-mobile-tabs" role="tablist">' + mobileTabs.map(function(t){
+                return '<button type="button" role="tab" aria-selected="' + (mobileActive === t[0]) + '" class="dash-mobile-tab' + (mobileActive === t[0] ? " on" : "") + '" data-acct-tab="' + t[0] + '">' + t[2] + "</button>";
+              }).join("") + "</div>" +
+              msg +
+              '<div class="dash-panel">' + dashSectionHTML(pd, initial) + "</div>" +
+            "</div>" +
+          "</div>";
+        body.querySelectorAll("[data-acct-tab]").forEach(function(btn){
+          btn.addEventListener("click", function(){
+            var tab = btn.getAttribute("data-acct-tab");
+            if (acctTab === tab) return;
+            acctTab = tab; custMsg = null;
+            renderAccount();
+            var main = body.querySelector(".dash-main");
+            if (main) main.scrollTop = 0;
+          });
+        });
+        body.querySelectorAll("[data-acct-shop]").forEach(function(btn){
+          btn.addEventListener("click", function(){
+            closeAccount();
+            var prod = document.getElementById("products");
+            if (prod) prod.scrollIntoView({ behavior: "smooth" });
+          });
+        });
+        body.querySelectorAll("[data-acct-add-addr]").forEach(function(btn){
+          btn.addEventListener("click", function(){
+            acctTab = "addresses"; acctAddrFormOpen = true; acctEditAddrId = null; renderAccount();
+          });
+        });
+        body.querySelectorAll(".js-acct-signout").forEach(function(btn){
+          btn.addEventListener("click", custSignOut);
+        });
+        var dashClose = document.getElementById("dashCloseBtn");
+        if (dashClose) dashClose.addEventListener("click", closeAccount);
+        var saveBtn = document.getElementById("custSaveProfileBtn");
+        if (saveBtn) saveBtn.addEventListener("click", custSaveProfile);
+        var coBtn = document.getElementById("acctCheckoutBtn");
+        if (coBtn) coBtn.addEventListener("click", function(){
+          if (!cartItems.length) return;
+          if (checkoutItems) exitBuyNow();
+          closeAccount(); openCart(); showStep(2);
+        });
+        body.querySelectorAll("[data-acct-dec]").forEach(function(btn){
+          btn.addEventListener("click", function(){
+            var i = parseInt(btn.getAttribute("data-acct-dec"), 10);
+            if (cartItems[i]) setQtyAt(i, cartItems[i].qty - 1);
+          });
+        });
+        body.querySelectorAll("[data-acct-inc]").forEach(function(btn){
+          btn.addEventListener("click", function(){
+            var i = parseInt(btn.getAttribute("data-acct-inc"), 10);
+            if (cartItems[i]) setQtyAt(i, cartItems[i].qty + 1);
+          });
+        });
+        body.querySelectorAll("[data-acct-rm]").forEach(function(btn){
+          btn.addEventListener("click", function(){ setQtyAt(parseInt(btn.getAttribute("data-acct-rm"), 10), 0); });
+        });
+        body.querySelectorAll("[data-acct-wadd]").forEach(function(btn){
+          btn.addEventListener("click", function(){ if (!btn.disabled) addToCart(btn.getAttribute("data-acct-wadd")); });
+        });
+        body.querySelectorAll("[data-acct-wrm]").forEach(function(btn){
+          btn.addEventListener("click", function(){ toggleWish(btn.getAttribute("data-acct-wrm")); });
+        });
+        body.querySelectorAll("[data-acct-track]").forEach(function(btn){
+          btn.addEventListener("click", function(){
+            var o = custOrders[parseInt(btn.getAttribute("data-acct-track"), 10)];
+            if (!o) return;
+            var phone = normalizePhone(o.customer_phone || o.phone || (o.customer && o.customer.phone) || acctProfileData().phone || "");
+            document.getElementById("tOrderId").value = String(o.order_code || o.id || "");
+            document.getElementById("tPhone").value = phone;
+            openTrack();
+            if (validPhone(phone)) doTrack();
+          });
+        });
+        body.querySelectorAll("[data-acct-invoice]").forEach(function(btn){
+          btn.addEventListener("click", function(){
+            var o = custOrders[parseInt(btn.getAttribute("data-acct-invoice"), 10)];
+            if (o) openInvoice(o);
+          });
+        });
+        var reviewBtn = document.getElementById("dashWriteReviewBtn");
+        if (reviewBtn) reviewBtn.addEventListener("click", function(){
+          closeAccount();
+          var sec = document.getElementById("realReviews");
+          if (sec) sec.scrollIntoView({ behavior: "smooth" });
+          var nameEl = document.getElementById("rrName");
+          if (nameEl && !nameEl.value) nameEl.value = acctProfileData().name || "";
+        });
+        var phoneSaveBtn = document.getElementById("dashSavePhoneBtn");
+        if (phoneSaveBtn) phoneSaveBtn.addEventListener("click", custSavePhone);
+        var changePassBtn = document.getElementById("dashChangePassBtn");
+        if (changePassBtn) changePassBtn.addEventListener("click", custChangePassword);
+        var resetBtn = document.getElementById("dashResetLinkBtn");
+        if (resetBtn) resetBtn.addEventListener("click", custSendResetLink);
+        bindAcctLoc("cp");
         bindAddressBook();
       }
       function setCustMsg(kind, text){ custMsg = text ? { kind: kind, text: text } : null; renderAccount(); }
@@ -556,7 +1241,12 @@
         return fetchCustProfile().then(fetchCustOrders).then(fetchCustAddresses).then(function(){
           prefillCheckoutFromProfile();
           var d = document.getElementById("accountDrawer");
-          if (d && d.classList.contains("show")) renderAccount();
+          if (d && d.classList.contains("show")){
+            /* Never wipe a form the customer is typing in. */
+            var ae = document.activeElement;
+            if (ae && d.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) syncAccountLive();
+            else renderAccount();
+          }
         }).catch(function(){});
       }
       function fetchCustProfile(){
@@ -616,15 +1306,33 @@
       function custEmailAuth(){
         var email = document.getElementById("custEmail").value.trim().toLowerCase();
         var pass = document.getElementById("custPass").value;
+        var signup = custMode === "signup";
+        var phone = "";
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){
           setCustMsg("err", L("সঠিক ইমেইল ঠিকানা দিন।", "Enter a valid email address.")); return;
+        }
+        if (signup){
+          var phoneEl = document.getElementById("custPhone");
+          phone = normalizePhone(phoneEl ? phoneEl.value : "");
+          if (!validPhone(phone)){
+            setCustMsg("err", L("সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, ১১ সংখ্যা)।", "Enter a valid mobile number (starts with 01, 11 digits).")); return;
+          }
         }
         if (!pass || pass.length < 6){
           setCustMsg("err", L("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।", "The password must be at least 6 characters.")); return;
         }
+        if (signup){
+          var pass2El = document.getElementById("custPass2");
+          if (!pass2El || pass2El.value !== pass){
+            setCustMsg("err", L("দুইবার দেওয়া পাসওয়ার্ড মেলেনি — দুটো ঘরেই একই পাসওয়ার্ড লিখুন।",
+              "The two passwords do not match — type the same password in both fields.")); return;
+          }
+        }
         custBusy = true; custMsg = null; renderAccount();
-        var path = custMode === "signup" ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password";
-        sbAuth(path, { method: "POST", body: { email: email, password: pass } }).then(function(r){
+        var path = signup ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password";
+        var payload = signup ? { email: email, password: pass, data: { phone: phone } }
+                             : { email: email, password: pass };
+        sbAuth(path, { method: "POST", body: payload }).then(function(r){
           custBusy = false;
           if (r.netErr || r.status === 0){
             setCustMsg("err", L("সার্ভারে পৌঁছানো যায়নি — সংযোগ দেখে আবার চেষ্টা করুন। অতিথি হিসেবে অর্ডার করতে পারবেন।",
@@ -634,14 +1342,19 @@
           if (r.data && r.data.access_token){
             custToken = r.data.access_token; custRefresh = r.data.refresh_token || null;
             custUser = r.data.user || { email: email };
+            if (signup && phone){
+              custProfile = Object.assign({}, custProfile || {}, { email: email, phone: phone });
+              lsSet("vb_cust_profile", custProfile);
+            }
+            acctTab = "dashboard";
             showToast(L("স্বাগতম ✓", "Welcome ✓"));
-            afterCustSignIn(false);
+            afterCustSignIn(false).then(function(){ if (signup && phone) custPersistPhone(phone); });
             return;
           }
-          if (custMode === "signup" && r.ok){
+          if (signup && r.ok){
             custMode = "signin";
-            setCustMsg("ok", L("অ্যাকাউন্ট তৈরি হয়েছে — ইমেইলে পাঠানো নিশ্চিতকরণ লিংকে ক্লিক করে তারপর সাইন ইন করুন।",
-              "Account created — tap the confirmation link sent to your email, then sign in."));
+            setCustMsg("ok", L("অ্যাকাউন্ট তৈরি হয়েছে — ইমেইলে পাঠানো নিশ্চিতকরণ লিংকে ক্লিক করে তারপর সাইন ইন করুন। আপনার মোবাইল নম্বরটি অ্যাকাউন্টে সেভ করা আছে।",
+              "Account created — tap the confirmation link sent to your email, then sign in. Your mobile number is saved with the account."));
             return;
           }
           var raw = String((r.data && (r.data.error_description || r.data.msg || r.data.message)) || "").toLowerCase();
@@ -654,6 +1367,121 @@
           }
           else setCustMsg("err", L("সাইন ইন সম্পন্ন হয়নি। আবার চেষ্টা করুন, অথবা অতিথি হিসেবে অর্ডার করুন।",
             "Sign-in did not complete. Please try again, or order as a guest."));
+        });
+      }
+      /* Phone sign-in via Supabase SMS OTP. The provider is checked
+         first: while it is off (no SMS provider configured yet) we say
+         so honestly instead of pretending a code was sent. Once an SMS
+         provider is enabled in Supabase this same flow works as-is. */
+      function custPhoneIntl(phone){ return "+880" + phone.slice(1); }
+      function custPhoneSendOtp(){
+        var el = document.getElementById("custPhoneAuth");
+        var phone = normalizePhone(el ? el.value : custOtpPhone);
+        if (!validPhone(phone)){
+          setCustMsg("err", L("সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, ১১ সংখ্যা)।", "Enter a valid mobile number (starts with 01, 11 digits).")); return;
+        }
+        custBusy = true; custMsg = null; renderAccount();
+        sbAuth("/auth/v1/settings", {}).then(function(r){
+          var phoneOn = r.ok && r.data && r.data.external && r.data.external.phone;
+          if (!phoneOn){
+            custBusy = false;
+            setCustMsg("err", L("মোবাইল নম্বর দিয়ে সাইন আপ শীঘ্রই আসছে — SMS পাঠানোর ব্যবস্থা এখনো চালু হয়নি। আপাতত ইমেইল বা Google দিয়ে অ্যাকাউন্ট খুলুন; মোবাইল নম্বরটি অ্যাকাউন্টের তথ্যে সেভ করে রাখতে পারবেন।",
+              "Phone sign-up is coming soon — SMS sending is not enabled yet. For now, create your account with email or Google; you can still save your mobile number in your account details."));
+            return;
+          }
+          return sbAuth("/auth/v1/otp", { method: "POST", body: { phone: custPhoneIntl(phone), create_user: true } })
+          .then(function(r2){
+            custBusy = false;
+            if (r2.ok){
+              custOtpSent = true; custOtpPhone = phone;
+              setCustMsg("ok", L("SMS-এ একটি কোড পাঠানো হয়েছে — কোডটি নিচে লিখুন।", "A code was sent by SMS — type it below."));
+            } else {
+              setCustMsg("err", L("SMS কোড পাঠানো যায়নি — নম্বরটি দেখে আবার চেষ্টা করুন, অথবা ইমেইল/Google দিয়ে সাইন ইন করুন।",
+                "The SMS code could not be sent — check the number and try again, or sign in with email/Google."));
+            }
+          });
+        }).catch(function(){
+          custBusy = false;
+          setCustMsg("err", L("সার্ভারে পৌঁছানো যায়নি — সংযোগ দেখে আবার চেষ্টা করুন।", "Could not reach the server — check your connection and try again."));
+        });
+      }
+      function custPhoneVerifyOtp(){
+        var codeEl = document.getElementById("custOtp");
+        var code = codeEl ? codeEl.value.replace(/\D/g, "") : "";
+        if (!custOtpPhone || code.length < 4){
+          setCustMsg("err", L("SMS-এ পাঠানো কোডটি ঠিকমতো লিখুন।", "Type the code sent by SMS correctly.")); return;
+        }
+        custBusy = true; custMsg = null; renderAccount();
+        sbAuth("/auth/v1/verify", { method: "POST",
+          body: { phone: custPhoneIntl(custOtpPhone), token: code, type: "sms" } }).then(function(r){
+          custBusy = false;
+          if (r.data && r.data.access_token){
+            custToken = r.data.access_token; custRefresh = r.data.refresh_token || null;
+            custUser = r.data.user || {};
+            custOtpSent = false;
+            acctTab = "dashboard";
+            showToast(L("স্বাগতম ✓", "Welcome ✓"));
+            afterCustSignIn(false).then(function(){ custPersistPhone(custOtpPhone); });
+            return;
+          }
+          setCustMsg("err", L("কোডটি মেলেনি বা মেয়াদ শেষ হয়ে গেছে — নতুন কোড পাঠিয়ে আবার চেষ্টা করুন।",
+            "The code did not match or has expired — send a new code and try again."));
+        });
+      }
+      function custPersistPhone(phone){
+        if (!custUser || !phone) return Promise.resolve(false);
+        custProfile = Object.assign({}, custProfile || {}, { email: custUser.email || "", phone: phone });
+        lsSet("vb_cust_profile", custProfile);
+        if (custUser.user_metadata) custUser.user_metadata.phone = phone;
+        prefillCheckoutFromProfile();
+        var row = Object.assign({ id: custUser.id, user_id: custUser.id }, custProfile);
+        return Promise.all([
+          sbAuth("/auth/v1/user", { method: "PUT", user: true, token: custToken, body: { data: { phone: phone } } }).catch(function(){ return { ok: false }; }),
+          sbRest("POST", "customer_profiles?on_conflict=id", row, { "Authorization": "Bearer " + custToken, "Prefer": "resolution=merge-duplicates,return=minimal" }).catch(function(){ return { ok: false }; })
+        ]).then(function(res){ return res.some(function(r){ return r && r.ok; }); });
+      }
+      function custSavePhone(){
+        var el = document.getElementById("setPhone");
+        var phone = normalizePhone(el ? el.value : "");
+        if (!validPhone(phone)){
+          setCustMsg("err", L("সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, ১১ সংখ্যা)।", "Enter a valid mobile number (starts with 01, 11 digits).")); return;
+        }
+        custPersistPhone(phone).then(function(saved){
+          setCustMsg(saved ? "ok" : "err", saved
+            ? L("মোবাইল নম্বর সেভ হয়েছে ✓ চেকআউটে নিজে নিজে বসে যাবে।", "Mobile number saved ✓ It will fill in automatically at checkout.")
+            : L("নম্বরটি এই ডিভাইসে সেভ হয়েছে, সার্ভারে পাঠানো যায়নি — সংযোগ ঠিক হলে আবার সেভ করুন।", "Number saved on this device, but could not reach the server — save again when your connection is back."));
+        });
+      }
+      function custChangePassword(){
+        var p1 = document.getElementById("dashNewPass").value;
+        var p2 = document.getElementById("dashNewPass2").value;
+        if (!p1 || p1.length < 6){
+          setCustMsg("err", L("নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।", "The new password must be at least 6 characters.")); return;
+        }
+        if (p1 !== p2){
+          setCustMsg("err", L("দুইবার দেওয়া পাসওয়ার্ড মেলেনি — দুটো ঘরেই একই পাসওয়ার্ড লিখুন।",
+            "The two passwords do not match — type the same password in both fields.")); return;
+        }
+        var btn = document.getElementById("dashChangePassBtn");
+        if (btn) btn.disabled = true;
+        sbAuth("/auth/v1/user", { method: "PUT", user: true, token: custToken, body: { password: p1 } })
+        .then(function(r){
+          if (btn) btn.disabled = false;
+          if (r.ok) setCustMsg("ok", L("পাসওয়ার্ড পরিবর্তন হয়েছে ✓ পরেরবার নতুন পাসওয়ার্ড দিয়ে সাইন ইন করুন।",
+            "Password changed ✓ Use the new password next time you sign in."));
+          else setCustMsg("err", L("পাসওয়ার্ড পরিবর্তন করা যায়নি — আবার সাইন ইন করে চেষ্টা করুন।",
+            "The password could not be changed — sign in again and retry."));
+        }).catch(function(){
+          if (btn) btn.disabled = false;
+          setCustMsg("err", L("সার্ভারে পৌঁছানো যায়নি — সংযোগ দেখে আবার চেষ্টা করুন।", "Could not reach the server — check your connection and try again."));
+        });
+      }
+      function custSendResetLink(){
+        if (!custUser || !custUser.email) return;
+        var redirect = window.location.href.split("#")[0].split("?")[0];
+        sbAuth("/auth/v1/recover", { method: "POST", body: { email: custUser.email, redirect_to: redirect } }).then(function(r){
+          if (r.ok) setCustMsg("ok", L("পাসওয়ার্ড সেট করার লিংক ইমেইলে পাঠানো হয়েছে — ইনবক্স ও Spam ফোল্ডার দেখুন।", "Password set-up link sent — check your inbox and Spam folder."));
+          else setCustMsg("err", L("লিংক পাঠানো যায়নি — কিছুক্ষণ পরে আবার চেষ্টা করুন।", "Could not send the link — please try again shortly."));
         });
       }
       function custGoogleLogin(){
@@ -690,12 +1518,18 @@
       }
       function custSaveProfile(){
         if (!custUser) return;
+        var distSearch = document.getElementById("cpDistrictSearch");
+        if (distSearch && distSearch.value.trim() && !document.getElementById("cpDistrict").value){
+          showToast(s("err_district"));
+          distSearch.focus(); paintAcctLocList("cp", "district");
+          return;
+        }
         var profile = {
           email: custUser.email || "",
           name: document.getElementById("cpName").value.trim(),
           phone: normalizePhone(document.getElementById("cpPhone").value),
           district: document.getElementById("cpDistrict").value,
-          area: document.getElementById("cpArea").value.trim(),
+          area: acctAreaValue("cp"),
           address: document.getElementById("cpAddr").value.trim()
         };
         if (profile.phone && !validPhone(profile.phone)){
@@ -723,6 +1557,8 @@
         if (custToken) sbAuth("/auth/v1/logout", { method: "POST", user: true, token: custToken }).catch(function(){});
         custToken = null; custRefresh = null; custUser = null; custProfile = null; custOrders = [];
         custAddresses = []; addressBookState = "idle"; selectedAddressId = null;
+        acctTab = "dashboard"; custOtpSent = false; custOtpPhone = "";
+        acctAddrFormOpen = false; acctEditAddrId = null;
         paintSavedAddrPicker();
         saveCustSession();
         custMsg = { kind: "ok", text: L("সাইন আউট হয়েছে। অতিথি হিসেবেও অর্ডার করতে পারবেন।", "Signed out. You can still order as a guest.") };

@@ -37,7 +37,7 @@ Admin panel বা AI API দিয়ে Supabase-এ কিছু বদলা
 | `06-order-system-and-tracking.js` | Order place (Supabase), order tracking, invoice/PDF |
 | `07-admin-panel-core.js` | Admin panel entry, Supabase auth + roles |
 | `08-growth-features.js` | Facebook Pixel / Google Analytics, coupon, payment options |
-| `09-server-quote-and-address-book.js` | Server cart quote (দাম/delivery server হিসাব করে), saved address book, customer account |
+| `09-server-quote-and-address-book.js` | Server cart quote (দাম/delivery server হিসাব করে), saved address book, customer account + dashboard panel, confirm-password/phone signup |
 | `10-admin-auth-and-data.js` | Admin login, design preview, admin data loading |
 | `11-admin-views.js` | Admin dashboard views, wholesale cost + profit report |
 | `12-admin-collections-and-actions.js` | Admin category/brand/coupon, review moderation, team, actions |
