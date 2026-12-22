@@ -406,7 +406,11 @@
             '<div class="prod-editor-form">' +
               field("pfImg", L("ছবির URL / পথ", "Photo URL / path"), p.img, "text", "https://… / assets/…", true) +
               '<div class="adm-field full"><label for="pfImgFile">' + L("অথবা ছবি আপলোড করুন", "Or upload a photo") + '</label>' +
-                '<input id="pfImgFile" type="file" accept="image/*" /></div>' +
+                '<input id="pfImgFile" type="file" accept="image/*" />' +
+                '<p class="profit-note pf-img-status" id="pfImgStatus" aria-live="polite">' +
+                L("ছবি বেছে নিলেই auto-optimize হয়ে upload হবে — বড় version সর্বোচ্চ 1200px, card version 600px, WebP format-এ। URL ঘরে নিজে ঠিকানাও বসাতে পারবেন।",
+                  "Choosing a photo auto-optimizes and uploads it — full version max 1200px, card version 600px, in WebP format. You can also type a URL above instead.") +
+                '</p></div>' +
               field("pfNameBn", L("নাম (বাংলা)", "Name (Bangla)"), p.name_bn) +
               field("pfNameEn", L("নাম (English)", "Name (English)"), p.name_en) +
               area("pfDescBn", L("বিবরণ (বাংলা)", "Description (Bangla)"), p.desc_bn) +

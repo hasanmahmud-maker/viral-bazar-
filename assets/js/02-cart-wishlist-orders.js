@@ -45,13 +45,19 @@
       function defaultSize(p){ var sz = productSizes(p); if (!sz.length) return ""; return sz.indexOf("M") > -1 ? "M" : sz[Math.min(1, sz.length - 1)]; }
       function productCardImage(p){
         if (!p) return "";
+        var raw = p.img || p.image_url || "";
+        /* A freshly auto-optimized upload wins even for a known SKU
+           (Hasan replaced the photo); the card is its 600px twin. */
+        if (vbIsUploadedProductImage(raw)) return vbProductCardUrl(raw);
         return localProductImageForSku(p.sku || p.id, false) ||
-          preferLocalProductImage(p.img || p.image_url || "", false);
+          preferLocalProductImage(raw, false);
       }
       function productFullImage(p){
         if (!p) return "";
+        var raw = p.img || p.image_url || "";
+        if (vbIsUploadedProductImage(raw)) return vbProductFullUrl(raw);
         return localProductImageForSku(p.sku || p.id, true) ||
-          p.img_full || preferLocalProductImage(p.img || p.image_url || "", true);
+          p.img_full || preferLocalProductImage(raw, true);
       }
       function productImages(p){
         var imgs = [], main = productFullImage(p), card = productCardImage(p);
@@ -63,6 +69,9 @@
              extra gallery thumbnails. Genuine extra gallery photos
              (including future admin uploads) are preserved. */
           if (!u || u === card || u === main) return;
+          /* The 600px card twin of an uploaded main photo is the
+             same photo, not an extra gallery image. */
+          if (vbIsUploadedProductImage(u) && vbProductFullUrl(u) === main) return;
           if (localProductImageForSku(p.sku || p.id, true) &&
               localProductImageForUrl(u, true) === main) return;
           if (imgs.indexOf(u) < 0) imgs.push(u);
@@ -236,13 +245,51 @@
         return L(districtName(district) + " জেলা", districtName(district) + " district");
       }
       /* Old saved texts may still carry a fixed-charge claim
-         ({charge}, ৳130, "same charge everywhere") — never render
-         those; fall back to the neutral area wording. */
+         (a flat amount, an inside/outside-Dhaka price pair, or
+         "same charge everywhere") — never
+         render those anywhere (footer, announcement, hero, pages).
+         Standing rule (Hasan, 2026-12-21/22): no fixed delivery
+         charge is featured on the site; the charge depends on the
+         customer's area and is calculated at checkout only. */
+      function vbHasFixedDeliveryClaim(v){
+        var t = String(v || "");
+        if (!t) return false;
+        if (/\{charge\}/i.test(t)) return true;
+        /* money amount tied to delivery/charge, either order */
+        if (/(delivery|ডেলিভারি|charge|চার্জ)[^.!?।\n]{0,70}(৳|tk\.?|bdt|টাকা)\s*[0-9০-৯]/i.test(t)) return true;
+        if (/(৳|tk\.?|bdt)\s*[0-9০-৯][^.!?।\n]{0,70}(delivery|ডেলিভারি|inside|outside|ঢাকা|charge|চার্জ)/i.test(t)) return true;
+        if (/[0-9০-৯]+\s*(টাকা|৳)[^.!?।\n]{0,70}(ডেলিভারি|ঢাকা|চার্জ)/.test(t)) return true;
+        /* inside/outside Dhaka delivery pricing, with or without ৳ */
+        if (/(inside|outside)\s+dhaka/i.test(t) && /(charge|delivery|৳|tk\.?|[0-9])/i.test(t)) return true;
+        if (/ঢাকার\s*(ভিতরে|ভেতরে|বাইরে)/.test(t) && /(চার্জ|ডেলিভারি|৳|টাকা|[০-৯0-9])/.test(t)) return true;
+        if (/(same|একই)\s+(delivery\s+)?(charge|চার্জ)/i.test(t)) return true;
+        if (/সারা বাংলাদেশে\s*(একই\s*)?ডেলিভারি চার্জ/.test(t)) return true;
+        /* legacy flat amounts named as the delivery charge */
+        if (/(delivery charge|ডেলিভারি চার্জ)/i.test(t) && /(\b(60|120|130|135)\b|৬০|১২০|১৩০|১৩৫)/.test(t)) return true;
+        return false;
+      }
+      /* Remove only the offending clause(s); keep the rest of the
+         text (e.g. a COD line followed by a fixed-charge clause
+         keeps only the COD part). When
+         nothing safe remains, use the neutral fallback. */
+      function vbScrubFixedDeliveryText(v, bn, fallback){
+        var t = String(v || "");
+        if (!vbHasFixedDeliveryClaim(t)) return t;
+        var segs = t.replace(/([.!?।])\s+/g, "$1\n").split(/\s*(?:[·|\n]|,)\s*/);
+        var kept = segs.filter(function(seg){
+          return seg && seg.trim() && !vbHasFixedDeliveryClaim(seg);
+        }).map(function(seg){ return seg.trim().replace(/[.!?।]+$/, ""); });
+        var out = kept.join(" · ").trim();
+        if (!out || out.length < 8 || vbHasFixedDeliveryClaim(out))
+          return fallback || (bn ? "সারা বাংলাদেশে ক্যাশ অন ডেলিভারি" : "Cash on delivery all over Bangladesh");
+        return out;
+      }
       function scrubDeliveryNoteText(v, bn){
         var t = String(v || "");
-        if (!t || /\{charge\}|130|১৩০|all over bangladesh|সারা বাংলাদেশে ডেলিভারি চার্জ|একই চার্জ|same charge/i.test(t))
+        if (!t.trim())
           return bn ? "ডেলিভারি চার্জ এলাকা অনুযায়ী" : "Delivery charge depends on your area";
-        return t;
+        return vbScrubFixedDeliveryText(t, bn,
+          bn ? "ডেলিভারি চার্জ এলাকা অনুযায়ী" : "Delivery charge depends on your area");
       }
       function scrubDeliveryNoteSettings(){
         SETTINGS.delivery_note_bn = scrubDeliveryNoteText(SETTINGS.delivery_note_bn, true);

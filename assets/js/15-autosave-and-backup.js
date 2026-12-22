@@ -1242,6 +1242,10 @@
           if (vbHandleClick(act, el)) return;
           if (teamHandleClick(act, el)) return;
           if (rrHandleClick(act, el)) return;
+          if (act === "prod-save" && typeof vbProdImgUploading !== "undefined" && vbProdImgUploading){
+            showToast(L("ছবি optimize করে upload হচ্ছে — শেষ হলেই Save করুন।", "The photo is still optimizing/uploading — Save once it finishes."));
+            return;
+          }
           if (admPreview && act === "prod-save"){
             if (vbValidateProductForm()) showToast(L("ডিজাইন প্রিভিউ — validation ঠিক আছে, কিন্তু কিছু সেভ হবে না। লগইন করুন।", "Design preview — validation passed, but nothing is saved. Log in to save."));
             return;
@@ -1741,14 +1745,10 @@
           }
           if (e.target.id === "pfImgFile"){
             var file = e.target.files && e.target.files[0];
-            if (file && typeof czReadImage === "function"){
-              czReadImage(file, function(dataUrl){
-                var imgEl = document.getElementById("pfImg");
-                if (imgEl) imgEl.value = dataUrl;
-                paintAdmProdPreview();
-                vbAutoSchedule("product");
-              }, 1200);
-            }
+            /* Auto-optimize upload (1200px + 600px WebP to Storage);
+               falls back to the inline data URL with a clear note
+               in Design Preview / signed out / on upload failure. */
+            if (file && typeof vbHandleProductPhotoFile === "function") vbHandleProductPhotoFile(file);
             return;
           }
           if (e.target.id === "tm-photo-file"){

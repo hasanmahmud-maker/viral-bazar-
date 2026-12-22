@@ -812,6 +812,252 @@
         rd.readAsDataURL(file);
       }
 
+      /* ============================================================
+         AUTO-OPTIMIZE PRODUCT IMAGE UPLOAD (2026-12-22)
+         Admin product editor photo -> optimized in the browser ->
+         Supabase Storage bucket `product-images`:
+           <sku>-<timestamp>.webp       full, max 1200px, q0.82
+           <sku>-<timestamp>-600.webp   card, max 600px,  q0.82
+         (JPEG when the browser cannot encode WebP.) Only the full
+         public URL is stored in the product's image_url; the card
+         URL is derived from the name (see 01-settings-and-data.js).
+         Design Preview / no admin token / upload failure keeps the
+         old inline data-URL behaviour with a clear note, so a photo
+         is never silently lost and product save never breaks.
+         ============================================================ */
+      var vbProdImgUploading = false;
+      function vbProdImgSlug(sku, name){
+        var base = String(sku || "").trim() || String(name || "").trim() || "product";
+        var slug = base.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
+        return slug || "product";
+      }
+      function vbProdImgFileNames(sku, name, ts, ext){
+        var stem = vbProdImgSlug(sku, name) + "-" + ts;
+        return { stem: stem, full: stem + "." + ext, card: stem + "-600." + ext };
+      }
+      function vbProdImgPublicUrl(path){
+        return sbBase() + "/storage/v1/object/public/product-images/" + path;
+      }
+      function vbDecodeImageFile(file){
+        return new Promise(function(resolve, reject){
+          var url = null;
+          try { url = URL.createObjectURL(file); } catch(e){}
+          var img = new Image();
+          img.onload = function(){ resolve({ img: img, url: url }); };
+          img.onerror = function(){
+            if (url) { try { URL.revokeObjectURL(url); } catch(e){} }
+            reject(new Error(L("ছবিটি পড়া যায়নি — অন্য ছবি দিন।", "Could not read that photo — try another image.")));
+          };
+          if (url) img.src = url;
+          else {
+            var rd = new FileReader();
+            rd.onload = function(){ img.src = String(rd.result); };
+            rd.onerror = function(){ reject(new Error(L("ছবিটি পড়া যায়নি — অন্য ছবি দিন।", "Could not read that photo — try another image."))); };
+            rd.readAsDataURL(file);
+          }
+        });
+      }
+      function vbCanvasToBlob(cv, type, quality){
+        return new Promise(function(resolve){
+          if (cv.toBlob){
+            try {
+              cv.toBlob(function(blob){ resolve(blob || null); }, type, quality);
+              return;
+            } catch(e){}
+          }
+          try {
+            var dataUrl = cv.toDataURL(type, quality);
+            var parts = String(dataUrl).split(",");
+            var mime = (parts[0].match(/:(.*?);/) || [])[1] || type;
+            var bin = atob(parts[1] || "");
+            var arr = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            resolve(new Blob([arr], { type: mime }));
+          } catch(e){ resolve(null); }
+        });
+      }
+      /* One decoded photo -> one optimized blob at maxPx.
+         WebP q0.82 first; JPEG q0.85 (white background, so PNG
+         transparency does not turn black) when WebP encode is
+         unsupported or comes back as another type. */
+      function vbEncodeOptimized(img, maxPx){
+        var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        if (!w || !h) return Promise.reject(new Error(L("ছবিটি পড়া যায়নি — অন্য ছবি দিন।", "Could not read that photo — try another image.")));
+        if (w > maxPx || h > maxPx){
+          var k = maxPx / Math.max(w, h);
+          w = Math.max(1, Math.round(w * k));
+          h = Math.max(1, Math.round(h * k));
+        }
+        function draw(whiteBg){
+          var cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          var ctx = cv.getContext("2d");
+          if (whiteBg){ ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); }
+          ctx.drawImage(img, 0, 0, w, h);
+          return cv;
+        }
+        return vbCanvasToBlob(draw(false), "image/webp", 0.82).then(function(blob){
+          if (blob && blob.type === "image/webp")
+            return { blob: blob, width: w, height: h, type: "image/webp", ext: "webp" };
+          return vbCanvasToBlob(draw(true), "image/jpeg", 0.85).then(function(jpg){
+            if (!jpg) throw new Error(L("ছবি optimize করা যায়নি।", "Could not optimize that photo."));
+            return { blob: jpg, width: w, height: h, type: "image/jpeg", ext: "jpg" };
+          });
+        });
+      }
+      function vbOptimizeProductImages(file){
+        return vbDecodeImageFile(file).then(function(dec){
+          return Promise.all([
+            vbEncodeOptimized(dec.img, 1200),
+            vbEncodeOptimized(dec.img, 600)
+          ]).then(function(pair){
+            if (dec.url) { try { URL.revokeObjectURL(dec.url); } catch(e){} }
+            return { full: pair[0], card: pair[1] };
+          }, function(err){
+            if (dec.url) { try { URL.revokeObjectURL(dec.url); } catch(e){} }
+            throw err;
+          });
+        });
+      }
+      function vbStorageUploadProductImage(path, blob){
+        var url = sbBase() + "/storage/v1/object/product-images/" + path;
+        var headers = {
+          "apikey": SETTINGS.order_system.supabaseAnonKey,
+          "Authorization": "Bearer " + adminToken,
+          "Content-Type": blob.type,
+          "x-upsert": "true",
+          "cache-control": "public, max-age=31536000, immutable"
+        };
+        var req = (typeof sbFetchCore === "function")
+          ? sbFetchCore(url, { method: "POST", headers: headers, body: blob })
+          : fetch(url, { method: "POST", headers: headers, body: blob });
+        return req.then(function(res){
+          if (res.ok) return true;
+          return res.text().then(function(t){
+            var detail = "";
+            try { var d = JSON.parse(t); detail = d.message || d.error || ""; } catch(e){}
+            throw new Error("HTTP " + res.status + (detail ? " — " + detail : ""));
+          });
+        });
+      }
+      /* Optimize + upload both sizes. Resolves {url, cardUrl, full,
+         card, cardFailed}. Rejects when the full upload cannot
+         happen (preview / no token / network / storage error) so
+         the caller can fall back to the inline data URL. A failed
+         CARD upload alone does not reject: the full URL is stored
+         and cards fall back to it on error. */
+      function vbUploadProductPhoto(file, sku, name){
+        if (admPreview || !adminToken){
+          var noAuth = new Error(admPreview ? "design-preview" : "no-admin-token");
+          noAuth.code = admPreview ? "preview" : "no-token";
+          return Promise.reject(noAuth);
+        }
+        return vbOptimizeProductImages(file).then(function(opt){
+          var names = vbProdImgFileNames(sku, name, Date.now(), opt.full.ext);
+          /* Full and card share one stem for the naming contract;
+             both encodes use the same format in practice, but the
+             card name carries its own extension just in case. */
+          var cardPath = names.stem + "-600." + opt.card.ext;
+          return Promise.all([
+            vbStorageUploadProductImage(names.full, opt.full.blob).then(
+              function(){ return { ok: true }; },
+              function(err){ return { ok: false, err: err }; }),
+            vbStorageUploadProductImage(cardPath, opt.card.blob).then(
+              function(){ return { ok: true }; },
+              function(err){ return { ok: false, err: err }; })
+          ]).then(function(results){
+            if (!results[0].ok) throw results[0].err;
+            return {
+              url: vbProdImgPublicUrl(names.full),
+              cardUrl: vbProdImgPublicUrl(cardPath),
+              full: opt.full, card: opt.card,
+              cardFailed: !results[1].ok
+            };
+          });
+        });
+      }
+      function vbProdImgStatus(kind, msg){
+        var el = document.getElementById("pfImgStatus");
+        if (!el) return;
+        el.textContent = msg;
+        el.className = "profit-note pf-img-status" + (kind ? " is-" + kind : "");
+      }
+      function vbProdImgSetBusy(busy){
+        vbProdImgUploading = !!busy;
+        document.querySelectorAll('[data-act="prod-save"]').forEach(function(btn){
+          btn.disabled = !!busy;
+          if (busy) btn.textContent = L("ছবি upload হচ্ছে…", "Uploading photo…");
+        });
+        var fileEl = document.getElementById("pfImgFile");
+        if (fileEl) fileEl.disabled = !!busy;
+      }
+      function vbProdImgKb(bytes){
+        return Math.max(1, Math.round((bytes || 0) / 1024)) + " KB";
+      }
+      /* Product editor file-select handler. Never loses the photo:
+         optimized upload when signed in, inline data URL otherwise,
+         with the reason shown under the file input either way. */
+      function vbHandleProductPhotoFile(file){
+        if (!file || vbProdImgUploading) return;
+        if (file.type && file.type.indexOf("image/") !== 0){
+          vbProdImgStatus("warn", L("এটি ছবির ফাইল নয় — JPG, PNG বা WebP ছবি দিন।", "That is not an image file — choose a JPG, PNG or WebP photo."));
+          return;
+        }
+        if (file.size && file.size > 30 * 1024 * 1024){
+          vbProdImgStatus("warn", L("ছবিটি অনেক বড় (30 MB-এর বেশি) — ছোট ছবি দিন।", "That photo is too large (over 30 MB) — choose a smaller one."));
+          return;
+        }
+        var skuEl = document.getElementById("pfSku");
+        var nameEl = document.getElementById("pfNameEn");
+        var sku = skuEl ? skuEl.value.trim() : "";
+        var name = nameEl ? nameEl.value.trim() : "";
+        vbProdImgSetBusy(true);
+        vbProdImgStatus("busy", L("ছবি optimize করে upload হচ্ছে…", "Optimizing and uploading photo…"));
+        function finish(){
+          vbProdImgSetBusy(false);
+          document.querySelectorAll('[data-act="prod-save"]').forEach(function(btn){
+            btn.disabled = false;
+            btn.textContent = (typeof admProdEdit !== "undefined" && admProdEdit === "new")
+              ? L("পণ্য যোগ করুন", "Add product") : L("আপডেট করুন", "Update product");
+          });
+        }
+        function applyValue(value){
+          var imgEl = document.getElementById("pfImg");
+          if (imgEl) imgEl.value = value;
+          if (typeof paintAdmProdPreview === "function") paintAdmProdPreview();
+          if (typeof vbAutoSchedule === "function") vbAutoSchedule("product");
+          return !!imgEl;
+        }
+        function inlineFallback(reason){
+          czReadImage(file, function(dataUrl){
+            applyValue(dataUrl);
+            vbProdImgStatus("warn", reason);
+            finish();
+          }, 1200);
+        }
+        vbUploadProductPhoto(file, sku, name).then(function(r){
+          var applied = applyValue(r.url);
+          var fmt = r.full.ext === "webp" ? "WebP" : "JPEG";
+          vbProdImgStatus("ok",
+            L("✓ ছবি optimize হয়ে upload হয়েছে — বড় version " + r.full.width + "px " + fmt + " (" + vbProdImgKb(r.full.blob.size) + "), card version " + r.card.width + "px (" + vbProdImgKb(r.card.blob.size) + ")। Save চাপলেই পণ্যে বসবে।",
+              "✓ Photo optimized and uploaded — full " + r.full.width + "px " + fmt + " (" + vbProdImgKb(r.full.blob.size) + "), card " + r.card.width + "px (" + vbProdImgKb(r.card.blob.size) + "). Press Save to put it on the product.") +
+            (r.cardFailed ? L(" (Card version upload হয়নি — card-এ বড় ছবিটাই দেখাবে।)", " (The card version did not upload — cards will show the full photo.)") : "") +
+            (applied ? "" : L(" Editor বন্ধ হয়ে গেছে বলে URL-টি বসানো যায়নি — আবার editor খুলে ছবিটি বেছে নিন।", " The editor was closed, so the URL could not be filled in — reopen the editor and choose the photo again.")));
+          finish();
+        }).catch(function(err){
+          if (err && err.code === "preview"){
+            inlineFallback(L("Design Preview-তে upload হয় না — ছবিটি inline (data URL) হিসেবে বসেছে, কিছু সেভ হবে না। লগইন করে upload করলে optimize হয়ে storage-এ যাবে।",
+              "Uploads do not run in Design Preview — the photo was placed inline (data URL) and nothing will be saved. Log in and upload to optimize it into storage."));
+          } else if (err && err.code === "no-token"){
+            inlineFallback(L("লগইন session পাওয়া যায়নি বলে upload হয়নি — ছবিটি inline (data URL) হিসেবে বসেছে যাতে হারিয়ে না যায়। আবার লগইন করে upload করলে optimize হয়ে storage-এ যাবে।",
+              "No signed-in session was found, so the upload did not run — the photo was placed inline (data URL) so it is not lost. Sign in again and upload to optimize it into storage."));
+          } else {
+            inlineFallback(L("Upload হয়নি (" + String((err && err.message) || err) + ") — ছবিটি inline (data URL) হিসেবে বসেছে যাতে হারিয়ে না যায়, Save করা যাবে। পরে আবার upload চেষ্টা করুন।",
+              "Upload failed (" + String((err && err.message) || err) + ") — the photo was placed inline (data URL) so it is not lost, and Save still works. Try uploading again later."));
+          }
+        });
+      }
+
 
       /* ---------- API & AI Connection (admin) ---------- */
       var AI_API_BASE = "https://emrqjzazsrbmzhdnrdln.supabase.co/functions/v1/ai-api";

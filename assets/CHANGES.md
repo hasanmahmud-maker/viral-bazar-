@@ -153,3 +153,29 @@ assets/
    cache হবে না।
 5. **CSS/JS version** — `index.html`-এ `?v=20261222-imgcache1`;
    পরের code deploy-এ version বাড়াতে হবে।
+
+## 2026-12-22 (রাত ৪) — Auto-optimize product image upload + footer delivery-charge fix
+
+1. **Auto-optimize upload** — Admin product editor-এ ছবি বেছে নিলেই
+   browser-এ optimize হয়ে Supabase Storage `product-images`
+   bucket-এ upload হবে: বড় version সর্বোচ্চ 1200px, card version
+   600px, দুটোই WebP quality 0.82 (WebP না চললে JPEG)। ফাইলের নাম
+   `<sku>-<timestamp>.webp` ও `<sku>-<timestamp>-600.webp`;
+   product-এ শুধু বড় ছবির public URL সেভ হয়, card ছবি নাম থেকেই
+   derive হয় (card ফাইল না থাকলে বড় ছবিতে fallback)। Upload-এর
+   সময় status দেখায় ও Save বন্ধ থাকে। Design Preview / login
+   session না থাকলে / upload fail হলে ছবি আগের মতো inline
+   (data URL) হিসেবে বসে, কারণসহ নোট দেখায় — ছবি হারায় না।
+   23টা known product-এর Cloudflare local ছবি আগের মতোই; তবে
+   কোনো known product-এর ছবি নতুন upload দিয়ে বদলালে নতুনটাই
+   দেখাবে। Manual URL/path বসানো আগের মতোই কাজ করে।
+2. **Footer fixed delivery charge সরানো** — Live settings থেকে আসা
+   "delivery charge ৳60 inside Dhaka, ৳120 outside Dhaka" জাতীয়
+   লেখা এখন render-এর আগেই scrub হয় (footer delivery note,
+   footer contact/text, announcement, hero, live content texts):
+   fixed-charge অংশটুকু বাদ গিয়ে শুধু neutral লেখা থাকে
+   ("Cash on delivery" / "ডেলিভারি চার্জ এলাকা অনুযায়ী")।
+   Checkout-এর জেলা অনুযায়ী হিসাব ও admin settings-এর rate
+   আগের মতোই আছে।
+3. **CSS/JS version** — `index.html`-এ `?v=20261222-autoupload1`;
+   পরের code deploy-এ version বাড়াতে হবে।

@@ -343,3 +343,9 @@ body.vb-hero-centered .hero .vbh-caption{display:flex;width:fit-content;margin-l
 body.vb-hero-minimal .vbh-side,body.vb-hero-minimal .vbh-blocks,body.vb-hero-minimal .hero .vbh-caption,body.vb-hero-minimal .hero .vbh-copy .hero-meta,body.vb-hero-minimal .vbh-arrow,body.vb-hero-minimal .hero .vbh-banner .vb-dots{display:none}
 body.vb-hero-minimal .vbh-hero{grid-template-columns:minmax(0,1fr)}
 body.vb-hero-minimal .vbh-in{grid-template-columns:minmax(0,1fr);padding-bottom:32px}
+
+/* auto-optimize product photo upload status (admin editor) */
+.pf-img-status{margin-top:.45rem;font-weight:600}
+.pf-img-status.is-busy{color:var(--vb-primary,#5433eb)}
+.pf-img-status.is-ok{color:#177245}
+.pf-img-status.is-warn{color:#9a5b00}

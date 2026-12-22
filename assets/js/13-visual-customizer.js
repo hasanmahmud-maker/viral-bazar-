@@ -522,13 +522,17 @@
         pair(SETTINGS, "hero_subtitle_bn", "hero_subtitle_en", t.hero_subtitle);
         pair(SETTINGS, "tagline_bn", "tagline_en", t.tagline);
         pair(SETTINGS, "footer_text_bn", "footer_text_en", sh.footer);
+        SETTINGS.footer_text_bn = vbScrubFixedDeliveryText(SETTINGS.footer_text_bn, true, "সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।");
+        SETTINGS.footer_text_en = vbScrubFixedDeliveryText(SETTINGS.footer_text_en, false, "Cash on delivery all over Bangladesh.");
+        SETTINGS.hero_subtitle_bn = vbScrubFixedDeliveryText(SETTINGS.hero_subtitle_bn, true, "সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।");
+        SETTINGS.hero_subtitle_en = vbScrubFixedDeliveryText(SETTINGS.hero_subtitle_en, false, "Cash on delivery all over Bangladesh.");
         if (sh.about && (sh.about.bn || sh.about.en)) pair(SETTINGS, "about_text_bn", "about_text_en", sh.about);
         function strPair(key, v){
           if (!v || typeof v !== "object" || !STR[key]) return;
           var legacy = ["Up to 30% off on selected items", "Up to 30% off all best-selling products",
             "নির্বাচিত পণ্যে ৩০% পর্যন্ত ছাড়", "সব বেস্ট-সেলিং পণ্যে ৩০% পর্যন্ত ছাড়", "Limited-time offer", "সীমিত সময়ের অফার"];
-          if (v.bn && legacy.indexOf(v.bn) < 0) STR[key][0] = v.bn;
-          if (v.en && legacy.indexOf(v.en) < 0) STR[key][1] = v.en;
+          if (v.bn && legacy.indexOf(v.bn) < 0) STR[key][0] = vbScrubFixedDeliveryText(v.bn, true, STR[key][0]);
+          if (v.en && legacy.indexOf(v.en) < 0) STR[key][1] = vbScrubFixedDeliveryText(v.en, false, STR[key][1]);
         }
         strPair("hero_offer", t.hero_offer);
         strPair("shop_now", t.hero_cta);
@@ -606,12 +610,14 @@
         var ann = document.getElementById("vbAnnounce");
         if (ann){
           var annText = t.announcement ? (lang === "bn" ? (t.announcement.bn || t.announcement.en) : (t.announcement.en || t.announcement.bn)) : "";
-          if (/\{charge\}|130|১৩০/.test(String(annText))) annText = lang === "bn" ? "ক্যাশ অন ডেলিভারি" : "Cash on delivery";
+          annText = vbScrubFixedDeliveryText(annText, lang === "bn", lang === "bn" ? "ক্যাশ অন ডেলিভারি" : "Cash on delivery");
           ann.textContent = annText || "";
           ann.classList.toggle("show", !!(t.show_announcement && annText));
         }
         var fc = document.getElementById("footContact");
-        if (fc && sh.contact) fc.textContent = lang === "bn" ? (sh.contact.bn || sh.contact.en || "") : (sh.contact.en || sh.contact.bn || "");
+        if (fc && sh.contact) fc.textContent = vbScrubFixedDeliveryText(
+          lang === "bn" ? (sh.contact.bn || sh.contact.en || "") : (sh.contact.en || sh.contact.bn || ""),
+          lang === "bn", lang === "bn" ? "সারা বাংলাদেশে ক্যাশ অন ডেলিভারি" : "Cash on delivery all over Bangladesh");
         vbPaintFooterCredits();
         vbPaintDeliveryNote();
         vbApplySections(cfg);

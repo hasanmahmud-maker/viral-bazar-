@@ -143,8 +143,10 @@
         if (!STR[key]) STR[key] = ["", ""];
         var p = dynPair(v);
         if (!p) return;
-        if (p.bn) STR[key][0] = p.bn;
-        if (p.en) STR[key][1] = p.en;
+        /* Live content must never reintroduce a fixed delivery
+           charge claim (footer/hero/announcement/pages). */
+        if (p.bn) STR[key][0] = vbScrubFixedDeliveryText(p.bn, true, STR[key][0]);
+        if (p.en) STR[key][1] = vbScrubFixedDeliveryText(p.en, false, STR[key][1]);
       }
       function dynNormKey(k){
         return String(k || "").trim().toLowerCase().replace(/[\s\-]+/g, "_");
@@ -218,7 +220,7 @@
         STR.delivery_estimate = ["এলাকা অনুযায়ী", "depends on your area"];
         STR.delivery_inside = ["বরিশাল জেলা", "Barishal district"];
         STR.delivery_outside = ["অন্য জেলা", "Other districts"];
-        if (STR.tb_cod && /\{charge\}|130|১৩০|120|১২০|delivery charge|ডেলিভারি চার্জ|৳/i.test(STR.tb_cod.join(" ")))
+        if (STR.tb_cod && vbHasFixedDeliveryClaim(STR.tb_cod.join(" ")))
           STR.tb_cod = ["ক্যাশ অন ডেলিভারি", "Cash on delivery"];
         scrubDeliveryNoteSettings();
         if (typeof paintDeliveryUI === "function") paintDeliveryUI();
@@ -259,6 +261,7 @@
         dynSetPair(SETTINGS, "site_name_bn", "site_name_en", { bn: g(["site_name_bn"]), en: g(["site_name_en"]) });
         dynSetPair(SETTINGS, "browser_title_bn", "browser_title_en", g(["browser_title"]));
         dynSetPair(SETTINGS, "delivery_note_bn", "delivery_note_en", g(["delivery_note"]));
+        scrubDeliveryNoteSettings();
         dynSetPair(SETTINGS, "footer_creator_bn", "footer_creator_en", g(["footer_creator", "website_creator", "created_by"]));
         dynSetPair(SETTINGS, "footer_ceo_bn", "footer_ceo_en", g(["footer_ceo", "ceo"]));
         dynSetPair(SETTINGS, "footer_extra_label_bn", "footer_extra_label_en", g(["footer_extra_label"]));
@@ -294,6 +297,8 @@
         dynSetPair(SETTINGS, "about_text_bn", "about_text_en", { bn: map.about_text_bn, en: map.about_text_en });
         dynSetPair(SETTINGS, "footer_text_bn", "footer_text_en", dynGet(map, ["footer_text", "footer"]));
         dynSetPair(SETTINGS, "footer_text_bn", "footer_text_en", { bn: map.footer_text_bn, en: map.footer_text_en });
+        SETTINGS.footer_text_bn = vbScrubFixedDeliveryText(SETTINGS.footer_text_bn, true, "সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।");
+        SETTINGS.footer_text_en = vbScrubFixedDeliveryText(SETTINGS.footer_text_en, false, "Cash on delivery all over Bangladesh.");
         var offer = dynGet(map, ["hero_offer", "offer", "offer_text"]);
         if (offer !== undefined) dynSetStr("hero_offer", offer);
         var ann = dynGet(map, ["announcement", "announcement_bar", "announcement_text", "topbar", "top_bar", "notice"]);
@@ -598,13 +603,26 @@
                the card copy are dropped from the gallery so product
                detail never downloads the same poster three times. */
             delete p.img_remote;
-            if (e.img) p.img = e.img;
-            if (e.img_full) p.img_full = e.img_full;
-            var extras = (p.images || []).filter(function(u){
-              return u && u !== e.img && u !== e.img_full &&
-                localProductImageForUrl(u, true) !== e.img_full;
-            });
-            p.images = [e.img_full || e.img].concat(extras);
+            if (vbIsUploadedProductImage(p.img)){
+              /* Hasan replaced this known product's photo with an
+                 auto-optimized upload — the new photo wins over the
+                 embedded Cloudflare copy. */
+              p.img_full = vbProductFullUrl(p.img);
+              var upExtras = (p.images || []).filter(function(u){
+                return u && u !== p.img && u !== p.img_full &&
+                  !(vbIsUploadedProductImage(u) && vbProductFullUrl(u) === p.img_full) &&
+                  localProductImageForUrl(u, true) !== e.img_full;
+              });
+              p.images = [p.img_full].concat(upExtras);
+            } else {
+              if (e.img) p.img = e.img;
+              if (e.img_full) p.img_full = e.img_full;
+              var extras = (p.images || []).filter(function(u){
+                return u && u !== e.img && u !== e.img_full &&
+                  localProductImageForUrl(u, true) !== e.img_full;
+              });
+              p.images = [e.img_full || e.img].concat(extras);
+            }
             if (!p.desc_bn && e.desc_bn) p.desc_bn = e.desc_bn;
             if (!p.desc_en && e.desc_en) p.desc_en = e.desc_en;
             if (p.pop === 99) p.pop = e.pop;
@@ -1078,6 +1096,18 @@
             var fb = el.getAttribute("data-fallback");
             el.removeAttribute("data-fallback");
             if (fb && el.getAttribute("src") !== fb){ el.setAttribute("src", fb); return; }
+          }
+          /* Auto-optimized upload: if the 600px card file is ever
+             missing, fall back to the full photo instead of a
+             placeholder (covers cart/hero/search thumbs too). */
+          if (el && el.tagName === "IMG" && !el.getAttribute("data-vb-full-tried") &&
+              typeof vbUploadedProductImageParts === "function"){
+            var upParts = vbUploadedProductImageParts(el.getAttribute("src") || el.src || "");
+            if (upParts && upParts.isCard){
+              el.setAttribute("data-vb-full-tried", "1");
+              el.setAttribute("src", upParts.full);
+              return;
+            }
           }
           if (el && el.tagName === "IMG" && el.getAttribute("data-ph")){
             var d = document.createElement("div");

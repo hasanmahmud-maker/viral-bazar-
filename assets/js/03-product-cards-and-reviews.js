@@ -8,6 +8,7 @@
       /* ---------- product cards ---------- */
       function cardHTML(p, eager){
         var off = offPct(p);
+        var cardImg = productCardImage(p), fullImg = productFullImage(p);
         var wished = wishlist[p.id] ? " wished" : "";
         var cols = productColours(p);
         var sel = Math.min(swatchSel[p.id] || 0, Math.max(0, cols.length - 1));
@@ -16,7 +17,7 @@
         }).join("");
         return '<article class="p-card"><div class="p-media">' +
           '<button type="button" class="p-media-btn" data-qv="' + esc(p.id) + '" aria-label="' + esc(pname(p)) + ' — ' + s("pd_desc") + '">' +
-          (productCardImage(p) ? '<img src="' + esc(productCardImage(p)) + '" alt="' + esc(pname(p)) + '" width="600" height="600" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async" data-ph="' + esc(p.cat) + '" />' : '<div class="ph">' + esc(catLabel(p.cat)) + '</div>') +
+          (cardImg ? '<img src="' + esc(cardImg) + '" alt="' + esc(pname(p)) + '" width="600" height="600" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async" data-ph="' + esc(p.cat) + '"' + (fullImg && fullImg !== cardImg ? ' data-fallback="' + esc(fullImg) + '"' : '') + ' />' : '<div class="ph">' + esc(catLabel(p.cat)) + '</div>') +
           (off > 0 ? '<span class="off-badge">−' + bnDigits(off) + '%</span>' : '') +
           (p.badge ? '<span class="hot-badge" style="top:' + (off > 0 ? "3.15rem" : "1.55rem") + '">' + esc(p.badge) + '</span>' : '') +
           (!p.in_stock ? '<span class="oos">' + s("out_of_stock") + '</span>' : '') +

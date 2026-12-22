@@ -116,7 +116,42 @@
         var base = file.replace(/-600\.webp$/, "").replace(/\.(jpe?g|png|webp)$/, "");
         return localProductImageForSku(base, full);
       }
+      /* Auto-optimized admin uploads (2026-12-22): a product photo
+         uploaded from the admin editor lands in the Supabase Storage
+         bucket `product-images` as two files with a timestamped name:
+           <sku>-<timestamp>.webp       (full, max 1200px)
+           <sku>-<timestamp>-600.webp   (card, max 600px)
+         Only the FULL url is stored in products.image_url; the card
+         url is derived from it by the naming convention below.
+         (.jpg instead of .webp when the admin browser cannot encode
+         WebP.) The timestamp in the name is what marks a file as an
+         auto-optimized upload, so the 23 known products' older
+         Storage files (vb-clean-001.jpg …) never match and keep
+         resolving to their Cloudflare local copies above. */
+      function vbUploadedProductImageParts(url){
+        var m = String(url || "").match(/^(.*\/product-images\/)([^/?#]+?)(?:[?#].*)?$/i);
+        if (!m) return null;
+        var f = m[2].match(/^(.*-\d{10,})(-600)?\.(webp|jpe?g)$/i);
+        if (!f) return null;
+        var ext = f[3].toLowerCase() === "jpeg" ? "jpg" : f[3].toLowerCase();
+        return {
+          full: m[1] + f[1] + "." + ext,
+          card: m[1] + f[1] + "-600." + ext,
+          isCard: !!f[2]
+        };
+      }
+      function vbIsUploadedProductImage(url){ return !!vbUploadedProductImageParts(url); }
+      function vbProductCardUrl(url){
+        var parts = vbUploadedProductImageParts(url);
+        return parts ? parts.card : (url || "");
+      }
+      function vbProductFullUrl(url){
+        var parts = vbUploadedProductImageParts(url);
+        return parts ? parts.full : (url || "");
+      }
       function preferLocalProductImage(url, full){
+        var parts = vbUploadedProductImageParts(url);
+        if (parts) return full ? parts.full : parts.card;
         return localProductImageForUrl(url, full) || url || "";
       }
       var TIPS = [];

@@ -657,6 +657,9 @@
             desc_bn: p.desc_bn || p.desc_en || "", desc_en: p.desc_en || p.desc_bn || "",
             pop: old.pop || 99, rating: old.rating || 0, reviews: old.reviews || 0
           });
+          /* Auto-optimized upload: detail page must use the full
+             file, not a stale local img_full inherited from `old`. */
+          if (vbIsUploadedProductImage(rec.img)) rec.img_full = vbProductFullUrl(rec.img);
           if (idx > -1) PRODUCTS[idx] = rec; else PRODUCTS.unshift(rec);
         }
         var feat = PRODUCTS.filter(function(x){ return x.featured; });
