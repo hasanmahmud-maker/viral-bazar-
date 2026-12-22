@@ -1,0 +1,213 @@
+/* ============================================================
+   Viral Bazar — 10-catalog-search.css
+   Phase 2 catalog discovery: facet bar, search suggestions, load-more.
+   Plain classic script/CSS, loaded in numbered order from
+   index.html (no modules, no eval — phone webviews block those).
+   Full file map: assets/FILE-MAP.md
+   ============================================================ */
+/* ===== Phase 2 catalog discovery (general products) =====
+   Facet bar, search suggestions and load-more, styled only with the
+   existing Shop tokens (--vb-*) so the visual design is unchanged. */
+
+.hero-search{position:relative}
+.vb2-suggest{
+  position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:80;
+  background:var(--vb-surface,#fff);color:var(--vb-ink,#000);
+  border:1px solid var(--vb-line2,#c9cbcc);border-radius:20px;
+  box-shadow:0 16px 40px rgba(0,0,0,.16);overflow:hidden;text-align:left;
+}
+.vb2-suggest[hidden]{display:none}
+.vb2-sug-item{
+  display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;
+  background:none;border:0;border-bottom:1px solid var(--vb-line,rgba(0,0,0,.1));
+  padding:10px 14px;font-family:inherit;cursor:pointer;color:inherit;text-align:left;
+}
+.vb2-sug-item:last-child{border-bottom:0}
+.vb2-sug-item:hover,.vb2-sug-item.on{background:var(--vb-soft,#f2f4f5)}
+.vb2-sug-item img{width:44px;height:44px;object-fit:cover;border-radius:12px;flex-shrink:0;background:var(--vb-soft,#f2f4f5)}
+.vb2-sug-tx{flex:1;min-width:0}
+.vb2-sug-name{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vb2-sug-meta{display:block;font-size:12px;color:var(--vb-muted,#7a6e68);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vb2-sug-price{font-size:14px;font-weight:700;flex-shrink:0}
+.vb2-sug-all{justify-content:center;font-size:13px;font-weight:600;color:var(--vb-primary,#5433eb)}
+/* the hero search pill styles every button inside .hero-search; the
+   suggestion rows must stay plain surface rows */
+.hero-search .vb2-suggest .vb2-sug-item{
+  background:var(--vb-surface,#fff)!important;color:var(--vb-ink,#000)!important;
+  height:auto;border-radius:0;padding:10px 14px;font-weight:400;
+}
+.hero-search .vb2-suggest .vb2-sug-item:hover,
+.hero-search .vb2-suggest .vb2-sug-item.on{background:var(--vb-soft,#f2f4f5)!important}
+.hero-search .vb2-suggest .vb2-sug-all{color:var(--vb-primary,#5433eb)!important;font-weight:600}
+
+.vb2-facets{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px;
+}
+.vb2-facets .vb2-lab{font-size:12px;color:var(--vb-muted,#7a6e68);font-weight:600}
+.vb2-chip{
+  background:var(--vb-soft,#f2f4f5);color:var(--vb-ink,#000);border:0;border-radius:9999px;
+  height:32px;padding:6px 12px;font-family:inherit;font-size:12px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.vb2-chip.on{background:var(--vb-ink,#000);color:var(--vb-canvas,#fff);font-weight:600}
+.vb2-chip .vb2-n{opacity:.65;font-size:11px}
+.vb2-price{display:inline-flex;align-items:center;gap:6px}
+.vb2-price input{
+  width:76px;height:32px;box-sizing:border-box;border:1px solid var(--vb-line2,#c9cbcc);
+  border-radius:9999px;background:var(--vb-input,#fff);color:var(--vb-ink,#000);
+  font-family:inherit;font-size:13px;padding:0 12px;outline:0;
+}
+.vb2-price input:focus{border-color:var(--vb-primary,#5433eb);box-shadow:0 0 0 3px var(--vb-primary-soft,#eeeaff)}
+.vb2-brand{
+  height:32px;border:1px solid var(--vb-line2,#c9cbcc);border-radius:9999px;
+  background:var(--vb-input,#fff);color:var(--vb-ink,#000);
+  font-family:inherit;font-size:13px;padding:0 12px;cursor:pointer;outline:0;
+}
+.vb2-clear{
+  background:none;border:0;font-family:inherit;font-size:12px;font-weight:600;
+  color:var(--vb-primary,#5433eb);cursor:pointer;padding:6px 4px;
+}
+.vb2-clear[hidden]{display:none}
+.filters button .vb2-count{opacity:.6;font-size:11px;margin-left:5px}
+
+.vb2-more{display:flex;flex-direction:column;align-items:center;gap:8px;margin:24px 0 4px}
+.vb2-more[hidden]{display:none}
+.vb2-more button{
+  background:var(--vb-ink,#000);color:var(--vb-canvas,#fff);border:0;border-radius:9999px;
+  height:44px;padding:0 28px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;
+}
+.vb2-more span{font-size:12px;color:var(--vb-muted,#7a6e68)}
+
+@media (max-width:640px){
+  .vb2-price input{width:64px}
+  .vb2-sug-item{padding:9px 12px}
+}
+
+/* ===== Header logo: rounded-square corners + right cluster at screen edge =====
+   The .spacer was display:none (style-3) and never re-shown, so the
+   theme/lang/wishlist/cart/profile cluster sat mid-header instead of
+   anchoring to the right. Re-show it and let the header row span the
+   full screen width so the logo beside the cart sits at the right edge. */
+header .header-in,.topbar .wrap{max-width:none!important}
+.header-in .spacer{display:block;flex:1 1 auto;min-width:8px}
+/* Both header logos (left brand + right, beside the cart) use the
+   square logo at a 1:1 size on a white background, as before — no
+   circle crop, padding or border. Only the corners are lightly
+   rounded. */
+header .logo img.vb-logo-square{
+  width:44px;height:44px;aspect-ratio:1/1;display:block;
+  border-radius:8px;border:0;padding:0;box-sizing:border-box;
+  object-fit:cover;background:#fff;
+}
+.vb-profile{border-radius:12px;flex-shrink:0}
+.vb-profile img.vb-logo-square{
+  width:36px;height:36px;aspect-ratio:1/1;display:block;
+  border-radius:7px;border:0;padding:0;box-sizing:border-box;
+  object-fit:cover;background:#fff;
+}
+@media(max-width:680px){
+  header .logo img.vb-logo-square{width:38px;height:38px;border-radius:7px}
+}
+
+/* ===== Design-mistake fix pass (2026-12-22) =====
+   Leftover pieces of the old dark/red theme (style-1/3/4) that the
+   Shop layer (style-5) recoloured but never removed, plus alignment
+   slips found by auditing the full page at desktop and phone widths.
+   The heading accent bar that sat on the first letter of every
+   section title is removed in style-5, next to the padding reset
+   that orphaned it. */
+
+/* old red glow/border remnants on recoloured elements */
+.cat-card.on,.cat-card.vb-pill.on,.filters button.on,.vb-nav button.on,
+.off-badge,.quick-add{box-shadow:none!important}
+.promo{border:0!important}
+.promo::after{display:none!important}
+.news-strip{border:0!important}
+.buy-now-btn{border:0!important}
+.p-card:hover{border-color:transparent!important;box-shadow:none!important}
+
+/* section head: title and "View All" on one baseline */
+.sec-head{align-items:center}
+
+/* hero carousel arrows were flush with (and visually clipped by)
+   the banner edge; inset them as pills */
+.vbh-arrow{width:38px;height:38px;border-radius:999px}
+.vbh-prev{left:12px;border-radius:999px}
+.vbh-next{right:12px;border-radius:999px}
+/* reserve a gutter for the arrows so they never sit on hero text */
+@media(min-width:768px){
+  .vbh-in{padding-left:62px!important;padding-right:62px!important}
+  .hero .vbh-caption{margin-left:62px!important;margin-right:62px!important;max-width:calc(100% - 124px)!important}
+}
+
+/* promo card beside the hero: centre the content instead of leaving
+   a tall empty gap above the footer line */
+.vbh-side{justify-content:center}
+.vbh-side-foot{margin:10px 0 0!important}
+
+/* product card name reserved 2.9em (old theme) at the new 14px size,
+   leaving a dead gap above the category on one-line names;
+   reserve exactly two 18px lines so prices still align */
+.p-name{min-height:36px!important}
+
+/* featured row: 4 products + the deal tile left the tile orphaned
+   on its own row at desktop widths; give the row five columns */
+@media(min-width:1280px){
+  .grid.feat{grid-template-columns:repeat(5,1fr)!important}
+}
+
+/* trust strip: old divider borders + centred icons sat misaligned
+   against the text; align icon and text at the top, no dividers */
+.services-in{gap:24px}
+.svc{border-left:0!important;border-top:0!important;padding:4px 0!important;align-items:flex-start!important}
+.svc .ic{align-items:center!important;justify-content:center!important;padding-top:0!important;flex-shrink:0}
+
+/* footer: logo inherited the column direction (stacked + centred
+   over left-aligned text) and the button links kept the old
+   .95rem size beside 12px links */
+footer .logo{flex-direction:row!important;align-items:center;justify-content:flex-start}
+footer button.flink{font-size:12px!important;padding:4px 0!important}
+.foot-grid{align-items:start}
+
+/* team cards: three blank cards filled only 3 of 4 auto-fill
+   columns, leaving an empty column; use an even 3-column grid */
+@media(min-width:1024px){.team-grid{grid-template-columns:repeat(3,1fr)!important}}
+@media(min-width:640px) and (max-width:1023px){.team-grid{grid-template-columns:repeat(2,1fr)!important}}
+
+/* review form: star row level with the name input */
+.rr-form fieldset{margin:0;padding:0;border:0;min-width:0}
+.rr-stars{min-height:44px;align-items:center}
+
+@media(max-width:767px){
+  /* hero side padding was sized for the (now hidden) arrows and
+     squeezed the promo blocks; the WhatsApp number also overflowed */
+  .vbh-in{padding:20px 18px 10px!important}
+  .hero .vbh-caption{margin:4px 18px 34px!important;max-width:calc(100% - 36px)!important}
+  .vbh-block{padding:14px 8px;min-height:96px}
+  .vbh-b-delivery strong{font-size:40px}
+  .vbh-b-cod strong{font-size:38px}
+  .vbh-b-cod span{font-size:14px}
+  .vbh-b-cats strong{font-size:19px}
+  .vbh-b-wa span{font-size:13.5px}
+  .vbh-b-wa strong{font-size:23px}
+  /* keep Shop now / WhatsApp / Facebook on one row instead of the
+     Facebook circle dropping alone onto a second row */
+  .hero .vbh-copy .hero-cta{flex-wrap:nowrap;gap:8px}
+  .hero .vbh-copy .hero-cta .btn{padding:10px 11px;font-size:12.5px;white-space:nowrap;min-width:0;flex:0 1 auto}
+  .hero .vbh-copy .btn-fb{width:36px;min-width:36px;height:36px;flex-shrink:0}
+  /* reserve a gutter for the floating Messenger/WhatsApp buttons so
+     they never cover the WhatsApp number in the promo blocks */
+  .vbh-blocks{width:calc(100% - 60px);grid-template-columns:minmax(0,1fr) minmax(0,1.18fr)}
+  .vbh-block{min-width:0}
+  .vbh-b-cod span{font-size:12.5px}
+  .vbh-b-cats strong{font-size:17px}
+  .vbh-b-wa span{font-size:12px;flex-wrap:wrap;justify-content:center;text-align:center}
+  .vbh-b-wa strong{font-size:18px;letter-spacing:0}
+  /* smaller floating buttons so they cover less of the hero */
+  .wa-float{width:48px!important;height:48px!important;right:12px!important;
+    bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+  .msg-float{bottom:calc(154px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+  /* bottom nav labels on one line ("My Account" wrapped to two) */
+  .vb-bottomnav button{min-width:0;padding:8px 2px;font-size:10.5px}
+  .vb-bottomnav button span{white-space:nowrap}
+}

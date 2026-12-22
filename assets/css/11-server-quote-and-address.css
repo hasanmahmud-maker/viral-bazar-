@@ -1,0 +1,31 @@
+/* ============================================================
+   Viral Bazar — 11-server-quote-and-address.css
+   Admin Ops Phase 2: server quote note + address book.
+   Plain classic script/CSS, loaded in numbered order from
+   index.html (no modules, no eval — phone webviews block those).
+   Full file map: assets/FILE-MAP.md
+   ============================================================ */
+/* ===== Admin Ops Phase 2: server quote note + address book =====
+   Design-matched only: existing tokens, radii and type, no new
+   colours or layout language (UI lock). */
+.quote-note{font-size:12.5px;line-height:1.55;margin:.45rem 2px 0;display:none}
+.quote-note.show{display:block}
+.quote-note.ok{color:#0b6b4a}
+.quote-note.warn{color:#b3261e;font-weight:600}
+html[data-theme="dark"] .quote-note.ok{color:#34d399}
+html[data-theme="dark"] .quote-note.warn{color:#f28b82}
+.saved-addr-box{margin:0 0 1rem}
+.saved-addr-box label{display:block;font-size:13px;font-weight:700;color:var(--vb-ink,var(--text));margin-bottom:6px}
+.saved-addr-box select{width:100%;min-height:44px;border:1px solid var(--vb-line2,var(--border-strong));border-radius:999px;padding:0 16px;font-family:inherit;font-size:14px;background:var(--vb-surface,var(--card));color:var(--vb-ink,var(--text))}
+.saved-addr-box select:focus{outline:2px solid var(--vb-primary,#5433eb);outline-offset:1px}
+.addr-card{border:1px solid var(--vb-line,var(--border));border-radius:18px;padding:13px 15px;background:var(--vb-surface,var(--card));margin:0 0 .65rem}
+.addr-card strong{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--vb-ink,var(--text));font-size:14.5px}
+.addr-card p{margin:.3rem 0 0;color:var(--vb-muted,var(--muted));font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.addr-default-badge{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:var(--vb-primary-soft,#ece7fd);color:var(--vb-primary,#5433eb);border-radius:999px;padding:2px 9px}
+html[lang="bn"] .addr-default-badge{letter-spacing:0;text-transform:none;font-size:12px}
+.addr-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:.7rem}
+.addr-actions .mini-btn{min-height:38px}
+.addr-danger{color:#b3261e!important}
+html[data-theme="dark"] .addr-danger{color:#f28b82!important}
+.addr-form{border-top:1px solid var(--vb-line,var(--border));margin-top:.9rem;padding-top:.9rem}
+.addr-form h4{margin:0 0 .6rem;font-size:14px;color:var(--vb-ink,var(--text))}

@@ -238,6 +238,8 @@ async function proxyFunction(request, fnName) {
   headers.set("apikey", SUPABASE_ANON_KEY);
   headers.set("Authorization", auth || ("Bearer " + SUPABASE_ANON_KEY));
   headers.set("Content-Type", request.headers.get("Content-Type") || "application/json");
+  const idem = request.headers.get("Idempotency-Key");
+  if (idem) headers.set("Idempotency-Key", idem);
   const body = request.method === "GET" || request.method === "HEAD" ? undefined : await request.text();
   const res = await fetch(SUPABASE_URL + "/functions/v1/" + fnName, {
     method: request.method, headers, body,
@@ -246,6 +248,37 @@ async function proxyFunction(request, fnName) {
   outHeaders.set("Content-Type", res.headers.get("Content-Type") || "application/json");
   outHeaders.set("Cache-Control", "no-store");
   return new Response(await res.text(), { status: res.status, headers: outHeaders });
+}
+
+async function catalogSearch(url) {
+  const q = url.searchParams;
+  const num = (v) => (v == null || v === "" || Number.isNaN(Number(v)) ? null : Number(v));
+  const body = {
+    p_q: q.get("q") || null,
+    p_category: q.get("category") || null,
+    p_min: num(q.get("min")),
+    p_max: num(q.get("max")),
+    p_availability: q.get("availability") || null,
+    p_sort: ["newest", "price_asc", "price_desc", "name"].includes(q.get("sort")) ? q.get("sort") : "newest",
+    p_page: Math.max(1, parseInt(q.get("page") || "1", 10) || 1),
+    p_per_page: Math.min(100, Math.max(1, parseInt(q.get("per_page") || "24", 10) || 24)),
+  };
+  try {
+    const res = await fetch(SUPABASE_URL + "/rest/v1/rpc/catalog_search", {
+      method: "POST",
+      headers: sbHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error("catalog_search " + res.status);
+    const data = await res.json();
+    return new Response(JSON.stringify({ success: true, ...data }), {
+      headers: { "Content-Type": "application/json", "Cache-Control": "public, s-maxage=60" },
+    });
+  } catch (e) {
+    return new Response(JSON.stringify({ success: false, error: "Search unavailable", code: "SEARCH_UNAVAILABLE" }), {
+      status: 502, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  }
 }
 
 async function proxyRest(path) {
@@ -266,8 +299,39 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
+    if (request.method === "POST" && path === "/api/cart/quote") {
+      try {
+        const payload = await request.json().catch(() => ({}));
+        const res = await fetch(SUPABASE_URL + "/rest/v1/rpc/cart_quote", {
+          method: "POST",
+          headers: sbHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({
+            p_items: Array.isArray(payload.items) ? payload.items : [],
+            p_district: payload.district || null,
+            p_coupon: payload.coupon || null,
+          }),
+        });
+        if (!res.ok) throw new Error("cart_quote " + res.status);
+        return new Response(JSON.stringify(await res.json()), {
+          headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+        });
+      } catch (e) {
+        return new Response(JSON.stringify({ success: false, error: "Quote unavailable", code: "QUOTE_UNAVAILABLE" }), {
+          status: 502, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+        });
+      }
+    }
     if (request.method === "POST" && API_PROXY[path]) {
       return proxyFunction(request, API_PROXY[path]);
+    }
+    if (request.method === "GET" && path === "/api/catalog/search") {
+      return catalogSearch(url);
+    }
+    if (request.method === "GET" && path.startsWith("/api/products/")) {
+      const slug = decodeURIComponent(path.slice("/api/products/".length).replace(/\/$/, ""));
+      if (slug && !slug.includes("/")) {
+        return proxyRest("products?select=*&is_active=eq.true&deleted_at=is.null&or=(slug.eq." + encodeURIComponent(slug.toLowerCase()) + ",sku.eq." + encodeURIComponent(slug.toUpperCase()) + ")&limit=1");
+      }
     }
     if (request.method === "GET" && path === "/api/products") {
       return proxyRest("products?select=*&is_active=eq.true&deleted_at=is.null&order=created_at.asc&limit=500");
