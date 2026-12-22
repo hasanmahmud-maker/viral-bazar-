@@ -353,7 +353,7 @@
         var opt = document.getElementById("leadOptIn");
         if (opt && !opt.checked) return false;
         if (!cartItems.length || leadOrderPlaced || !osConfigured()) return false;
-        var emailOk = p.email && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(p.email);
+        var emailOk = p.email && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(p.email);
         return !!(emailOk || p.phone);
       }
       function captureCartLead(keepalive){
@@ -616,7 +616,7 @@
       function custEmailAuth(){
         var email = document.getElementById("custEmail").value.trim().toLowerCase();
         var pass = document.getElementById("custPass").value;
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email)){
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){
           setCustMsg("err", L("সঠিক ইমেইল ঠিকানা দিন।", "Enter a valid email address.")); return;
         }
         if (!pass || pass.length < 6){
@@ -679,7 +679,7 @@
       }
       function custForgot(){
         var email = document.getElementById("custEmail").value.trim().toLowerCase();
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email)){
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){
           setCustMsg("err", L("আগে উপরের ঘরে আপনার ইমেইলটি লিখুন।", "Type your email in the field above first.")); return;
         }
         var redirect = window.location.href.split("#")[0].split("?")[0];
