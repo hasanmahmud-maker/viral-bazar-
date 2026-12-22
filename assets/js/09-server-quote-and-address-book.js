@@ -460,6 +460,36 @@
       /* ---------- customer account ---------- */
       var custToken = null, custRefresh = null, custUser = null, custProfile = null;
       var custOrders = [], custMode = "signin", custMsg = null, custBusy = false;
+      /* OAuth intent ("customer" | "admin"): stored in BOTH
+         sessionStorage and localStorage. On mobile, Google sign-in
+         often returns in a different tab/app context where
+         sessionStorage is gone — localStorage survives that, so a
+         customer is never mistaken for an admin login. The stored
+         intent expires after 30 minutes so a stale value can never
+         hijack a later sign-in. */
+      function vbSetAuthIntent(v){
+        try { sessionStorage.setItem("vb_auth_intent", v); } catch(e){}
+        try { localStorage.setItem("vb_auth_intent", JSON.stringify({ v: v, t: Date.now() })); } catch(e){}
+      }
+      function vbClearAuthIntent(){
+        try { sessionStorage.removeItem("vb_auth_intent"); } catch(e){}
+        try { localStorage.removeItem("vb_auth_intent"); } catch(e){}
+      }
+      function vbTakeAuthIntent(){
+        var v = "";
+        try { v = sessionStorage.getItem("vb_auth_intent") || ""; } catch(e){}
+        if (!v){
+          try {
+            var raw = localStorage.getItem("vb_auth_intent");
+            if (raw){
+              var o = JSON.parse(raw);
+              if (o && o.v && Date.now() - (o.t || 0) < 30 * 60 * 1000) v = o.v;
+            }
+          } catch(e){}
+        }
+        vbClearAuthIntent();
+        return v;
+      }
       function custRest(method, path, body){
         return sbRest(method, path, body, { "Authorization": "Bearer " + (custToken || SETTINGS.order_system.supabaseAnonKey) });
       }
@@ -507,8 +537,8 @@
               : L("এই অর্ডারটি ফেরত এসেছে।", "This order was returned.")) + "</span></div>";
         var stage = acctOrderStage(st);
         if (stage == null) stage = 0;
-        var steps = [L("অর্ডার হয়েছে", "Order Placed"), L("প্রসেসিং", "Processing"),
-                     L("পথে আছে", "In Transit"), L("ডেলিভারি হয়েছে", "Delivered")];
+        var steps = [L("অর্ডার হয়েছে", "Placed"), L("প্রসেসিং", "Processing"),
+                     L("পথে আছে", "In Transit"), L("ডেলিভারি", "Delivered")];
         return '<div class="dash-timeline" role="img" aria-label="' + esc(statusLabel(st)) + '">' +
           steps.map(function(lab, i){
             return '<div class="dash-tl-step' + (i < stage ? " done" : "") + (i === stage ? " now" : "") + '">' +
@@ -547,7 +577,7 @@
           '<div class="dash-order-head"><span class="dash-order-id">' +
             L("অর্ডার", "Order") + " <strong>" + esc(oid) + "</strong>" +
             '<span class="dash-order-date">' + L("অর্ডারের তারিখ", "Placed on") + " " + fmtDate(o.created_at || o.date || "") + "</span></span>" +
-            '<span class="dash-order-total">' + s("total") + ": <strong>" + taka(total) + "</strong> (" + s("cod_title") + ")" +
+            '<span class="dash-order-total"><span class="dash-order-total-line">' + s("total") + ": <strong>" + taka(total) + '</strong> (<span class="dash-cod-full">' + s("cod_title") + '</span><span class="dash-cod-short">COD</span>)</span>' +
             '<span class="dash-status-pill st-' + st.toLowerCase() + '">' + statusLabel(st) + "</span></span></div>" +
           acctTimelineHTML(st) +
           (items ? '<div class="dash-order-items">' + items + "</div>" : "") +
@@ -717,7 +747,8 @@
           heart: '<path d="M12 20.5S3.5 15.4 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.8-8.5 10.9-8.5 10.9z"/>',
           home: '<path d="m3 9.5 9-7 9 7V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z"/><path d="M9.5 21v-7h5v7"/>',
           star: '<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>',
-          wallet: '<path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12.5v3H6a2.5 2.5 0 0 0 0 5h13.5a1 1 0 0 1 1 1v4a2 2 0 0 1-2 2H6a2.5 2.5 0 0 1-2.5-2.5z"/><circle cx="16.8" cy="16" r="1.15" fill="currentColor" stroke="none"/>',
+          track: '<circle cx="6" cy="19" r="2.6"/><circle cx="18" cy="5" r="2.6"/><path d="M6 16.4V13a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3"/>',
+          chev: '<path d="m9 5 7 7-7 7"/>',
           gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
           logout: '<path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
           edit: '<path d="M16.9 4.1a2.1 2.1 0 0 1 3 3L8.5 18.5 4 20l1.5-4.5z"/>',
@@ -815,7 +846,7 @@
          Signed-in customers get a full dashboard (sidebar on desktop,
          profile header + tabs on mobile) instead of the small drawer.
          Every number is real: orders/addresses from the server, cart/
-         wishlist from the shop state, wallet ৳0 until a wallet exists. */
+         wishlist from the shop state. */
       var custAuthTab = "email", custOtpSent = false, custOtpPhone = "";
       function acctProfileData(){
         var p = custProfile || {}, md = (custUser && custUser.user_metadata) || {};
@@ -830,18 +861,17 @@
       function dashMenu(){
         return [
           ["dashboard", "home", L("ড্যাশবোর্ড", "Dashboard"), null],
-          ["orders", "box", L("আমার অর্ডার ও হিস্ট্রি", "My Orders & History"), custOrders.length],
+          ["orders", "box", L("আমার অর্ডার", "My Orders"), custOrders.length],
+          ["track", "track", L("আমার অর্ডার ট্র্যাক করুন", "Track My Order"), null],
           ["addresses", "pin", L("সেভ করা ঠিকানা", "Saved Addresses"), custAddresses.length],
-          ["profile", "user", L("ব্যক্তিগত তথ্য", "Personal Details"), null],
-          ["reviews", "star", L("আমার রিভিউ ও প্রশ্ন", "My Reviews & Q&A"), null],
-          ["wallet", "wallet", L("ওয়ালেট ও রিফান্ড ব্যালেন্স", "Wallet & Refund Balance"), "wallet"],
-          ["wishlist", "heart", L("উইশলিস্ট ও সেভ করা পণ্য", "Wishlist & Saved Items"), wishCountTotal()],
+          ["profile", "user", L("প্রোফাইল এডিট", "Edit Profile"), null],
+          ["reviews", "star", L("আমার রিভিউ", "My Reviews"), null],
+          ["wishlist", "heart", L("উইশলিস্ট", "Wishlist"), wishCountTotal()],
           ["cart", "bag", L("আমার কার্ট", "My Cart"), cartCountTotal()],
-          ["settings", "gear", L("অ্যাকাউন্ট সেটিংস ও নিরাপত্তা", "Account Settings & Security"), null]
+          ["settings", "gear", L("সেটিংস ও নিরাপত্তা", "Settings & Security"), null]
         ];
       }
       function dashBadgeHTML(item){
-        if (item[3] === "wallet") return '<span class="dash-menu-badge is-money">' + taka(0) + "</span>";
         if (item[3] === null || !item[3]) return "";
         return '<span class="dash-menu-badge" data-acct-count="' + item[0] + '">' + bnDigits(item[3]) + "</span>";
       }
@@ -849,11 +879,10 @@
         var drow = acctDistrictRow(pd.district);
         return '<section class="dash-card dash-profile-card"><span class="acct-ava dash-ava">' + esc(initial) + "</span>" +
           '<div class="dash-profile-info"><strong>' + esc(custDisplayName()) + "</strong>" +
-          '<span class="dash-profile-line">' +
-            (pd.phone ? acctIcon("phone") + esc(pd.phone) + '<span class="dash-dot-sep">·</span>' : "") +
-            acctIcon("mail") + esc(custUser.email || "") + "</span>" +
-          (drow ? '<span class="dash-profile-line">' + acctIcon("pin") +
-            esc([pd.area, districtName(drow[0])].filter(Boolean).join(", ")) + "</span>" : "") +
+          (pd.phone ? '<span class="dash-profile-line">' + acctIcon("phone") + "<span>" + esc(pd.phone) + "</span></span>" : "") +
+          '<span class="dash-profile-line">' + acctIcon("mail") + "<span>" + esc(custUser.email || "") + "</span></span>" +
+          (drow ? '<span class="dash-profile-line">' + acctIcon("pin") + "<span>" +
+            esc([pd.area, districtName(drow[0])].filter(Boolean).join(", ")) + "</span></span>" : "") +
           "</div>" +
           '<button type="button" class="btn btn-outline dash-edit-profile" data-acct-tab="profile">' + acctIcon("edit") +
             L("তথ্য এডিট করুন", "Edit profile") + "</button></section>";
@@ -869,15 +898,28 @@
           ? L("সর্বশেষ সক্রিয় অর্ডার: ", "Latest active: ") + statusLabel(normStatus(latestActive))
           : L("কোনো সক্রিয় অর্ডার নেই", "No active order");
         return '<div class="dash-stats">' +
-          '<button type="button" class="dash-stat" data-acct-tab="orders"><span class="dash-stat-top">' + acctIcon("box") + L("মোট অর্ডার", "Total Orders") + "</span><strong>" + bnDigits(custOrders.length) + "</strong></button>" +
+          '<button type="button" class="dash-stat" data-acct-tab="orders"><span class="dash-stat-top">' + acctIcon("box") + L("মোট অর্ডার", "Total Orders") + "</span><strong>" + bnDigits(custOrders.length) + '</strong><span class="dash-stat-sub">' + L("সব অর্ডার ও হিস্ট্রি", "All orders & history") + "</span></button>" +
           '<button type="button" class="dash-stat" data-acct-tab="orders"><span class="dash-stat-top">' + acctIcon("bag") + L("সক্রিয় অর্ডার", "Active Orders") + "</span><strong>" + bnDigits(active.length) + '</strong><span class="dash-stat-segs">' + segs + '</span><span class="dash-stat-sub">' + stageLab + "</span></button>" +
-          '<button type="button" class="dash-stat" data-acct-tab="addresses"><span class="dash-stat-top">' + acctIcon("pin") + L("সেভ করা ঠিকানা", "Saved Addresses") + "</span><strong>" + bnDigits(custAddresses.length) + "</strong></button>" +
-          '<button type="button" class="dash-stat" data-acct-tab="wallet"><span class="dash-stat-top">' + acctIcon("wallet") + L("ওয়ালেট ব্যালেন্স", "Wallet Balance") + "</span><strong>" + taka(0) + "</strong></button>" +
+          '<button type="button" class="dash-stat" data-acct-tab="addresses"><span class="dash-stat-top">' + acctIcon("pin") + L("সেভ করা ঠিকানা", "Saved Addresses") + "</span><strong>" + bnDigits(custAddresses.length) + '</strong><span class="dash-stat-sub">' + L("ঠিকানার বই", "Address book") + "</span></button>" +
+          '<button type="button" class="dash-stat" data-acct-tab="wishlist"><span class="dash-stat-top">' + acctIcon("heart") + L("উইশলিস্ট", "Wishlist") + "</span><strong>" + bnDigits(wishCountTotal()) + '</strong><span class="dash-stat-sub">' + L("সেভ করা পণ্য", "Saved items") + "</span></button>" +
           "</div>";
+      }
+      function dashTrackCtaHTML(){
+        var active = acctActiveOrders()[0];
+        var sub = active
+          ? L("সর্বশেষ সক্রিয় অর্ডার ", "Latest active order ") + esc(String(active.order_code || active.id || "")) +
+            " · " + statusLabel(normStatus(active))
+          : L("অর্ডার আইডি ও মোবাইল নম্বর দিয়ে অর্ডারের সর্বশেষ অবস্থা দেখুন।",
+              "See the latest status of an order with its order ID and mobile number.");
+        return '<button type="button" class="dash-track-cta" data-acct-tab="track">' +
+          '<span class="dash-track-cta-ic">' + acctIcon("track") + "</span>" +
+          '<span class="dash-track-cta-text"><strong>' + L("আমার অর্ডার ট্র্যাক করুন", "Track My Order") + "</strong>" +
+          "<small>" + sub + "</small></span>" +
+          '<span class="dash-track-cta-chev">' + acctIcon("chev") + "</span></button>";
       }
       function dashHomeHTML(pd, initial){
         var latest = custOrders[0];
-        var html = dashProfileCardHTML(pd, initial) + dashStatsHTML();
+        var html = dashProfileCardHTML(pd, initial) + dashStatsHTML() + dashTrackCtaHTML();
         html += '<section class="dash-card"><div class="dash-card-head"><h3>' + L("সর্বশেষ অর্ডার", "Latest order") + "</h3>" +
           (custOrders.length ? '<button type="button" class="acct-link" data-acct-tab="orders">' + L("সব অর্ডার দেখুন", "View all orders") + "</button>" : "") + "</div>" +
           (latest ? custOrderHTML(latest, 0)
@@ -905,18 +947,49 @@
           "</div>";
         return html;
       }
-      function dashProfileHTML(pd){
-        return '<section class="dash-card"><div class="dash-card-head"><h3>' + L("ব্যক্তিগত তথ্য", "Personal Details") + "</h3></div>" +
-          '<p class="acct-note">' + L("এই তথ্য চেকআউটে নিজে নিজে বসে যাবে, তাই অর্ডার করা হবে দ্রুত।", "These details fill in automatically at checkout, so ordering is faster.") + "</p>" +
+      function dashProfileHTML(pd, initial){
+        return '<section class="dash-card dash-form-card">' +
+          '<div class="dash-card-head"><div><h3>' + L("প্রোফাইল এডিট করুন", "Edit Profile") + "</h3>" +
+          '<p class="dash-card-sub">' + L("এই তথ্য চেকআউটে নিজে নিজে বসে যাবে, তাই অর্ডার করা হবে দ্রুত।", "These details fill in automatically at checkout, so ordering is faster.") + "</p></div></div>" +
+          '<div class="dash-form-person"><span class="acct-ava dash-ava">' + esc(initial || "V") + "</span>" +
+            '<span class="dash-form-person-info"><strong>' + esc(custDisplayName()) + "</strong>" +
+            "<span>" + esc(custUser.email || "") + "</span></span></div>" +
           '<div class="dash-form-grid">' +
+          '<p class="dash-form-sec">' + L("যোগাযোগের তথ্য", "Contact details") + "</p>" +
           acctField("cpName", L("আপনার নাম", "Your name"), pd.name) +
           acctField("cpPhone", L("মোবাইল নম্বর", "Mobile number"), pd.phone, "tel", "01XXXXXXXXX") +
-          '<div class="field"><label for="cpEmail">' + L("ইমেইল", "Email") + '</label>' +
+          '<div class="field dash-span2"><label for="cpEmail">' + L("ইমেইল", "Email") + '</label>' +
             '<input id="cpEmail" type="email" value="' + esc(custUser.email || "") + '" readonly aria-readonly="true" /></div>' +
+          '<p class="dash-form-sec">' + L("ডেলিভারি ঠিকানা", "Delivery address") + "</p>" +
           acctLocFields("cp", pd.district, pd.area) +
-          '<div class="field dash-span2"><label for="cpAddr">' + L("সম্পূর্ণ ঠিকানা", "Full address") + '</label><textarea id="cpAddr" rows="2">' + esc(pd.address) + "</textarea></div>" +
+          '<div class="field dash-span2"><label for="cpAddr">' + L("সম্পূর্ণ ঠিকানা", "Full address") + '</label><textarea id="cpAddr" rows="2" placeholder="' + esc(L("বাসা/হোল্ডিং, রোড, এলাকা", "House/holding, road, area")) + '">' + esc(pd.address) + "</textarea></div>" +
           "</div>" +
-          '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custSaveProfileBtn">' + L("তথ্য সেভ করুন", "Save details") + "</button></div></section>";
+          '<div class="acct-actions dash-form-actions"><button type="button" class="btn btn-primary" id="custSaveProfileBtn">' + acctIcon("check") + L("তথ্য সেভ করুন", "Save details") + "</button></div></section>";
+      }
+      function dashTrackHTML(pd){
+        var latest = acctActiveOrders()[0] || custOrders[0];
+        var oid = latest ? String(latest.order_code || latest.id || "") : "";
+        var phone = normalizePhone((latest && (latest.customer_phone || latest.phone ||
+          (latest.customer && latest.customer.phone))) || pd.phone || "");
+        return '<section class="dash-card dash-form-card">' +
+          '<div class="dash-card-head"><div><h3>' + L("আমার অর্ডার ট্র্যাক করুন", "Track My Order") + "</h3>" +
+          '<p class="dash-card-sub">' + L("অর্ডার আইডি ও অর্ডারের সময় দেওয়া মোবাইল নম্বর দিয়ে সর্বশেষ অবস্থা দেখুন।",
+            "Enter the order ID and the mobile number used for the order to see its latest status.") + "</p></div></div>" +
+          (latest ? '<div class="dash-track-latest"><span>' + acctIcon("box") +
+            L("সর্বশেষ অর্ডার", "Latest order") + " <strong>" + esc(oid) + "</strong></span>" +
+            '<span class="dash-status-pill st-' + normStatus(latest).toLowerCase() + '">' + statusLabel(normStatus(latest)) + "</span></div>" : "") +
+          '<div class="dash-form-grid">' +
+          acctField("dashTrackId", L("অর্ডার আইডি", "Order ID"), oid, "text", "#ORD-1000") +
+          acctField("dashTrackPhone", L("মোবাইল নম্বর", "Mobile number"), phone, "tel", "01XXXXXXXXX") +
+          "</div>" +
+          '<div class="acct-actions dash-form-actions"><button type="button" class="btn btn-primary" id="dashTrackBtn">' + acctIcon("track") +
+            L("অর্ডার ট্র্যাক করুন", "Track order") + "</button></div>" +
+          (custOrders.length ? '<button type="button" class="acct-link dash-track-all" data-acct-tab="orders">' +
+            L("আমার সব অর্ডার দেখুন", "View all my orders") + "</button>" : "") +
+          "</section>" +
+          (latest ? '<section class="dash-card"><div class="dash-card-head"><h3>' +
+            L("সর্বশেষ অর্ডারের অবস্থা", "Latest order status") + "</h3></div>" +
+            custOrderHTML(latest, custOrders.indexOf(latest)) + "</section>" : "");
       }
       function dashReviewsHTML(){
         return '<section class="dash-card"><div class="dash-card-head"><h3>' + L("আমার রিভিউ ও প্রশ্ন", "My Reviews & Q&A") + "</h3></div>" +
@@ -929,12 +1002,6 @@
             "Questions about a product? Message us on WhatsApp and we will reply.") +
           ' <a class="acct-link" href="https://wa.me/8801325252615" target="_blank" rel="noreferrer">WhatsApp: 01325-252615</a></p></section>';
       }
-      function dashWalletHTML(){
-        return '<section class="dash-card"><div class="dash-card-head"><h3>' + L("ওয়ালেট ও রিফান্ড ব্যালেন্স", "Wallet & Refund Balance") + "</h3></div>" +
-          '<div class="dash-wallet-balance"><span>' + acctIcon("wallet") + L("বর্তমান ব্যালেন্স", "Current balance") + "</span><strong>" + taka(0) + "</strong></div>" +
-          '<p class="acct-note">' + L("ওয়ালেট সুবিধাটি এখনো চালু হয়নি। চালু হলে আপনার রিফান্ড ও ওয়ালেট ব্যালেন্স এখানেই দেখা যাবে, আর তা দিয়ে অর্ডারের টাকা দেওয়া যাবে। এখন সব অর্ডার ক্যাশ অন ডেলিভারিতে হয়।",
-            "The wallet is not available yet. When it launches, your refund and wallet balance will appear here and can be used to pay for orders. For now, every order is cash on delivery.") + "</p></section>";
-      }
       function custHasEmailPassword(){
         var providers = (custUser && custUser.app_metadata && custUser.app_metadata.providers) || [];
         if (providers.length) return providers.indexOf("email") > -1;
@@ -943,14 +1010,15 @@
         return true;
       }
       function dashSettingsHTML(pd){
-        var html = '<section class="dash-card"><div class="dash-card-head"><h3>' + L("অ্যাকাউন্ট সেটিংস ও নিরাপত্তা", "Account Settings & Security") + "</h3></div>" +
+        var html = '<section class="dash-card dash-form-card"><div class="dash-card-head"><div><h3>' + L("অ্যাকাউন্ট সেটিংস ও নিরাপত্তা", "Account Settings & Security") + "</h3>" +
+          '<p class="dash-card-sub">' + L("মোবাইল নম্বর ও পাসওয়ার্ড এখান থেকে বদলাতে পারবেন।", "Change your mobile number and password here.") + "</p></div></div>" +
           '<div class="dash-form-grid">' +
           '<div class="field"><label for="setEmail">' + L("ইমেইল", "Email") + '</label>' +
             '<input id="setEmail" type="email" value="' + esc(custUser.email || "") + '" readonly aria-readonly="true" /></div>' +
           acctField("setPhone", L("মোবাইল নম্বর", "Mobile number"), pd.phone, "tel", "01XXXXXXXXX") +
           "</div>" +
           '<div class="acct-actions"><button type="button" class="btn btn-primary" id="dashSavePhoneBtn">' + L("মোবাইল নম্বর সেভ করুন", "Save mobile number") + "</button></div></section>";
-        html += '<section class="dash-card"><div class="dash-card-head"><h3>' + L("পাসওয়ার্ড পরিবর্তন", "Change password") + "</h3></div>";
+        html += '<section class="dash-card dash-form-card"><div class="dash-card-head"><h3>' + L("পাসওয়ার্ড পরিবর্তন", "Change password") + "</h3></div>";
         if (!custHasEmailPassword()){
           html += '<p class="acct-note">' + L("আপনি Google দিয়ে সাইন ইন করেছেন, তাই এই অ্যাকাউন্টে আলাদা কোনো পাসওয়ার্ড নেই। Google অ্যাকাউন্টের পাসওয়ার্ড বদলাতে Google-এর সেটিংস ব্যবহার করুন। চাইলে ইমেইলে পাসওয়ার্ড সেট করার লিংকও পাঠাতে পারি।",
             "You signed in with Google, so this account has no separate password. Change your Google password in your Google settings. If you like, we can also email you a link to set a password for this account.") + "</p>" +
@@ -973,11 +1041,13 @@
         return '<section class="dash-card"><div class="dash-card-head"><h3>' + L("আরও অপশন", "More options") + "</h3></div>" +
           '<div class="dash-more-list">' + dashMenu().map(function(item){
             return '<button type="button" class="dash-more-item' + (acctTab === item[0] ? " on" : "") + '" data-acct-tab="' + item[0] + '">' +
-              acctIcon(item[1]) + "<span>" + item[2] + "</span>" + dashBadgeHTML(item) + "</button>";
+              '<span class="dash-more-ic">' + acctIcon(item[1]) + '</span><span class="dash-more-lab">' + item[2] + "</span>" +
+              dashBadgeHTML(item) + '<span class="dash-more-chev">' + acctIcon("chev") + "</span></button>";
           }).join("") +
-          '<button type="button" class="dash-more-item is-signout js-acct-signout">' + acctIcon("logout") +
-            "<span>" + L("সাইন আউট", "Sign Out") + "</span></button>" +
-          "</div></section>";
+          "</div>" +
+          '<button type="button" class="dash-more-item is-signout js-acct-signout">' +
+            '<span class="dash-more-ic">' + acctIcon("logout") + '</span><span class="dash-more-lab">' + L("সাইন আউট", "Sign Out") + "</span></button>" +
+          "</section>";
       }
       function dashSectionHTML(pd, initial){
         if (acctTab === "orders")
@@ -985,9 +1055,9 @@
             (custOrders.length ? ' <span class="dash-count-pill">' + bnDigits(custOrders.length) + "</span>" : "") + "</h3></div>" +
             acctOrdersHTML() + "</section>";
         if (acctTab === "addresses") return addressBookHTML();
-        if (acctTab === "profile") return dashProfileHTML(pd);
+        if (acctTab === "profile") return dashProfileHTML(pd, initial);
+        if (acctTab === "track") return dashTrackHTML(pd);
         if (acctTab === "reviews") return dashReviewsHTML();
-        if (acctTab === "wallet") return dashWalletHTML();
         if (acctTab === "wishlist")
           return '<section class="dash-card"><div class="dash-card-head"><h3>' + L("উইশলিস্ট ও সেভ করা পণ্য", "Wishlist & Saved Items") + "</h3></div>" + acctWishHTML() + "</section>";
         if (acctTab === "cart")
@@ -1076,13 +1146,13 @@
         var initial = (custDisplayName() || "V").trim().charAt(0).toUpperCase();
         var menu = dashMenu();
         var mobileTabs = [
+          ["dashboard", "home", L("হোম", "Home")],
           ["orders", "box", L("অর্ডার", "Orders")],
+          ["track", "track", L("ট্র্যাক", "Track")],
           ["addresses", "pin", L("ঠিকানা", "Addresses")],
-          ["profile", "user", L("প্রোফাইল", "Profile")],
-          ["wallet", "wallet", L("ওয়ালেট", "Wallet")],
           ["more", "more", L("আরও", "More")]
         ];
-        var mobileActive = ["orders", "addresses", "profile", "wallet"].indexOf(acctTab) > -1 ? acctTab : "more";
+        var mobileActive = ["dashboard", "orders", "track", "addresses"].indexOf(acctTab) > -1 ? acctTab : "more";
         body.innerHTML =
           '<div class="dash-shell">' +
             '<aside class="dash-sidebar">' +
@@ -1090,13 +1160,14 @@
               '<nav class="dash-menu" aria-label="' + L("অ্যাকাউন্ট মেনু", "Account menu") + '">' +
                 menu.map(function(item){
                   return '<button type="button" class="dash-menu-item' + (acctTab === item[0] ? " on" : "") + '" data-acct-tab="' + item[0] + '" aria-current="' + (acctTab === item[0]) + '">' +
-                    acctIcon(item[1]) + "<span>" + item[2] + "</span>" + dashBadgeHTML(item) + "</button>";
+                    '<span class="dash-menu-ic">' + acctIcon(item[1]) + '</span><span class="dash-menu-lab">' + item[2] + "</span>" + dashBadgeHTML(item) + "</button>";
                 }).join("") +
               "</nav>" +
-              '<button type="button" class="dash-menu-item is-signout js-acct-signout">' + acctIcon("logout") +
-                "<span>" + L("সাইন আউট", "Sign Out") + "</span></button>" +
+              '<button type="button" class="dash-menu-item is-signout js-acct-signout">' +
+                '<span class="dash-menu-ic">' + acctIcon("logout") + '</span><span class="dash-menu-lab">' + L("সাইন আউট", "Sign Out") + "</span></button>" +
             "</aside>" +
             '<div class="dash-main">' +
+              '<div class="dash-sticky">' +
               '<div class="dash-topbar">' +
                 '<button type="button" class="dash-mobile-profile" data-acct-tab="dashboard">' +
                   '<span class="acct-ava dash-ava-sm">' + esc(initial) + "</span>" +
@@ -1109,8 +1180,9 @@
                 "</span>" +
               "</div>" +
               '<div class="dash-mobile-tabs" role="tablist">' + mobileTabs.map(function(t){
-                return '<button type="button" role="tab" aria-selected="' + (mobileActive === t[0]) + '" class="dash-mobile-tab' + (mobileActive === t[0] ? " on" : "") + '" data-acct-tab="' + t[0] + '">' + t[2] + "</button>";
+                return '<button type="button" role="tab" aria-selected="' + (mobileActive === t[0]) + '" class="dash-mobile-tab' + (mobileActive === t[0] ? " on" : "") + '" data-acct-tab="' + t[0] + '">' + acctIcon(t[1]) + "<span>" + t[2] + "</span></button>";
               }).join("") + "</div>" +
+              "</div>" +
               msg +
               '<div class="dash-panel">' + dashSectionHTML(pd, initial) + "</div>" +
             "</div>" +
@@ -1186,6 +1258,23 @@
           btn.addEventListener("click", function(){
             var o = custOrders[parseInt(btn.getAttribute("data-acct-invoice"), 10)];
             if (o) openInvoice(o);
+          });
+        });
+        var dashTrackBtn = document.getElementById("dashTrackBtn");
+        if (dashTrackBtn) dashTrackBtn.addEventListener("click", function(){
+          var oidEl = document.getElementById("dashTrackId"), phEl = document.getElementById("dashTrackPhone");
+          var oid = oidEl ? oidEl.value.trim() : "", phone = normalizePhone(phEl ? phEl.value : "");
+          if (!oid){ if (oidEl) oidEl.focus(); showToast(L("আগে অর্ডার আইডি লিখুন।", "Enter the order ID first.")); return; }
+          if (!validPhone(phone)){ if (phEl) phEl.focus(); showToast(s("err_phone")); return; }
+          document.getElementById("tOrderId").value = oid;
+          document.getElementById("tPhone").value = phone;
+          openTrack();
+          doTrack();
+        });
+        ["dashTrackId", "dashTrackPhone"].forEach(function(id){
+          var el = document.getElementById(id);
+          if (el) el.addEventListener("keydown", function(e){
+            if (e.key === "Enter" && dashTrackBtn) dashTrackBtn.click();
           });
         });
         var reviewBtn = document.getElementById("dashWriteReviewBtn");
@@ -1293,6 +1382,7 @@
         });
       }
       function afterCustSignIn(openDrawer){
+        vbClearAuthIntent();
         saveCustSession();
         custMsg = null;
         return sbAuth("/auth/v1/user", { user: true, token: custToken }).then(function(r){
@@ -1478,6 +1568,7 @@
       }
       function custSendResetLink(){
         if (!custUser || !custUser.email) return;
+        vbSetAuthIntent("customer");
         var redirect = window.location.href.split("#")[0].split("?")[0];
         sbAuth("/auth/v1/recover", { method: "POST", body: { email: custUser.email, redirect_to: redirect } }).then(function(r){
           if (r.ok) setCustMsg("ok", L("পাসওয়ার্ড সেট করার লিংক ইমেইলে পাঠানো হয়েছে — ইনবক্স ও Spam ফোল্ডার দেখুন।", "Password set-up link sent — check your inbox and Spam folder."));
@@ -1492,7 +1583,7 @@
               "Google sign-in is not enabled yet — sign in with email for now, or order as a guest."));
             return;
           }
-          try { sessionStorage.setItem("vb_auth_intent", "customer"); } catch(e){}
+          vbSetAuthIntent("customer");
           var redirect = window.location.href.split("#")[0].split("?")[0];
           var url = sbBase() + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(redirect);
           var inFrame = false;
@@ -1510,6 +1601,7 @@
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){
           setCustMsg("err", L("আগে উপরের ঘরে আপনার ইমেইলটি লিখুন।", "Type your email in the field above first.")); return;
         }
+        vbSetAuthIntent("customer");
         var redirect = window.location.href.split("#")[0].split("?")[0];
         sbAuth("/auth/v1/recover", { method: "POST", body: { email: email, redirect_to: redirect } }).then(function(r){
           if (r.ok) setCustMsg("ok", L("পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে — ইনবক্স ও Spam ফোল্ডার দেখুন।", "Password reset link sent — check your inbox and Spam folder."));

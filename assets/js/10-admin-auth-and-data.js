@@ -197,9 +197,11 @@
         if (!sess || !sess.t) return;
         adminToken = sess.t; adminRefresh = sess.r || null;
         adminUser = { email: sess.e || "" };
+        admAuthFallback = "silent";
         sbAuth("/auth/v1/user", { user: true })
           .then(function(r){ if (!r.ok || !r.data) throw new Error("expired"); adminUser = r.data; afterSignIn(); })
           .catch(function(){
+            admAuthFallback = null;
             adminToken = null; adminRefresh = null; adminUser = null; clearAdminSession();
             if (adminIsOpen()) renderAdmin();
           });
@@ -263,6 +265,8 @@
           adminToken = r.data.access_token; adminRefresh = r.data.refresh_token || null;
           adminUser = r.data.user || { email: email };
           if (passEl) passEl.value = "";
+          admAuthFallback = null;
+          vbClearAuthIntent();
           saveAdminSession();
           afterSignIn();
         });
@@ -272,7 +276,7 @@
           setAdmMsg("err", L("Google লগইন এখনো চালু হয়নি — এজন্যই Google দিয়ে ঢোকা যাচ্ছিল না। চালু করতে: Supabase Dashboard → Authentication → Providers → Google → Enable করে Google Client ID ও Secret বসাতে হবে। ততদিন নিচে ইমেইল + পাসওয়ার্ড দিয়ে লগইন করুন।", "Google sign-in is not enabled yet — that is why Google login was not working. To enable it: Supabase Dashboard → Authentication → Providers → Google → Enable, and add a Google Client ID and Secret. Until then, sign in with email + password below."));
           return;
         }
-        try { sessionStorage.setItem("vb_auth_intent", "admin"); } catch(e){}
+        vbSetAuthIntent("admin");
         var redirect = window.location.href.split("#")[0].split("?")[0];
         var url = sbBase() + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(redirect);
         var inFrame = false;
@@ -286,6 +290,7 @@
         catch(e){ setAdmMsg("err", L("Google লগইন শুরু করা যায়নি। Supabase-এ Google provider চালু আছে কিনা দেখুন।", "Could not start Google sign-in. Check that the Google provider is enabled in Supabase.")); }
       }
       function adminForgotPassword(){
+        vbSetAuthIntent("admin");
         var emailEl = document.getElementById("aEmail");
         var email = emailEl.value.trim().toLowerCase();
         if (!email){ setAdmMsg("err", L("আগে উপরের ঘরে আপনার ইমেইলটি লিখুন, তারপর আবার এই বাটনে চাপ দিন — রিসেট লিংক ওই ইমেইলেই যাবে।", "Type your email in the field above first, then tap this button again — the reset link goes to that email.")); emailEl.focus(); return; }
@@ -312,6 +317,8 @@
           if (!r.ok){ setAdmMsg("err", authErrMsg(r.data, r.status)); return; }
           if (inp) inp.value = "";
           admRecovery = false;
+          admAuthFallback = null;
+          vbClearAuthIntent();
           saveAdminSession();
           afterSignIn();
         });
@@ -321,6 +328,35 @@
         return sbAuth("/auth/v1/user", { user: true })
           .then(function(r){ var u = (r && r.ok) ? r.data : null; if (u) adminUser = u; return u; })
           .catch(function(){ return null; });
+      }
+      /* Set when a sign-in that arrived through the admin path
+         (Google OAuth with admin intent, or a restored admin
+         session) still has to prove it is really an admin. If it
+         turns out not to be, the person is a customer: hand the
+         session to the customer dashboard with a friendly note
+         instead of an admin-approval error panel. "open" = OAuth
+         return, show the dashboard; "silent" = restored session,
+         just convert it so My Account works. */
+      var admAuthFallback = null;
+      function admFallbackToCustomer(){
+        var mode = admAuthFallback;
+        admAuthFallback = null;
+        var wasOpen = adminIsOpen();
+        custToken = adminToken; custRefresh = adminRefresh;
+        custUser = adminUser && adminUser.email ? adminUser : { email: "" };
+        adminToken = null; adminRefresh = null; adminUser = null; adminProfile = null;
+        admRecovery = false;
+        clearAdminSession();
+        closeAdmin();
+        acctTab = "dashboard";
+        var show = mode === "open" || wasOpen;
+        afterCustSignIn(show).then(function(){
+          if (show) setCustMsg("ok", L("আপনি সাইন ইন করেছেন ✓ এই অ্যাকাউন্টটি অ্যাডমিন অ্যাকাউন্ট নয়, তাই আপনার কাস্টমার ড্যাশবোর্ড খোলা হয়েছে।",
+            "You are signed in ✓ This account is not an admin account, so your customer dashboard has been opened."));
+        });
+      }
+      function admIsRealAdmin(){
+        return !!(adminProfile && adminProfile.is_admin !== false);
       }
       function afterSignIn(){
         fetchAuthUser().then(function(){
@@ -342,16 +378,20 @@
               if (inv) adminProfile = { is_admin: true, role: "admin", is_super_admin: false, display_name: "Admin", permissions: inv.permissions || [], email: em };
             }
           }
+          if (!admIsRealAdmin() && admAuthFallback){ admFallbackToCustomer(); return; }
+          admAuthFallback = null;
           admView = "dashboard";
           renderAdmin();
-          if (adminProfile && adminProfile.is_admin !== false) loadAdmData();
+          if (admIsRealAdmin()) loadAdmData();
           else if (adminProfile && adminProfile.is_admin === false) renderAdmView();
         }).catch(function(){
           admExtMissing = true;
           var em = (adminUser && adminUser.email || "").toLowerCase();
           if (em === SUPER_EMAIL) adminProfile = { is_admin: true, role: "super_admin", is_super_admin: true, display_name: "MD Hasan Mahmud", permissions: ALL_PERMS.slice(), email: em };
+          if (!admIsRealAdmin() && admAuthFallback){ admFallbackToCustomer(); return; }
+          admAuthFallback = null;
           renderAdmin();
-          loadAdmData();
+          if (admIsRealAdmin()) loadAdmData();
         });
       }
       function adminLogout(){
@@ -363,7 +403,8 @@
         adminOrders = []; admAdmins = []; admInvites = []; admView = "dashboard";
         admCosts = {}; admCostsLoaded = false; admCostsErr = "";
         profitState.loaded = false; profitState.orders = []; profitState.items = []; profitState.costs = {};
-        admRecovery = false; clearAdminSession();
+        admRecovery = false; admAuthFallback = null; clearAdminSession();
+        vbClearAuthIntent();
         renderAdmin();
       }
       function handleOAuthReturn(){
@@ -396,21 +437,44 @@
             msg = L("লিংকটির মেয়াদ শেষ হয়ে গেছে বা আগেই ব্যবহার হয়েছে। লগইন পেজ থেকে আবার রিসেট লিংক পাঠান।", "This link has expired or was already used. Send a fresh reset link from the sign-in page.");
           else
             msg = L("লগইন সম্পন্ন হয়নি: ", "Sign-in did not complete: ") + desc;
-          admPendingMsg = { kind: "err", text: msg };
-          openAdmin();
+          /* Only an explicit admin intent may open the admin
+             panel. A customer (or a lost intent on mobile) sees
+             the message in My Account, never the admin panel. */
+          if (vbTakeAuthIntent() === "admin"){
+            admPendingMsg = { kind: "err", text: msg };
+            openAdmin();
+          } else {
+            custMsg = { kind: "err", text: msg };
+            openAccount();
+          }
           return;
         }
         if (params.access_token){
-          var intent = "";
-          try { intent = sessionStorage.getItem("vb_auth_intent") || ""; sessionStorage.removeItem("vb_auth_intent"); } catch(e){}
-          if (intent === "customer" && params.type !== "recovery"){
+          /* Default is CUSTOMER. Only an explicit stored "admin"
+             intent (set by the admin Google button / admin forgot
+             password, kept in localStorage so it survives the
+             mobile app-switch) takes the admin path — and even
+             then, a non-admin account falls back to the customer
+             dashboard instead of an approval error. */
+          var intent = vbTakeAuthIntent();
+          if (intent !== "admin"){
             custToken = params.access_token; custRefresh = params.refresh_token || null;
             custUser = { email: "" };
-            afterCustSignIn(true);
+            acctTab = "dashboard";
+            if (params.type === "recovery"){
+              afterCustSignIn(true).then(function(){
+                acctTab = "settings";
+                setCustMsg("ok", L("লিংক যাচাই হয়েছে ✓ এখন নিচে নতুন পাসওয়ার্ড দিন।",
+                  "Link verified ✓ Now set a new password below."));
+              });
+            } else {
+              afterCustSignIn(true);
+            }
             return;
           }
           adminToken = params.access_token; adminRefresh = params.refresh_token || null;
           if (params.type === "recovery") admRecovery = true;
+          admAuthFallback = "open";
           saveAdminSession();
           openAdmin();
           if (admRecovery) renderAdmin(); else afterSignIn();
