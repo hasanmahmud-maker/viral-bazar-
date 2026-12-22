@@ -182,9 +182,16 @@ async function fetchLiveData() {
     sbRest("shop_settings?select=*&limit=100"),
     sbRest("review_screenshots?select=id,customer_name,source,image_url,rating,note,status,created_at&status=eq.approved&order=created_at.desc&limit=100"),
   ]);
+  // Legacy fixed inside/outside-Dhaka delivery-charge settings are never
+  // featured on the site (checkout charges by district), so keep those
+  // rows out of the SSR payload entirely.
+  const publicSettings = (Array.isArray(settings) ? settings : []).filter(
+    (row) => row && row.key !== "delivery_charge_inside_dhaka" &&
+      row.key !== "delivery_charge_outside_dhaka"
+  );
   return {
     products: rewriteProductRows(products),
-    shop_settings: settings,
+    shop_settings: publicSettings,
     reviews,
     fetched_at: new Date().toISOString(),
   };
