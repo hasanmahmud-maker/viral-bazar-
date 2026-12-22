@@ -72,6 +72,10 @@
       function dynClone(v){ return JSON.parse(JSON.stringify(v)); }
       function dynText(v){
         if (v === null || v === undefined) return "";
+        if (typeof v === "object"){
+          var nested = dynPick(v, ["text", "value", "title", "label", "bn", "en"]);
+          return nested === undefined ? "" : dynText(nested);
+        }
         return String(v).replace(/<[^>]*>/g, "").trim();
       }
       function dynNum(v){
@@ -214,7 +218,7 @@
         STR.delivery_estimate = ["এলাকা অনুযায়ী", "depends on your area"];
         STR.delivery_inside = ["বরিশাল জেলা", "Barishal district"];
         STR.delivery_outside = ["অন্য জেলা", "Other districts"];
-        if (STR.tb_cod && /\{charge\}|130|১৩০/.test(STR.tb_cod.join(" ")))
+        if (STR.tb_cod && /\{charge\}|130|১৩০|120|১২০|delivery charge|ডেলিভারি চার্জ|৳/i.test(STR.tb_cod.join(" ")))
           STR.tb_cod = ["ক্যাশ অন ডেলিভারি", "Cash on delivery"];
         scrubDeliveryNoteSettings();
         if (typeof paintDeliveryUI === "function") paintDeliveryUI();
