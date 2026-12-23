@@ -126,14 +126,14 @@
       }
       function pctUp(v){ return '<span style="color:#1E9E6A;font-weight:700">↑ ' + bnDigits(v) + '%</span>'; }
       function previewKpiHTML(series7){
-        return kpiCard("#2563EB", KPI_ICONS.cart, L("মোট অর্ডার", "Total Orders"), bnDigits(Number(2847).toLocaleString("en-IN")), pctUp("12.5"), sparkSVG(series7.map(function(p){ return p.cnt; }), "#2563EB")) +
+        return kpiCard("#2A2623", KPI_ICONS.cart, L("মোট অর্ডার", "Total Orders"), bnDigits(Number(2847).toLocaleString("en-IN")), pctUp("12.5"), sparkSVG(series7.map(function(p){ return p.cnt; }), "#2A2623")) +
           kpiCard("#1E9E6A", KPI_ICONS.money, L("মোট আয়", "Total Revenue"), taka(1285420), pctUp("18.7"), sparkSVG(series7.map(function(p){ return p.rev; }), "#1E9E6A")) +
-          kpiCard("#7C3AED", KPI_ICONS.users, L("মোট কাস্টমার", "Total Customers"), bnDigits(Number(18732).toLocaleString("en-IN")), pctUp("10.3"), sparkSVG([6, 9, 8, 12, 11, 15, 18], "#7C3AED")) +
+          kpiCard("#8B7E74", KPI_ICONS.users, L("মোট কাস্টমার", "Total Customers"), bnDigits(Number(18732).toLocaleString("en-IN")), pctUp("10.3"), sparkSVG([6, 9, 8, 12, 11, 15, 18], "#8B7E74")) +
           kpiCard("#E8820C", KPI_ICONS.box, L("মোট পণ্য", "Total Products"), bnDigits(Number(5420).toLocaleString("en-IN")), pctUp("8.1"), sparkSVG([10, 12, 11, 14, 16, 15, 19], "#E8820C")) +
           kpiCard("#0E9594", KPI_ICONS.eye, L("মোট ভিজিটর", "Total Visitors"), bnDigits("1,24,693"), pctUp("22.4"), sparkSVG([12, 15, 14, 19, 22, 21, 26], "#0E9594"));
       }
       function chartLegendHTML(){
-        return '<span class="chart-legend"><span><i style="background:#2563EB"></i>' + L("বিক্রি", "Sales") + '</span><span><i style="background:#1E9E6A"></i>' + L("অর্ডার", "Orders") + '</span></span>';
+        return '<span class="chart-legend"><span><i style="background:#2A2623"></i>' + L("বিক্রি", "Sales") + '</span><span><i style="background:#1E9E6A"></i>' + L("অর্ডার", "Orders") + '</span></span>';
       }
       function lineChartSVG(series){
         var w = 640, h = 220, padL = 44, padB = 26, padT = 12;
@@ -147,8 +147,8 @@
         for (var g = 0; g <= 4; g++){ var y = padT + g * (h - padT - padB) / 4; var val = Math.round(max * (1 - g / 4)); grid += '<line x1="' + padL + '" y1="' + y + '" x2="' + (w - 12) + '" y2="' + y + '" stroke="#E4E9F2"/><text x="' + (padL - 6) + '" y="' + (y + 4) + '" font-size="10" fill="#8A97AC" text-anchor="end">' + fmtY(val) + '</text>'; }
         var ptsR = series.map(function(p, i){ return X(i) + "," + Y(p.rev); }).join(" ");
         var ptsC = series.map(function(p, i){ return X(i) + "," + Yc(p.cnt); }).join(" ");
-        var area = '<polygon points="' + padL + "," + (h - padB) + " " + ptsR + " " + (w - 12) + "," + (h - padB) + '" fill="#2563EB" opacity="0.07"/>';
-        var dots = series.map(function(p, i){ return '<circle cx="' + X(i) + '" cy="' + Y(p.rev) + '" r="3" fill="#2563EB"><title>' + esc(p.label) + " — " + taka(p.rev) + '</title></circle>'; }).join("");
+        var area = '<polygon points="' + padL + "," + (h - padB) + " " + ptsR + " " + (w - 12) + "," + (h - padB) + '" fill="#2A2623" opacity="0.07"/>';
+        var dots = series.map(function(p, i){ return '<circle cx="' + X(i) + '" cy="' + Y(p.rev) + '" r="3" fill="#2A2623"><title>' + esc(p.label) + " — " + taka(p.rev) + '</title></circle>'; }).join("");
         var dotsC = series.map(function(p, i){ return '<circle cx="' + X(i) + '" cy="' + Yc(p.cnt) + '" r="2.6" fill="#1E9E6A"><title>' + esc(p.label) + " — " + bnDigits(p.cnt) + '</title></circle>'; }).join("");
         var mi = 0; series.forEach(function(p, i){ if (p.rev > series[mi].rev) mi = i; });
         var bubble = "";
@@ -161,7 +161,7 @@
         }
         var labs = series.map(function(p, i){ if (series.length > 12 && i % Math.ceil(series.length / 8) !== 0) return ""; return '<text x="' + X(i) + '" y="' + (h - 8) + '" font-size="10" fill="#8A97AC" text-anchor="middle">' + esc(p.label) + '</text>'; }).join("");
         return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto" role="img">' + grid + area +
-          '<polyline points="' + ptsR + '" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linejoin="round"/>' +
+          '<polyline points="' + ptsR + '" fill="none" stroke="#2A2623" stroke-width="2.2" stroke-linejoin="round"/>' +
           '<polyline points="' + ptsC + '" fill="none" stroke="#1E9E6A" stroke-width="2" stroke-linejoin="round"/>' + dots + dotsC + bubble + labs + '</svg>';
       }
 
@@ -202,7 +202,7 @@
         function custAv(name){
           var parts = String(name || "?").trim().split(/\s+/);
           var ini = parts.map(function(w){ return w.charAt(0); }).slice(0, 2).join("").toUpperCase() || "?";
-          var cols = ["#2563EB", "#1E9E6A", "#7C3AED", "#E8820C", "#0E9594", "#C8401F"];
+          var cols = ["#2A2623", "#1E9E6A", "#8B7E74", "#E8820C", "#0E9594", "#C8401F"];
           var hsh = 0; for (var ci = 0; ci < String(name || "").length; ci++) hsh += String(name).charCodeAt(ci);
           return '<span class="cust-av" style="background:' + cols[hsh % cols.length] + '">' + esc(ini) + '</span>';
         }
@@ -229,13 +229,13 @@
         var circ = 2 * Math.PI * 52;
         var acts = recent.map(function(o){
           var st = normStatus(o);
-          var col = st === "Delivered" ? "#1E9E6A" : (st === "Cancelled" || st === "Returned" ? "#C8401F" : "#2563EB");
+          var col = st === "Delivered" ? "#1E9E6A" : (st === "Cancelled" || st === "Returned" ? "#C8401F" : "#2A2623");
           return '<div class="act-item"><span class="dot" style="background:' + col + '"></span><div>' + L("অর্ডার", "Order") + ' <strong>' + esc(o.order_code || o.id || "") + '</strong> — ' + statusLabel(st) + '<span>' + fmtDate(o.created_at || o.date) + ' · ' + esc(orderCustName(o)) + '</span></div></div>';
         }).join("");
         if (admPreview) acts =
-          '<div class="act-item"><span class="dot" style="background:#7C3AED"></span><div>' + L("নতুন অর্ডার", "New order") + ' <strong>#VB100245</strong> ' + L("এসেছে", "placed") + '<span>' + L("২ মিনিট আগে · ডেমো", "2 minutes ago · Demo") + '</span></div></div>' +
+          '<div class="act-item"><span class="dot" style="background:#8B7E74"></span><div>' + L("নতুন অর্ডার", "New order") + ' <strong>#VB100245</strong> ' + L("এসেছে", "placed") + '<span>' + L("২ মিনিট আগে · ডেমো", "2 minutes ago · Demo") + '</span></div></div>' +
           '<div class="act-item"><span class="dot" style="background:#1E9E6A"></span><div>' + L("পণ্য", "A product") + ' <strong>"Smart Watch"</strong> ' + L("আপডেট হয়েছে", "was updated") + '<span>' + L("৫ মিনিট আগে · ডেমো", "5 minutes ago · Demo") + '</span></div></div>' +
-          '<div class="act-item"><span class="dot" style="background:#2563EB"></span><div>' + L("নতুন কাস্টমার নিবন্ধিত হয়েছেন", "New customer registered") + '<span>' + L("৮ মিনিট আগে · ডেমো", "8 minutes ago · Demo") + '</span></div></div>' +
+          '<div class="act-item"><span class="dot" style="background:#2A2623"></span><div>' + L("নতুন কাস্টমার নিবন্ধিত হয়েছেন", "New customer registered") + '<span>' + L("৮ মিনিট আগে · ডেমো", "8 minutes ago · Demo") + '</span></div></div>' +
           '<div class="act-item"><span class="dot" style="background:#E8820C"></span><div>' + L("কুপন", "Coupon") + ' <strong>"VIRAL10"</strong> ' + L("ব্যবহৃত হয়েছে", "was used") + '<span>' + L("১০ মিনিট আগে · ডেমো", "10 minutes ago · Demo") + '</span></div></div>' +
           '<div class="act-item"><span class="dot" style="background:#C8401F"></span><div>' + L("রিফান্ড অনুরোধ", "Refund request") + ' <strong>#RF10012</strong> ' + L("এসেছে", "received") + '<span>' + L("১৫ মিনিট আগে · ডেমো", "15 minutes ago · Demo") + '</span></div></div>';
         var rocketSVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>';
@@ -244,8 +244,8 @@
           qaTile("products", NAV_ICONS.box, "#EEF1F6", "#5B6B84", L("পণ্য যোগ করুন", "Add Product")) +
           qaTile("orders", NAV_ICONS.cart, "#FFF1E0", "#E8820C", L("অর্ডার ম্যানেজ", "Manage Orders")) +
           qaTile("coupons", NAV_ICONS.pct, "#FEF3C7", "#D97706", L("কুপন যোগ করুন", "Add Coupon")) +
-          qaTile("emailcamp", NAV_ICONS.mail, "#E8F0FE", "#2563EB", L("নিউজলেটার পাঠান", "Send Newsletter")) +
-          qaTile("reports", NAV_ICONS.chart, "#F1E9FD", "#7C3AED", L("রিপোর্ট দেখুন", "View Reports")) +
+          qaTile("emailcamp", NAV_ICONS.mail, "#E8F0FE", "#2A2623", L("নিউজলেটার পাঠান", "Send Newsletter")) +
+          qaTile("reports", NAV_ICONS.chart, "#F3EFEA", "#8B7E74", L("রিপোর্ট দেখুন", "View Reports")) +
           qaTile("set-general", NAV_ICONS.gear, "#EEF1F6", "#64748B", L("ওয়েবসাইট সেটিংস", "Website Settings")) +
           '</div></div>';
         var promoHTML = '<div class="adm-card promo-card"><span class="pc-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></span><div><div class="pc-t">' + L("আপনার ব্যবসা বাড়ান", "Grow Your Business") + '<br>' + L("সাথে", "with") + ' <em>Viral Bazar</em></div><button type="button" class="adm-btn dark sm" data-act="nav" data-view="promotions" style="margin-top:.55rem">' + L("প্রমোশন দেখুন", "See Promotions") + ' →</button></div></div>';
@@ -253,9 +253,9 @@
         var h = '<div class="adm-hello-row"><div class="adm-hello"><h2>' + L("আবার স্বাগতম, ", "Welcome Back, ") + esc(displayName()) + '!</h2><p>' + L("আজ আপনার দোকানে যা যা হচ্ছে, এক নজরে।", "Here is what is happening in your store today.") + '</p></div>' +
           '<select id="admRangeSelect" class="adm-range-select" aria-label="Date range">' + [[7, "গত ৭ দিন", "Last 7 Days"], [30, "গত ৩০ দিন", "Last 30 Days"], [90, "গত ৩ মাস", "Last 3 Months"], [365, "গত ১ বছর", "Last 1 Year"]].map(function(r){ return '<option value="' + r[0] + '"' + (admRange === r[0] ? " selected" : "") + '>' + (lang === "bn" ? r[1] : r[2]) + '</option>'; }).join("") + '</select></div>';
         h += '<div class="kpi-grid">' + (admPreview ? previewKpiHTML(series7) : (
-          kpiCard("#2563EB", KPI_ICONS.cart, L("মোট অর্ডার", "Total Orders"), bnDigits(total), L("সব সময়ের", "All time"), sparkSVG(series7.map(function(p){ return p.cnt; }), "#2563EB")) +
+          kpiCard("#2A2623", KPI_ICONS.cart, L("মোট অর্ডার", "Total Orders"), bnDigits(total), L("সব সময়ের", "All time"), sparkSVG(series7.map(function(p){ return p.cnt; }), "#2A2623")) +
           kpiCard("#1E9E6A", KPI_ICONS.money, L("মোট আয় (ডেলিভারি হয়েছে)", "Total Revenue (delivered)"), taka(revenue), bnDigits(adminOrders.filter(function(o){ return normStatus(o) === "Delivered"; }).length) + " " + L("টি ডেলিভারি", "deliveries"), sparkSVG(series7.map(function(p){ return p.rev; }), "#1E9E6A")) +
-          kpiCard("#7C3AED", KPI_ICONS.users, L("মোট কাস্টমার", "Total Customers"), bnDigits(custs.length), L("অর্ডার থেকে গণনা করা", "Counted from orders"), "") +
+          kpiCard("#8B7E74", KPI_ICONS.users, L("মোট কাস্টমার", "Total Customers"), bnDigits(custs.length), L("অর্ডার থেকে গণনা করা", "Counted from orders"), "") +
           kpiCard("#E8820C", KPI_ICONS.box, L("মোট পণ্য", "Total Products"), bnDigits(admProducts.length), bnDigits(admProducts.filter(function(p){ return p.active; }).length) + " " + L("টি সক্রিয়", "active"), "") +
           kpiCard("#0E9594", KPI_ICONS.eye, L("পেন্ডিং অর্ডার", "Pending Orders"), bnDigits(pendingCount()), L("যাচাই করা বাকি", "Awaiting action"), ""))) +
           '</div>';
@@ -263,13 +263,13 @@
           '<div class="adm-card"><div class="ch"><h3>' + L("বিক্রির সারসংক্ষেপ", "Sales Overview") + '</h3><span style="display:inline-flex;align-items:center;gap:1.1rem;flex-wrap:wrap">' + chartLegendHTML() + '<span class="range-tabs">' + [7, 30, 90, 365].map(function(r){ return '<button type="button" data-act="range" data-r="' + r + '" class="' + (admRange === r ? "on" : "") + '">' + (r === 7 ? "7D" : r === 30 ? "30D" : r === 90 ? "3M" : "1Y") + '</button>'; }).join("") + '</span></span></div>' +
           (total ? lineChartSVG(seriesR) : '<div class="adm-empty">' + L("এখনো কোনো অর্ডার নেই — প্রথম অর্ডার এলেই এখানে চার্ট দেখা যাবে।", "No orders yet — the chart appears with the first order.") + '</div>') + '</div>' +
           '<div class="adm-card"><div class="ch"><h3>' + L("সেরা বিক্রিত পণ্য", "Top Selling Products") + '</h3><a data-act="nav" data-view="products">' + L("সব দেখুন →", "View All →") + '</a></div>' +
-          (tops.length ? tops.map(function(t, i){ return '<div class="top-row"><span class="rk">' + bnDigits(i + 1) + '</span>' + (t.img ? '<img src="' + esc(t.img) + '" alt="' + esc(t.name) + '" />' : '<span class="tph">' + NAV_ICONS.box + '</span>') + '<span class="tn"><strong>' + esc(t.name) + '</strong><span>' + bnDigits(t.qty) + " " + L("টি বিক্রি", "sold") + '</span></span><span class="tp">' + taka(t.price) + '</span></div>'; }).join("") : '<div class="adm-empty">' + L("এখনো বিক্রির তথ্য নেই।", "No sales data yet.") + '</div>') + '</div>' + sideColHTML + '</div>';
+          (tops.length ? tops.map(function(t, i){ return '<div class="top-row"><span class="rk">' + bnDigits(i + 1) + '</span>' + (t.img ? '<img src="' + esc(vbSafeUrl(t.img)) + '" alt="' + esc(t.name) + '" />' : '<span class="tph">' + NAV_ICONS.box + '</span>') + '<span class="tn"><strong>' + esc(t.name) + '</strong><span>' + bnDigits(t.qty) + " " + L("টি বিক্রি", "sold") + '</span></span><span class="tp">' + taka(t.price) + '</span></div>'; }).join("") : '<div class="adm-empty">' + L("এখনো বিক্রির তথ্য নেই।", "No sales data yet.") + '</div>') + '</div>' + sideColHTML + '</div>';
         h += '<div class="dash-bottom">' +
           '<div class="adm-card"><div class="ch"><h3>' + L("সাম্প্রতিক অর্ডার", "Recent Orders") + '</h3><a data-act="nav" data-view="orders">' + L("সব দেখুন →", "View All →") + '</a></div>' +
           (recent.length ? '<div class="adm-table-wrap"><table class="adm-table dash-recent"><thead><tr><th>#</th><th>' + L("কাস্টমার", "Customer") + '</th><th>' + L("পণ্য", "Product(s)") + '</th><th>' + L("পরিমাণ", "Amount") + '</th><th>' + L("অবস্থা", "Status") + '</th><th>' + L("তারিখ", "Date") + '</th><th>' + L("অ্যাকশন", "Action") + '</th></tr></thead><tbody>' +
             recent.map(function(o){ var st = normStatus(o); return '<tr><td><strong>' + esc(o.order_code || o.id || "") + '</strong></td><td><span style="display:flex;align-items:center;gap:.55rem">' + custAv(orderCustName(o)) + esc(orderCustName(o)) + '</span></td><td>' + esc(orderItemsText(o)) + '</td><td>' + taka(orderTotal(o)) + '</td><td><span class="pill ' + st + '">' + statusLabel(st) + '</span></td><td>' + fmtDate(o.created_at || o.date) + '</td><td><button type="button" class="row-act" data-act="nav" data-view="orders" aria-label="' + L("অর্ডার খুলুন", "Open order") + '">•••</button></td></tr>'; }).join("") + '</tbody></table></div>' : '<div class="adm-empty">' + s("no_orders_admin") + '</div>') + '</div>' +
           '<div class="adm-card"><div class="ch"><h3>' + L("কাস্টমার গ্রোথ", "Customer Growth") + '</h3><a data-act="nav" data-view="customers">' + L("বিস্তারিত দেখুন →", "View Details →") + '</a></div>' +
-          (custs.length ? '<div style="display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap"><svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#E4E9F2" stroke-width="13"/><circle cx="60" cy="60" r="52" fill="none" stroke="#2563EB" stroke-width="13" stroke-dasharray="' + (circ * newPct / 100) + " " + circ + '" transform="rotate(-90 60 60)" stroke-linecap="round"/><text x="60" y="58" text-anchor="middle" font-size="20" font-weight="800" fill="#0A1830">' + bnDigits(newPct) + '%</text><text x="60" y="76" text-anchor="middle" font-size="10" fill="#8A97AC">' + L("গ্রোথ", "Growth") + '</text></svg><div style="font-size:.88rem;line-height:1.9;color:#33415C"><span><i style="display:inline-block;width:.6rem;height:.6rem;border-radius:99px;background:#2563EB;margin-right:.4rem"></i>' + L("নতুন কাস্টমার", "New Customers") + ' (' + bnDigits(newPct) + '%)</span><br><span><i style="display:inline-block;width:.6rem;height:.6rem;border-radius:99px;background:#C9D4E6;margin-right:.4rem"></i>' + L("ফিরে আসা কাস্টমার", "Returning") + ' (' + bnDigits(100 - newPct) + '%)</span></div></div>' : '<div class="adm-empty">' + L("এখনো কাস্টমারের তথ্য নেই।", "No customer data yet.") + '</div>') + (admPreview ? '<div style="margin-top:.95rem;font-size:.88rem;color:#66738C"><span style="color:#1E9E6A;font-weight:800">↑ ' + bnDigits("18.2") + '%</span> ' + L("গত মাসের তুলনায়", "compared to last month") + '</div>' : '') + '</div>' +
+          (custs.length ? '<div style="display:flex;align-items:center;gap:1.1rem;flex-wrap:wrap"><svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#E4E9F2" stroke-width="13"/><circle cx="60" cy="60" r="52" fill="none" stroke="#2A2623" stroke-width="13" stroke-dasharray="' + (circ * newPct / 100) + " " + circ + '" transform="rotate(-90 60 60)" stroke-linecap="round"/><text x="60" y="58" text-anchor="middle" font-size="20" font-weight="800" fill="#0A1830">' + bnDigits(newPct) + '%</text><text x="60" y="76" text-anchor="middle" font-size="10" fill="#8A97AC">' + L("গ্রোথ", "Growth") + '</text></svg><div style="font-size:.88rem;line-height:1.9;color:#33415C"><span><i style="display:inline-block;width:.6rem;height:.6rem;border-radius:99px;background:#2A2623;margin-right:.4rem"></i>' + L("নতুন কাস্টমার", "New Customers") + ' (' + bnDigits(newPct) + '%)</span><br><span><i style="display:inline-block;width:.6rem;height:.6rem;border-radius:99px;background:#C9D4E6;margin-right:.4rem"></i>' + L("ফিরে আসা কাস্টমার", "Returning") + ' (' + bnDigits(100 - newPct) + '%)</span></div></div>' : '<div class="adm-empty">' + L("এখনো কাস্টমারের তথ্য নেই।", "No customer data yet.") + '</div>') + (admPreview ? '<div style="margin-top:.95rem;font-size:.88rem;color:#66738C"><span style="color:#1E9E6A;font-weight:800">↑ ' + bnDigits("18.2") + '%</span> ' + L("গত মাসের তুলনায়", "compared to last month") + '</div>' : '') + '</div>' +
           '<div class="adm-card"><div class="ch"><h3><svg width="17" height="17" viewBox="0 0 24 24" fill="#F59E0B" stroke="#F59E0B" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>' + L("সাম্প্রতিক কার্যকলাপ", "Recent Activities") + '</h3><a data-act="nav" data-view="reports">' + L("সব দেখুন →", "View All →") + '</a></div><div class="act-feed">' + (acts || '<div class="adm-empty">' + L("এখনো কোনো কার্যকলাপ নেই।", "No activity yet.") + '</div>') + '</div></div></div></div>';
         return h;
       }
@@ -321,7 +321,7 @@
         var cols = productColours(p);
         return '<div class="prod-editor-grid">' +
           '<div class="prod-editor-media">' +
-            (rec.img ? '<img src="' + esc(rec.img) + '" alt="' + esc(pname(p)) + '" />' : '<span>' + L("পণ্যের ছবি এখানে দেখাবে", "Product photo will appear here") + '</span>') +
+            (rec.img ? '<img src="' + esc(vbSafeUrl(rec.img)) + '" alt="' + esc(pname(p)) + '" />' : '<span>' + L("পণ্যের ছবি এখানে দেখাবে", "Product photo will appear here") + '</span>') +
             (off > 0 ? '<span class="off-badge">−' + bnDigits(off) + '%</span>' : '') +
             (!p.in_stock ? '<span class="oos">' + s("out_of_stock") + '</span>' : '') +
           '</div>' +
@@ -334,7 +334,7 @@
             (sizes.length ? '<div class="pd-opt"><span class="lab">' + s("pd_size") + '</span><div class="pd-sizes">' +
               sizes.map(function(sz, i){ return '<button type="button" class="' + (i === 0 ? "on" : "") + '" tabindex="-1">' + esc(sz) + '</button>'; }).join("") + '</div></div>' : '') +
             (cols.length ? '<div class="pd-opt"><span class="lab">' + s("select_colour") + '</span><div class="pd-colours">' +
-              cols.map(function(c, i){ return '<button type="button" class="sw' + (i === 0 ? " on" : "") + '" style="background:' + esc(c.hex || "#999") + '" tabindex="-1" aria-label="' + esc(colourLabelOf(c)) + '"></button>'; }).join("") + '</div></div>' : '') +
+              cols.map(function(c, i){ return '<button type="button" class="sw' + (i === 0 ? " on" : "") + '" style="background:' + vbSafeHex(c.hex, "#999999") + '" tabindex="-1" aria-label="' + esc(colourLabelOf(c)) + '"></button>'; }).join("") + '</div></div>' : '') +
             '<p class="pd-desc">' + esc(lang === "bn" ? p.desc_bn : p.desc_en) + '</p>' +
             '<div class="prod-editor-delivery"><strong>' + s("pd_delivery_t") + '</strong>' + deliveryAreaText() + ' — ' + deliveryPickText() + '<br>' + s("cod_desc") + '</div>' +
             (p.sku ? '<p class="profit-note">SKU: ' + esc(p.sku) + ' · #product/' + esc(p.sku) + '</p>' : '') +
@@ -571,7 +571,7 @@
         var todays = adminOrders.filter(function(o){ var d = o.created_at || o.date; return d && new Date(d).toDateString() === todayStr; }).length;
         var h = admPageHead(L("রিপোর্ট", "Reports"), L("অর্ডারের আসল তথ্য থেকে তৈরি।", "Built from real order data."));
         h += '<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(10rem,1fr))">' +
-          kpiCard("#2563EB", KPI_ICONS.cart, s("kpi_today"), bnDigits(todays), "", "") +
+          kpiCard("#2A2623", KPI_ICONS.cart, s("kpi_today"), bnDigits(todays), "", "") +
           kpiCard("#C8401F", KPI_ICONS.undo || KPI_ICONS.cart, L("পেন্ডিং", "Pending"), bnDigits(pendingCount()), "", "") +
           kpiCard("#1E9E6A", KPI_ICONS.money, s("kpi_revenue"), taka(rev), "", "") +
           kpiCard("#0E9594", KPI_ICONS.box, s("kpi_delivered"), bnDigits(del.length), "", "") +
@@ -856,10 +856,10 @@
           ' — ' + L("তাই লাভের হিসাব অসম্পূর্ণ হতে পারে।", "so the profit figures may be incomplete.") + '</div>';
         var c = profitCompute();
         h += '<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));margin-top:1rem">' +
-          kpiCard("#2563EB", KPI_ICONS.money, L("বিক্রি (পণ্যের দাম)", "Revenue (products)"), taka(Math.round(c.revenue)), bnDigits(c.orders) + " " + L("টি অর্ডার", "orders"), "") +
+          kpiCard("#2A2623", KPI_ICONS.money, L("বিক্রি (পণ্যের দাম)", "Revenue (products)"), taka(Math.round(c.revenue)), bnDigits(c.orders) + " " + L("টি অর্ডার", "orders"), "") +
           kpiCard("#E8820C", KPI_ICONS.box, L("পাইকারি খরচ (COGS)", "Cost of goods"), taka(Math.round(c.cogs)), L("যেসব পণ্যের cost বসানো আছে", "items with a cost entered"), "") +
           kpiCard("#1E9E6A", KPI_ICONS.money, L("মোট লাভ (Gross profit)", "Gross profit"), taka(Math.round(c.profit)), L("বিক্রি − পাইকারি খরচ", "revenue − cost of goods"), "") +
-          kpiCard("#7C3AED", KPI_ICONS.eye, L("লাভের হার (Margin)", "Margin"), bnDigits(c.margin.toFixed(1)) + "%", L("লাভ ÷ বিক্রি", "profit ÷ revenue"), "") +
+          kpiCard("#8B7E74", KPI_ICONS.eye, L("লাভের হার (Margin)", "Margin"), bnDigits(c.margin.toFixed(1)) + "%", L("লাভ ÷ বিক্রি", "profit ÷ revenue"), "") +
           kpiCard("#0E9594", KPI_ICONS.cart, L("অর্ডার সংখ্যা", "Orders"), bnDigits(c.orders), L("Cancelled/Returned বাদে", "excluding Cancelled/Returned"), "") +
           kpiCard("#66738C", KPI_ICONS.box, L("ডেলিভারি চার্জ (আলাদা)", "Delivery collected (separate)"), taka(Math.round(c.delivery)), L("লাভে ধরা হয়নি", "not counted as profit"), "") +
           '</div>';

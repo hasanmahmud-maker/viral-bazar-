@@ -361,9 +361,9 @@ function renderCart(){
         foot.style.display = "block";
         view.innerHTML = cartItems.map(function(it, idx){
           var pr = prodById(it.id);
-          return '<div class="c-item"><img src="' + esc(productCardImage(pr)) + '" alt="' + esc(pname(pr)) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />' +
+          return '<div class="c-item"><img src="' + esc(vbSafeUrl(productCardImage(pr))) + '" alt="' + esc(pname(pr)) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />' +
             '<div class="c-info"><p class="c-name">' + esc(pname(pr)) + '</p>' +
-            (itemVariantText(it) ? '<p class="c-price">' + (it.colour_hex ? '<span class="var-dot" style="background:' + esc(it.colour_hex) + '"></span>' : '') + esc(itemVariantText(it)) + '</p>' : '') +
+            (itemVariantText(it) ? '<p class="c-price">' + (it.colour_hex ? '<span class="var-dot" style="background:' + vbSafeHex(it.colour_hex) + '"></span>' : '') + esc(itemVariantText(it)) + '</p>' : '') +
             '<p class="c-price">' + taka(pr.price) + ' × ' + bnDigits(it.qty) + ' = <strong>' + taka(pr.price * it.qty) + '</strong></p>' +
             '<div class="qty-row"><button type="button" class="qty-btn" data-dec="' + idx + '" aria-label="' + s("qty_minus") + '">−</button><strong>' + bnDigits(it.qty) + '</strong>' +
             '<button type="button" class="qty-btn" data-inc="' + idx + '" aria-label="' + s("qty_plus") + '"' + (productStock(pr) !== null && cartQtyFor(it.id) >= productStock(pr) ? ' disabled title="' + esc(s("stock_cap")) + '"' : '') + '>+</button>' +
@@ -406,7 +406,7 @@ function renderCart(){
         if (!ids.length){ body.innerHTML = '<div class="cart-empty">' + s("wish_empty") + '</div>'; return; }
         body.innerHTML = ids.filter(function(id){ return !!prodById(id); }).map(function(id){
           var pr = prodById(id);
-          return '<div class="c-item"><img src="' + esc(productCardImage(pr)) + '" alt="' + esc(pname(pr)) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />' +
+          return '<div class="c-item"><img src="' + esc(vbSafeUrl(productCardImage(pr))) + '" alt="' + esc(pname(pr)) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />' +
             '<div class="c-info"><p class="c-name">' + esc(pname(pr)) + '</p>' +
             '<p class="c-price"><strong>' + taka(pr.price) + '</strong>' + (offPct(pr) > 0 ? ' <span style="text-decoration:line-through">' + taka(pr.old_price) + '</span>' : '') + '</p>' +
             '<div class="qty-row"><button type="button" class="mini-btn" data-wadd="' + pr.id + '" ' + (!pr.in_stock ? "disabled" : "") + '>' + s("add_to_cart") + '</button>' +
@@ -417,7 +417,7 @@ function renderCart(){
 
       /* ---------- orders ---------- */
       function updateOrdersBadge(){
-        var el = document.getElementById("ordersCount");
+        var el = document.getElementById("ordersCount"); if (!el) return;
         el.textContent = bnDigits(orders.length); el.style.display = orders.length > 0 ? "flex" : "none";
       }
       function fmtDate(iso){

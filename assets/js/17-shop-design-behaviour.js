@@ -131,6 +131,7 @@
           return '<button type="button" class="cat-card vb-pill" data-vb-pill="' + key + '"><span class="vb-pill-ic">' + PILL_ICONS[key] + '</span><span><span class="cn">' + esc(label) + '</span></span></button>';
         }
         function ensurePills(){
+          return; /* reference category strip: six tall cards, no pills */
           var grid = $("catGrid"); if (!grid) return;
           if (!grid.querySelector('[data-vb-pill="all"]')){
             grid.insertAdjacentHTML("afterbegin", pillHTML("all", vbT("all_pill")));
@@ -175,6 +176,7 @@
 
         /* ---- best-deal tile in featured grid ---- */
         function ensureDealTile(){
+          return; /* no deal tile in the reference dark grid */
           var grid = $("featGrid"); if (!grid || !PRODUCTS.length) return;
           if (grid.querySelector(".vb-deal-tile")) return;
           var tile = document.createElement("div");
@@ -189,6 +191,8 @@
         /* ---- trending section ---- */
         var trendSig = "";
         function renderTrending(){
+          if (typeof renderFeatured === "function") renderFeatured();
+          return; /* dark section = featured four, reference grid */
           var grid = $("trendGrid"); if (!grid) return;
           var sorted = PRODUCTS.slice().sort(function(a,b){ return (a.pop||99) - (b.pop||99); });
           var flagged = sorted.filter(function(p){ return p.trending; });
@@ -199,7 +203,7 @@
           var sig = lang + "|" + picks.map(function(p){ return p.id; }).join(",") + "|" + Object.keys(wishlist).join(",") + "|" + JSON.stringify(swatchSel);
           if (sig === trendSig) return;
           trendSig = sig;
-          grid.innerHTML = picks.map(cardHTML).join("");
+          grid.innerHTML = picks.map(function(p){ return cardHTML(p, false, false); }).join("");
           enhanceCards(grid);
         }
         function cardClick(e){
@@ -229,9 +233,10 @@
           });
         }
         function closeMobileNav(){
-          $("vbSidebar").classList.remove("open");
-          $("vbScrim").classList.remove("show");
-          $("vbBurger").setAttribute("aria-expanded", "false");
+          var mm = $("mobileMenu"); if (mm) mm.classList.add("hidden");
+          var sb = $("vbSidebar"); if (sb) sb.classList.remove("open");
+          var sc = $("vbScrim"); if (sc) sc.classList.remove("show");
+          var bg = $("vbBurger"); if (bg) bg.setAttribute("aria-expanded", "false");
           if (typeof syncDrawerA11y === "function") syncDrawerA11y();
         }
         function goFilter(key){
@@ -311,7 +316,7 @@
             else if (k === "featured"){ scrollToEl($("featGrid")); }
           });
         });
-        $("featGrid").addEventListener("click", function(e){
+        var featEl=$("trendGrid"); if(featEl) featEl.addEventListener("click", function(e){
           if (e.target.closest && e.target.closest("[data-vb-deal]")){
             setActiveNav("deals"); goFilter("deals");
           }
@@ -332,16 +337,16 @@
         $("filters").addEventListener("click", function(e){
           if (e.target.closest && e.target.closest("button[data-cat]")){ clearVbFilter(); setTimeout(syncPills, 0); }
         }, true);
-        $("vbProfile").addEventListener("click", openAccount);
+        var profEl=$("vbProfile"); if(profEl) profEl.addEventListener("click", openAccount);
 
         /* ---- hamburger / mobile drawer ---- */
-        $("vbBurger").addEventListener("click", function(){
-          var open = $("vbSidebar").classList.toggle("open");
-          $("vbScrim").classList.toggle("show", open);
-          $("vbBurger").setAttribute("aria-expanded", open ? "true" : "false");
-          if (typeof syncDrawerA11y === "function") syncDrawerA11y();
+        var burgerEl = $("vbBurger");
+        if (burgerEl) burgerEl.addEventListener("click", function(){
+          var mm = $("mobileMenu");
+          var open = mm ? mm.classList.toggle("hidden") === false : false;
+          burgerEl.setAttribute("aria-expanded", open ? "true" : "false");
         });
-        $("vbScrim").addEventListener("click", closeMobileNav);
+        var scrimEl = $("vbScrim"); if (scrimEl) scrimEl.addEventListener("click", closeMobileNav);
         document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeMobileNav(); });
         
 
@@ -370,6 +375,7 @@
           }
         }
         function setSlide(i){
+          return; /* reference hero: photo slides only, no product card */
           refreshSlideIds();
           var cap = document.querySelector(".vbh-caption");
           if (!slideIds.length){
@@ -396,6 +402,7 @@
           });
         }
         function restartSlides(){
+          return;
           if (slideTimer) clearInterval(slideTimer);
           if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
           slideTimer = setInterval(function(){
@@ -423,6 +430,7 @@
         /* ---- headline accent word ---- */
         var h1 = $("heroTitle");
         function accentH1(){
+          return;
           if (!h1 || h1.querySelector(".vb-accent")) return;
           var text = h1.textContent.trim();
           if (!text) return;
@@ -440,13 +448,13 @@
         /* ---- observers: keep new UI in sync with re-renders ---- */
         if (window.MutationObserver){
           new MutationObserver(function(){
-            enhanceCards($("featGrid"));
+            enhanceCards($("trendGrid"));
             ensureDealTile();
             renderTrending();
             syncCounts();
             updatePromoOff();
             setSlide(slideIdx);
-          }).observe($("featGrid"), { childList:true });
+          }).observe($("trendGrid"), { childList:true });
           new MutationObserver(function(){ enhanceCards($("grid")); }).observe($("grid"), { childList:true });
           new MutationObserver(function(){ ensurePills(); }).observe($("catGrid"), { childList:true });
           ["wishCount","cartCount","ordersCount"].forEach(function(id){
@@ -461,7 +469,7 @@
             ensurePills();
             trendSig = "";
             renderTrending();
-            enhanceCards($("featGrid")); enhanceCards($("grid"));
+            enhanceCards($("trendGrid")); enhanceCards($("grid"));
             syncCounts(); syncPills();
             setSlide(slideIdx);
             accentH1();
@@ -471,7 +479,7 @@
         /* ---- init ---- */
         applyVbLang();
         ensurePills();
-        enhanceCards($("featGrid"));
+        enhanceCards($("trendGrid"));
         enhanceCards($("grid"));
         ensureDealTile();
         renderTrending();

@@ -847,33 +847,13 @@
         });
         document.querySelectorAll("[data-i18n-opt]").forEach(function(el){ el.textContent = s(el.getAttribute("data-i18n-opt")); });
         document.querySelectorAll("[data-search]").forEach(function(inp){ inp.placeholder = s("search_ph"); inp.setAttribute("aria-label", s("search_ph")); });
-        var ho = document.getElementById("heroOffer"); ho.textContent = s("hero_offer"); ho.style.display = s("hero_offer") ? "" : "none";
-        document.getElementById("promoTitle").textContent = s("promo_title");
-        document.getElementById("tagline").textContent = lang === "bn" ? (SETTINGS.tagline_bn || SETTINGS.tagline_en) : (SETTINGS.tagline_en || SETTINGS.tagline_bn);
-        document.getElementById("heroTitle").textContent = lang === "bn" ? (SETTINGS.hero_title_bn || SETTINGS.hero_title_en) : (SETTINGS.hero_title_en || SETTINGS.hero_title_bn);
-        document.getElementById("heroSub").textContent = lang === "bn" ? (SETTINGS.hero_subtitle_bn || SETTINGS.hero_subtitle_en) : (SETTINGS.hero_subtitle_en || SETTINGS.hero_subtitle_bn);
-        var hp = prodById(dynHeroId) || PRODUCTS[0];
-        var heroCap = document.querySelector(".vbh-caption");
-        if (hp && (SETTINGS.hero_image || productCardImage(hp))){
-          if (heroCap) heroCap.classList.remove("vb-no-product");
-          document.getElementById("heroCapName").textContent = pname(hp);
-          document.getElementById("heroCapPrice").textContent = taka(hp.price);
-          var hImg = document.getElementById("heroImg");
-          if (!hImg){
-            var hWrap = document.querySelector(".hero-imgwrap");
-            var hPh = hWrap ? hWrap.querySelector(".ph") : null;
-            hImg = document.createElement("img"); hImg.id = "heroImg";
-            if (hPh) hPh.replaceWith(hImg); else if (hWrap) hWrap.insertBefore(hImg, hWrap.firstChild);
-          }
-          if (hImg){
-            var hSrc = preferLocalProductImage(SETTINGS.hero_image, false) || productCardImage(hp);
-            hImg.width = 600; hImg.height = 600; hImg.decoding = "async"; hImg.loading = "eager";
-            if (hImg.getAttribute("src") !== hSrc) hImg.setAttribute("src", hSrc);
-            hImg.alt = pname(hp); hImg.setAttribute("data-ph", hp.cat);
-          }
-        } else if (heroCap) heroCap.classList.add("vb-no-product");
-        document.getElementById("heroAdd").textContent = s("add_to_cart");
-        document.getElementById("heroOrder").textContent = s("buy_now");
+        var ho = document.getElementById("heroOffer"); if (ho){ ho.textContent = s("hero_offer"); ho.style.display = s("hero_offer") ? "" : "none"; }
+        var pt=document.getElementById("promoTitle"); if(pt) pt.textContent = s("promo_title");
+        var tg=document.getElementById("tagline"); if(tg) tg.textContent = lang === "bn" ? (SETTINGS.tagline_bn || SETTINGS.tagline_en) : (SETTINGS.tagline_en || SETTINGS.tagline_bn);
+        var ht=document.getElementById("heroTitle"); if(ht) ht.textContent = lang === "bn" ? (SETTINGS.hero_title_bn || SETTINGS.hero_title_en) : (SETTINGS.hero_title_en || SETTINGS.hero_title_bn);
+        var hs=document.getElementById("heroSub"); if(hs) hs.textContent = lang === "bn" ? (SETTINGS.hero_subtitle_bn || SETTINGS.hero_subtitle_en) : (SETTINGS.hero_subtitle_en || SETTINGS.hero_subtitle_bn);
+        var ha=document.getElementById("heroAdd"); if(ha) ha.textContent = s("add_to_cart");
+        var hor=document.getElementById("heroOrder"); if(hor) hor.textContent = s("buy_now");
         var pBtn = document.getElementById("promoBtn");
         if (pBtn) pBtn.href = dynPromoLink || "#products";
         var siteNameNow = lang === "bn" ? (SETTINGS.site_name_bn || SETTINGS.site_name_en || SETTINGS.site_name) : (SETTINGS.site_name_en || SETTINGS.site_name_bn || SETTINGS.site_name);
@@ -887,20 +867,20 @@
         vbPaintShopAddress();
         vbPaintDeliveryNote();
         paintDeliveryUI();
-        document.getElementById("metaDistricts").textContent = bnDigits(64);
-        document.getElementById("metaProducts").textContent = bnDigits(PRODUCTS.length);
-        document.getElementById("aboutStat1").textContent = bnDigits(64);
-        document.getElementById("aboutStat2").textContent = bnDigits(100) + "%";
+        var md=document.getElementById("metaDistricts"); if(md) md.textContent = bnDigits(64);
+        var mp=document.getElementById("metaProducts"); if(mp) mp.textContent = bnDigits(PRODUCTS.length);
+        var as1=document.getElementById("aboutStat1"); if(as1) as1.textContent = bnDigits(64);
+        var as2=document.getElementById("aboutStat2"); if(as2) as2.textContent = bnDigits(100) + "%";
         var ft = lang === "bn" ? (SETTINGS.footer_text_bn || SETTINGS.footer_text_en) : (SETTINGS.footer_text_en || SETTINGS.footer_text_bn);
         document.getElementById("footText").textContent = ft;
         var abt = lang === "bn" ? (SETTINGS.about_text_bn || SETTINGS.about_text_en) : (SETTINGS.about_text_en || SETTINGS.about_text_bn);
-        document.getElementById("aboutText").textContent = abt ? abt : (ft + " " + s("about_extra"));
-        document.getElementById("waNumber").textContent = SETTINGS.whatsapp_display;
-        document.getElementById("tbPhoneNum").textContent = SETTINGS.whatsapp_display;
+        var at=document.getElementById("aboutText"); if(at) at.textContent = abt ? abt : (ft + " " + s("about_extra"));
+        var wn=document.getElementById("waNumber"); if(wn) wn.textContent = SETTINGS.whatsapp_display;
+        var tp=document.getElementById("tbPhoneNum"); if(tp) tp.textContent = SETTINGS.whatsapp_display;
         document.querySelectorAll(".wa-num").forEach(function(el){ el.textContent = SETTINGS.whatsapp_display; });
         var wa = waLink(SETTINGS.whatsapp);
-        ["heroWa","aboutWa","floatWa","footWa","footWaIcon","tbPhone"].forEach(function(id){ document.getElementById(id).href = wa; });
-        ["fbBtn","footFb","footFb2","tbFb"].forEach(function(id){ document.getElementById(id).href = SETTINGS.facebook; });
+        ["heroWa","aboutWa","floatWa","footWa","footWaIcon","tbPhone"].forEach(function(id){ var el=document.getElementById(id); if(el) el.href = wa; });
+        ["fbBtn","footFb","footFb2","tbFb"].forEach(function(id){ var el=document.getElementById(id); if(el) el.href = SETTINGS.facebook; });
         document.getElementById("drawerLangBn").classList.toggle("on", lang === "bn");
         document.getElementById("drawerLangEn").classList.toggle("on", lang === "en");
         document.getElementById("drawerLangBn").setAttribute("aria-pressed", lang === "bn" ? "true" : "false");
@@ -929,7 +909,7 @@
         document.getElementById("cLandmark").placeholder = s("ph_landmark");
         document.getElementById("cNote").placeholder = s("ph_note");
         /* district/thana search fields are synced by syncLocDisplay() above */
-        document.getElementById("ordersBtn").setAttribute("aria-label", s("my_orders"));
+        var ob=document.getElementById("ordersBtn"); if(ob) ob.setAttribute("aria-label", s("my_orders"));
         document.getElementById("ordersDrawer").setAttribute("aria-label", s("my_orders"));
         document.getElementById("closeOrdersBtn").setAttribute("aria-label", s("close_label"));
         document.getElementById("confirmClose").setAttribute("aria-label", s("close_label"));
@@ -963,11 +943,11 @@
         document.getElementById("langEn").addEventListener("click", function(){ setLang("en"); });
         document.getElementById("cartBtn").addEventListener("click", function(){ if (checkoutItems) exitBuyNow(); renderCart(); openCart(); showStep(1); });
         document.getElementById("wishBtn").addEventListener("click", openWish);
-        document.getElementById("ordersBtn").addEventListener("click", openOrders);
-        document.getElementById("navOrders").addEventListener("click", function(e){ e.preventDefault(); openOrders(); });
-        document.getElementById("footOrders").addEventListener("click", openOrders);
-        document.getElementById("navTrack").addEventListener("click", function(e){ e.preventDefault(); openTrack(); });
-        document.getElementById("footTrack").addEventListener("click", openTrack);
+        var ob2=document.getElementById("ordersBtn"); if(ob2) ob2.addEventListener("click", openOrders);
+        var noEl=document.getElementById("navOrders"); if(noEl) noEl.addEventListener("click", function(e){ e.preventDefault(); openOrders(); });
+        var foEl=document.getElementById("footOrders"); if(foEl) foEl.addEventListener("click", openOrders);
+        var ntEl=document.getElementById("navTrack"); if(ntEl) ntEl.addEventListener("click", function(e){ e.preventDefault(); openTrack(); });
+        var ftEl=document.getElementById("footTrack"); if(ftEl) ftEl.addEventListener("click", openTrack);
         document.getElementById("closeTrackBtn").addEventListener("click", closeTrack);
         document.getElementById("closeAdminBtn").addEventListener("click", closeAdmin);
         document.getElementById("trackBtn").addEventListener("click", doTrack);
@@ -979,9 +959,20 @@
         bindGrowthControls();
         handleOAuthReturn();
         if (!adminToken && !admPendingMsg) restoreAdminSession();
-        if ((window.location.hash || "") === "#admin") openAdmin(); else pdRoute();
+        /* #admin-preview opens the no-login Design Preview dashboard
+           directly (fresh load or tapped link); #admin is the normal
+           login/panel entry. Leaving either hash (Back button, or
+           Back to Homepage / View Website) returns to the storefront. */
+        function admHashRoute(){
+          var h = window.location.hash || "";
+          if (h === "#admin-preview") openAdminPreview();
+          else if (h === "#admin") openAdmin();
+          else { if (adminIsOpen()) closeAdmin(); pdRoute(); }
+        }
+        admHashRoute();
         window.addEventListener("hashchange", function(){
-          if ((window.location.hash || "") === "#admin") openAdmin(); else pdRoute();
+          if (admHashGuard){ admHashGuard = false; return; }
+          admHashRoute();
         });
         document.getElementById("closeCartBtn").addEventListener("click", closeCart);
         document.getElementById("closeWishBtn").addEventListener("click", closeWish);
@@ -1037,7 +1028,7 @@
           else if (q) openQV(q.getAttribute("data-qv"));
         }
         document.getElementById("grid").addEventListener("click", cardClick);
-        document.getElementById("featGrid").addEventListener("click", cardClick);
+        var fg=document.getElementById("trendGrid")||document.getElementById("featGrid"); if(fg) fg.addEventListener("click", cardClick);
         document.getElementById("catGrid").addEventListener("click", function(e){
           var b = e.target.closest ? e.target.closest("button[data-goto-cat]") : null;
           if (b){ setCat(b.getAttribute("data-goto-cat")); document.getElementById("products").scrollIntoView({ behavior: "smooth" }); }
@@ -1046,7 +1037,7 @@
           var b = e.target.closest ? e.target.closest("button[data-goto-cat]") : null;
           if (b){ setCat(b.getAttribute("data-goto-cat")); document.getElementById("products").scrollIntoView({ behavior: "smooth" }); }
         });
-        document.getElementById("tipsGrid").addEventListener("click", function(e){
+        var tgEl=document.getElementById("tipsGrid"); if(tgEl) tgEl.addEventListener("click", function(e){
           var a = e.target.closest ? e.target.closest("a[data-tip-cat]") : null;
           if (a){ setCat(a.getAttribute("data-tip-cat")); }
         });

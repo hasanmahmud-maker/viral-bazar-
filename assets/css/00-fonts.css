@@ -1,0 +1,4 @@
+/* Live deploy: self-hosted woff2 binaries cannot be pushed through the
+   UTF-8 snapshot route, so the same families/weights load from Google
+   Fonts (allowed explicitly in the CSP). Preview keeps local fonts. */
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap');

@@ -566,7 +566,7 @@
           var nm = lang === "bn" ? (it.name_bn || it.name || (pr && pr.name_bn) || "") : (it.name_en || it.name || (pr && pr.name_en) || "");
           var qty = it.qty || it.quantity || 1;
           return '<div class="dash-order-item">' +
-            (pr ? '<img src="' + esc(productCardImage(pr)) + '" alt="' + esc(pname(pr)) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />'
+            (pr ? '<img src="' + esc(vbSafeUrl(productCardImage(pr))) + '" alt="' + esc(pname(pr)) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />'
                 : '<span class="dash-order-noimg">' + acctIcon("box") + "</span>") +
             '<span class="dash-order-item-info"><strong>' + esc(nm) + "</strong>" +
             '<span>× ' + bnDigits(qty) + "</span></span></div>";
@@ -776,9 +776,9 @@
         var items = cartItems.map(function(it, idx){
           var pr = prodById(it.id); if (!pr) return "";
           var vt = itemVariantText(it);
-          return '<div class="acct-item"><img src="' + esc(productCardImage(pr)) + '" alt="' + esc(pname(pr)) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />' +
+          return '<div class="acct-item"><img src="' + esc(vbSafeUrl(productCardImage(pr))) + '" alt="' + esc(pname(pr)) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />' +
             '<div class="acct-item-info"><p class="acct-item-name">' + esc(pname(pr)) + "</p>" +
-            (vt ? '<p class="acct-item-sub">' + (it.colour_hex ? '<span class="var-dot" style="background:' + esc(it.colour_hex) + '"></span>' : "") + esc(vt) + "</p>" : "") +
+            (vt ? '<p class="acct-item-sub">' + (it.colour_hex ? '<span class="var-dot" style="background:' + vbSafeHex(it.colour_hex) + '"></span>' : "") + esc(vt) + "</p>" : "") +
             '<p class="acct-item-price">' + taka(pr.price) + " × " + bnDigits(it.qty) + " = <strong>" + taka(pr.price * it.qty) + "</strong></p>" +
             '<div class="acct-item-row"><span class="acct-qty">' +
               '<button type="button" data-acct-dec="' + idx + '" aria-label="' + s("qty_minus") + '">−</button><strong>' + bnDigits(it.qty) + "</strong>" +
@@ -799,7 +799,7 @@
             L("পছন্দের পণ্যে হার্ট চাপ দিন — সেগুলো এখানে জমা থাকবে।", "Tap the heart on products you like — they will be saved here."));
         return ids.map(function(id){
           var pr = prodById(id);
-          return '<div class="acct-item"><img src="' + esc(productCardImage(pr)) + '" alt="' + esc(pname(pr)) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />' +
+          return '<div class="acct-item"><img src="' + esc(vbSafeUrl(productCardImage(pr))) + '" alt="' + esc(pname(pr)) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + esc(pr.cat) + '" data-phclass="c-ph" />' +
             '<div class="acct-item-info"><p class="acct-item-name">' + esc(pname(pr)) + "</p>" +
             '<p class="acct-item-price"><strong>' + taka(pr.price) + "</strong>" +
               (offPct(pr) > 0 ? ' <span class="acct-old-price">' + taka(pr.old_price) + "</span>" : "") +
@@ -1698,11 +1698,11 @@
         seoSetMeta('meta[property="og:title"]', document.title);
         seoSetMeta('meta[property="og:description"]', desc);
         seoSetMeta('meta[property="og:url"]', VB_SITE_URL);
-        seoSetMeta('meta[property="og:image"]', VB_SITE_URL + "assets/hero-default.webp");
+        seoSetMeta('meta[property="og:image"]', "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80");
         seoSetMeta('meta[property="og:type"]', "website");
         seoSetMeta('meta[name="twitter:title"]', document.title);
         seoSetMeta('meta[name="twitter:description"]', desc);
-        seoSetMeta('meta[name="twitter:image"]', VB_SITE_URL + "assets/hero-default.webp");
+        seoSetMeta('meta[name="twitter:image"]', "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80");
         var can = document.querySelector('link[rel="canonical"]');
         if (can) can.setAttribute("href", VB_SITE_URL);
         var ld = document.getElementById("vbProductLd");
@@ -1711,7 +1711,7 @@
       function seoSetProduct(pr){
         if (!pr) return;
         var name = pname(pr), desc = pdesc(pr) || name;
-        var img = seoAbsUrl(productImages(pr)[0] || productFullImage(pr) || "assets/hero-default.webp");
+        var img = seoAbsUrl(productImages(pr)[0] || productFullImage(pr) || "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80");
         var url = productShareUrl(pr);
         document.title = name + " — Viral Bazar";
         seoSetMeta('meta[name="description"]', desc);
@@ -1840,7 +1840,7 @@
         if (admPreview) return true;
         if (adminProfile && adminProfile.is_super_admin) return true;
         if (adminProfile && adminProfile.role === "super_admin") return true;
-        return !!(adminUser && adminUser.email && adminUser.email.toLowerCase() === SUPER_EMAIL);
+        return false; /* server-confirmed profile only — never email/local flags */
       }
       function myPerms(){
         if (isSuper()) return ALL_PERMS.slice();

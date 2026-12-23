@@ -273,8 +273,8 @@
       }
       function pdfEnsureLibs(){
         return Promise.all([
-          pdfLoadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"),
-          pdfLoadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")
+          pdfLoadScript("assets/js/vendor-html2canvas.min.js"),
+          pdfLoadScript("assets/js/vendor-jspdf.umd.min.js")
         ]).then(function(){
           if (!window.html2canvas || !(window.jspdf && window.jspdf.jsPDF)) throw new Error("PDF library unavailable");
         });

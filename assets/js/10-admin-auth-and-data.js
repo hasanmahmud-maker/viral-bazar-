@@ -6,6 +6,16 @@
    Full file map: assets/FILE-MAP.md
    ============================================================ */
       /* ---------- panel open/close ---------- */
+      /* Set while we clear an #admin / #admin-preview hash ourselves, so
+         the hashchange router does not treat it as a fresh navigation. */
+      var admHashGuard = false;
+      function clearAdminHash(){
+        var h = window.location.hash || "";
+        if (h === "#admin" || h === "#admin-preview"){
+          admHashGuard = true;
+          window.location.hash = "";
+        }
+      }
       function openAdmin(){
         closeCart(); closeWish(); closeOrders(); closeTrack(); closeAccount();
         document.getElementById("adminDrawer").classList.add("show");
@@ -13,7 +23,20 @@
         document.getElementById("overlay").classList.remove("show");
         renderAdmin();
       }
-      function closeAdmin(){ if (admPreview) teardownAdminPreview(); document.getElementById("adminDrawer").classList.remove("show"); syncOverlay(); }
+      /* Direct entry to the no-login Design Preview (deep link
+         #admin-preview, or the labelled Admin Preview links): lands
+         straight on the preview dashboard — no storefront, no login
+         step. Same demo data and no-save guards as the Design
+         Preview button on the login card. */
+      function openAdminPreview(){
+        closeCart(); closeWish(); closeOrders(); closeTrack(); closeAccount();
+        document.getElementById("adminDrawer").classList.add("show");
+        syncOverlay();
+        document.getElementById("overlay").classList.remove("show");
+        if (admPreview){ admView = "dashboard"; renderAdmin(); }
+        else enterAdminPreview();
+      }
+      function closeAdmin(){ if (admPreview) teardownAdminPreview(); document.getElementById("adminDrawer").classList.remove("show"); syncOverlay(); clearAdminHash(); }
       function adminIsOpen(){ return document.getElementById("adminDrawer").classList.contains("show"); }
       /* Back to the storefront homepage. The admin session is left untouched,
          so returning to the panel does not force a fresh login. */
@@ -77,7 +100,7 @@
           admPreviewBackup = null;
         }
       }
-      function exitAdminPreview(){ teardownAdminPreview(); renderAdmin(); }
+      function exitAdminPreview(){ teardownAdminPreview(); clearAdminHash(); renderAdmin(); }
 
       /* ---------- auth ---------- */
       function renderAdmin(){
@@ -93,7 +116,7 @@
         }
         if (!osConfigured()){
           app.style.display = "none"; closeBtn.style.display = "flex";
-          loginView.innerHTML = '<div class="adm-login"><div class="adm-login-card">' + admHomeBtnHTML("adm-home-login") + '<span class="adm-logo-badge"><span class="lg-dot">V</span>Viral Bazar</span>' +
+          loginView.innerHTML = '<div class="adm-login"><div class="adm-login-card">' + admHomeBtnHTML("adm-home-login") + '<span class="adm-logo-badge"><img class="vb-logo-img" src="assets/img-1.png" alt="Viral Bazar logo" width="44" height="44" />Viral Bazar</span>' +
             '<h2>' + s("admin_setup_title") + '</h2><p class="sub">' + s("admin_setup_body") + '</p></div></div>';
           return;
         }
@@ -103,7 +126,7 @@
           if (admRecovery){
             loginView.innerHTML =
               '<div class="adm-login"><div class="adm-login-card">' + admHomeBtnHTML("adm-home-login") +
-              '<span class="adm-logo-badge"><span class="lg-dot">V</span>Viral Bazar</span>' +
+              '<span class="adm-logo-badge"><img class="vb-logo-img" src="assets/img-1.png" alt="Viral Bazar logo" width="44" height="44" />Viral Bazar</span>' +
               '<h2>' + L("নতুন পাসওয়ার্ড দিন", "Set a new password") + '</h2>' +
               '<p class="sub">' + L("আপনার অ্যাকাউন্টের জন্য একটি নতুন, শক্তিশালী পাসওয়ার্ড দিন। সেভ হলেই সরাসরি প্যানেলে ঢুকে যাবেন।", "Enter a new, strong password for your account. Once saved you will go straight into the panel.") + '</p>' +
               '<div class="adm-field"><label for="aNewPass">' + L("নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)", "New password (at least 6 characters)") + '</label><div class="adm-passwrap"><input id="aNewPass" type="password" autocomplete="new-password" placeholder="••••••••" /><button type="button" class="adm-eye" id="aNewPassEye">' + L("দেখুন", "Show") + '</button></div></div>' +
@@ -117,7 +140,7 @@
           }
           loginView.innerHTML =
             '<div class="adm-login"><div class="adm-login-card">' + admHomeBtnHTML("adm-home-login") +
-            '<span class="adm-logo-badge"><span class="lg-dot">V</span>Viral Bazar</span>' +
+            '<span class="adm-logo-badge"><img class="vb-logo-img" src="assets/img-1.png" alt="Viral Bazar logo" width="44" height="44" />Viral Bazar</span>' +
             '<h2>' + L("অ্যাডমিন লগইন", "Admin sign in") + '</h2>' +
             '<p class="sub">' + L("শুধুমাত্র অনুমোদিত অ্যাডমিনরা এই প্যানেলে ঢুকতে পারবেন।", "Only authorised admins can open this panel.") + '</p>' +
             '<div class="adm-status" id="admAuthStatus"><p class="st-t">' + L("লগইন সিস্টেমের অবস্থা", "Sign-in system status") + '</p><p class="adm-chip"><span class="dot"></span>' + L("Supabase-এর সাথে সংযোগ যাচাই করা হচ্ছে…", "Checking the connection to Supabase…") + '</p></div>' +
@@ -179,8 +202,7 @@
           return L("এই লগইন পদ্ধতিটি Supabase-এ এখনো চালু হয়নি। Supabase Dashboard → Authentication → Providers থেকে চালু করতে হবে।", "This sign-in method is not enabled in Supabase yet. Enable it under Supabase Dashboard → Authentication → Providers.");
         if (raw.indexOf("user not found") > -1)
           return L("এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি। Supabase → Authentication → Users-এ এই ইমেইল দিয়ে আগে ইউজার বানাতে হবে।", "No account was found for this email. Create the user first under Supabase → Authentication → Users.");
-        var base = (data && (data.error_description || data.msg)) || s("admin_login_err");
-        return status ? base + " (HTTP " + status + ")" : base;
+        return s("admin_login_err") + (status ? " (HTTP " + status + ")" : "");
       }
       function saveAdminSession(){
         try {
@@ -371,12 +393,11 @@
             adminProfile = null;
           }
           if (!adminProfile){
-            var em = (adminUser && adminUser.email || "").toLowerCase();
-            if (em === SUPER_EMAIL) adminProfile = { is_admin: true, role: "super_admin", is_super_admin: true, display_name: "MD Hasan Mahmud", permissions: ALL_PERMS.slice(), email: em };
-            else {
-              var inv = lsGet("vb_admin_invites", []).filter(function(x){ return x.email === em; })[0];
-              if (inv) adminProfile = { is_admin: true, role: "admin", is_super_admin: false, display_name: "Admin", permissions: inv.permissions || [], email: em };
-            }
+            /* Security: admin rights come ONLY from the server-side
+               my_admin_profile RPC (admin_users/RBAC). No email match
+               and no localStorage invite may grant the panel — if the
+               server does not confirm an admin, this is a customer. */
+            adminProfile = { is_admin: false, role: "customer", is_super_admin: false, permissions: [], email: (adminUser && adminUser.email || "").toLowerCase() };
           }
           if (!admIsRealAdmin() && admAuthFallback){ admFallbackToCustomer(); return; }
           admAuthFallback = null;
@@ -386,8 +407,8 @@
           else if (adminProfile && adminProfile.is_admin === false) renderAdmView();
         }).catch(function(){
           admExtMissing = true;
-          var em = (adminUser && adminUser.email || "").toLowerCase();
-          if (em === SUPER_EMAIL) adminProfile = { is_admin: true, role: "super_admin", is_super_admin: true, display_name: "MD Hasan Mahmud", permissions: ALL_PERMS.slice(), email: em };
+          /* Server check unreachable: grant nothing (see above). */
+          adminProfile = { is_admin: false, role: "customer", is_super_admin: false, permissions: [], email: (adminUser && adminUser.email || "").toLowerCase() };
           if (!admIsRealAdmin() && admAuthFallback){ admFallbackToCustomer(); return; }
           admAuthFallback = null;
           renderAdmin();

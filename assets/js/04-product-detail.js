@@ -203,13 +203,13 @@
           '<p class="pd-crumb">' + s("pd_home") + ' · ' + s("pd_products") + ' · ' + esc(catLabel(pr.cat)) + ' · <strong>' + esc(pname(pr)) + '</strong></p>' +
           '<div class="pd-grid">' +
             '<div><div class="pd-media">' +
-              '<img src="' + esc(imgs[pdImg]) + '" alt="' + esc(pname(pr)) + '" width="1200" height="1200" loading="eager" fetchpriority="high" decoding="async" data-ph="' + esc(pr.cat) + '" />' +
+              '<img src="' + esc(vbSafeUrl(imgs[pdImg])) + '" alt="' + esc(pname(pr)) + '" width="1200" height="1200" loading="eager" fetchpriority="high" decoding="async" data-ph="' + esc(pr.cat) + '" />' +
               (off > 0 ? '<span class="off-badge">−' + bnDigits(off) + '%</span>' : '') +
               '<div class="p-actions"><button type="button" class="p-act' + wished + '" id="pdWish" aria-label="' + s("wishlist") + ': ' + esc(pname(pr)) + '">' + ICONS.heart + '</button></div>' +
               (!pr.in_stock ? '<span class="oos">' + s("out_of_stock") + '</span>' : '') +
             '</div>' +
             (imgs.length > 1 ? '<div class="pd-thumbs">' + imgs.map(function(u, i){
-              return '<button type="button" data-pd-thumb="' + i + '" class="' + (i === pdImg ? "on" : "") + '" aria-label="' + esc(pname(pr)) + ' ' + (i + 1) + '"><img src="' + esc(u) + '" alt="' + esc(pname(pr)) + '" data-ph="' + esc(pr.cat) + '" /></button>';
+              return '<button type="button" data-pd-thumb="' + i + '" class="' + (i === pdImg ? "on" : "") + '" aria-label="' + esc(pname(pr)) + ' ' + (i + 1) + '"><img src="' + esc(vbSafeUrl(u)) + '" alt="' + esc(pname(pr)) + '" data-ph="' + esc(pr.cat) + '" /></button>';
             }).join("") + '</div>' : '') +
             '</div>' +
             '<div>' +
@@ -225,7 +225,7 @@
                 }).join("") + '</div></div>' : '') +
               (cols.length ? '<div class="pd-opt"><span class="lab">' + s("select_colour") + ' <span>' + esc(colourLabelOf(cols[pdVariant])) + '</span></span>' +
                 '<div class="pd-colours">' + cols.map(function(c, i){
-                  return '<button type="button" class="sw' + (i === pdVariant ? " on" : "") + '" style="background:' + esc(c.hex || "#999") + '" data-pd-swatch="' + i + '" aria-label="' + s("colour") + ' ' + esc(colourLabelOf(c)) + '" aria-pressed="' + (i === pdVariant) + '"></button>';
+                  return '<button type="button" class="sw' + (i === pdVariant ? " on" : "") + '" style="background:' + vbSafeHex(c.hex, "#999999") + '" data-pd-swatch="' + i + '" aria-label="' + s("colour") + ' ' + esc(colourLabelOf(c)) + '" aria-pressed="' + (i === pdVariant) + '"></button>';
                 }).join("") + '</div></div>' : '') +
               '<div class="pd-qtyrow"><span class="lab" style="font-weight:700;font-size:14px">' + s("pd_qty") + '</span>' +
                 '<span class="pd-qty"><button type="button" id="pdDec" aria-label="' + s("qty_minus") + '" ' + (pdQty <= 1 ? "disabled" : "") + '>−</button>' +
@@ -260,7 +260,7 @@
             '</dl></section>' +
           pdReviewsHTML(pr) +
           (related.length ? '<section class="pd-related"><h2 style="font-size:22px;margin:0 0 16px">' + s("pd_related") + '</h2>' +
-            '<div class="grid" id="pdRelated">' + related.map(cardHTML).join("") + '</div></section>' : '') +
+            '<div class="grid" id="pdRelated">' + related.map(function(p){ return cardHTML(p, false, false); }).join("") + '</div></section>' : '') +
         '</div>';
         /* restore review form drafts + scroll */
         var nEl = document.getElementById("pdRevName"); if (nEl && keepName) nEl.value = keepName;

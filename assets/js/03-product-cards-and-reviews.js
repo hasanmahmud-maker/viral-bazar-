@@ -6,43 +6,52 @@
    Full file map: assets/FILE-MAP.md
    ============================================================ */
       /* ---------- product cards ---------- */
-      function cardHTML(p, eager){
+      function cardHTML(p, eager, dark){
         var off = offPct(p);
         var cardImg = productCardImage(p), fullImg = productFullImage(p);
-        var wished = wishlist[p.id] ? " wished" : "";
+        var wished = !!wishlist[p.id];
         var cols = productColours(p);
         var sel = Math.min(swatchSel[p.id] || 0, Math.max(0, cols.length - 1));
         var swHTML = cols.map(function(c, i){
-          return '<button type="button" class="sw' + (i === sel ? " on" : "") + '" style="background:' + esc(c.hex || "#999") + '" data-swatch="' + esc(p.id) + '" data-swatch-idx="' + i + '" aria-label="' + s("colour") + " " + esc(colourLabelOf(c)) + ' — ' + esc(pname(p)) + '" aria-pressed="' + (i === sel) + '"></button>';
+          return '<button type="button" class="sw' + (i === sel ? " on" : "") + '" style="background:' + vbSafeHex(c.hex, "#999999") + '" data-swatch="' + esc(p.id) + '" data-swatch-idx="' + i + '" aria-label="' + s("colour") + ': ' + esc(colourLabelOf(c)) + '"></button>';
         }).join("");
-        return '<article class="p-card"><div class="p-media">' +
-          '<button type="button" class="p-media-btn" data-qv="' + esc(p.id) + '" aria-label="' + esc(pname(p)) + ' — ' + s("pd_desc") + '">' +
-          (cardImg ? '<img src="' + esc(cardImg) + '" alt="' + esc(pname(p)) + '" width="600" height="600" loading="' + (eager ? 'eager' : 'lazy') + '" decoding="async" data-ph="' + esc(p.cat) + '"' + (fullImg && fullImg !== cardImg ? ' data-fallback="' + esc(fullImg) + '"' : '') + ' />' : '<div class="ph">' + esc(catLabel(p.cat)) + '</div>') +
-          (off > 0 ? '<span class="off-badge">−' + bnDigits(off) + '%</span>' : '') +
-          (p.badge ? '<span class="hot-badge" style="top:' + (off > 0 ? "3.15rem" : "1.55rem") + '">' + esc(p.badge) + '</span>' : '') +
-          (!p.in_stock ? '<span class="oos">' + s("out_of_stock") + '</span>' : '') +
-          '</button>' +
-          '<div class="p-actions">' +
-            '<button type="button" class="p-act' + wished + '" data-wish="' + esc(p.id) + '" aria-label="' + s("wishlist") + ': ' + esc(pname(p)) + '">' + ICONS.heart + '</button>' +
-            '<button type="button" class="p-act" data-share="' + esc(p.id) + '" aria-label="' + s("share_link") + ': ' + esc(pname(p)) + '">' + ICONS.share + '</button>' +
+        var titleClass = dark ? 'text-paper hover:text-btnNeutral' : 'text-ink hover:text-taupe';
+        var priceClass = dark ? 'text-paper' : 'text-ink';
+        var oldClass = dark ? 'text-paper/45' : 'text-taupe';
+        var cartBtn = dark ? 'btn-cart-dark' : 'btn-cart';
+        var orderBtn = dark ? 'btn-order-dark' : 'btn-order';
+        var badge = off > 0 ? '-' + bnDigits(off) + '%' : (p.badge || '');
+        return '<article class="product-card flex flex-col min-w-0">' +
+          '<div class="product-img-wrap relative aspect-[4/4.6] overflow-hidden cursor-pointer mb-3.5 ' + (dark ? 'bg-espresso' : 'bg-surface') + '">' +
+            '<button type="button" class="block w-full h-full p-0" data-qv="' + esc(p.id) + '" aria-label="' + esc(pname(p)) + '">' +
+            (cardImg ? '<img src="' + esc(vbSafeUrl(cardImg)) + '" alt="' + esc(pname(p)) + '" width="600" height="600" loading="eager" decoding="async" data-ph="' + esc(p.cat) + '"' + (fullImg && fullImg !== cardImg ? ' data-full="' + esc(fullImg) + '"' : '') + ' class="w-full h-full object-cover" />' : '<span class="ph">' + esc(pname(p)) + '</span>') +
+            '</button>' +
+            (badge ? '<span class="absolute top-2.5 left-2.5 px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase pointer-events-none ' + (dark ? 'bg-obsidian/80 text-paper' : 'bg-paper/90 text-ink') + '">' + esc(badge) + '</span>' : '') +
+            (!p.in_stock ? '<span class="oos">' + s("out_of_stock") + '</span>' : '') +
           '</div>' +
-          '</div><div class="p-body">' +
-          '<h3 class="p-name"><button type="button" data-qv="' + esc(p.id) + '">' + esc(pname(p)) + '</button></h3>' +
-          '<p class="p-variant">' + esc(catLabel(p.cat)) + '</p>' +
-          '<div class="p-foot"><div class="price-row"><span class="price-group"><span class="price">' + taka(p.price) + '</span>' +
-          (off > 0 ? '<span class="old-price">' + taka(p.old_price) + '</span>' : '') +
-          '</span></div>' +
+          '<div class="flex items-start justify-between gap-2 mb-1">' +
+            '<h3 class="text-[13px] font-medium leading-snug truncate cursor-pointer transition-colors ' + titleClass + '" title="' + esc(pname(p)) + '"><button type="button" class="truncate max-w-full text-left" data-qv="' + esc(p.id) + '">' + esc(pname(p)) + '</button></h3>' +
+            '<button type="button" data-wish="' + esc(p.id) + '" aria-label="' + s("wishlist") + ': ' + esc(pname(p)) + '" class="shrink-0 mt-0.5 ' + (dark ? 'text-paper/70 hover:text-paper' : 'text-ink/60 hover:text-ink') + '">' +
+              '<svg class="w-4 h-4' + (wished ? ' fill-current' : '') + '" fill="' + (wished ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>' +
+            '</button>' +
+          '</div>' +
+          '<div class="flex items-center gap-2 text-[13px] mb-3.5">' +
+            '<span class="font-semibold ' + priceClass + '">' + taka(p.price) + '</span>' +
+            (off > 0 ? '<span class="text-xs line-through ' + oldClass + '">' + taka(p.old_price) + '</span><span class="text-[11px] text-taupe">-' + bnDigits(off) + '%</span>' : '') +
+          '</div>' +
           (cols.length ? '<div class="swatches" role="group" aria-label="' + s("select_colour") + '">' + swHTML + '</div>' : '') +
-          '<p class="p-stock ' + stockInfo(p).cls + '">' + esc(stockInfo(p).short) + '</p>' +
-          '<div class="p-cta">' +
-            '<button type="button" class="p-add-btn" ' + (!p.in_stock ? "disabled" : "") + ' data-add="' + esc(p.id) + '" aria-label="' + s("add_to_cart") + ': ' + esc(pname(p)) + '">' + ICONS.bag + '<span>' + s("add_to_cart") + '</span></button>' +
-            '<button type="button" class="buy-now-btn" ' + (!p.in_stock ? "disabled" : "") + ' data-buynow="' + esc(p.id) + '" aria-label="' + s("buy_now") + ': ' + esc(pname(p)) + '">' + s("buy_now") + '</button>' +
-          '</div></div></div></article>';
+          '<div class="mt-auto grid grid-cols-2 gap-2">' +
+            '<button type="button" ' + (!p.in_stock ? 'disabled ' : '') + 'class="' + cartBtn + ' py-2.5 px-2 text-[10.5px] font-semibold tracking-[0.06em] uppercase flex items-center justify-center gap-1.5 disabled:opacity-40" data-add="' + esc(p.id) + '" aria-label="' + s("add_to_cart") + ': ' + esc(pname(p)) + '"><span>' + s("add_to_cart") + '</span></button>' +
+            '<button type="button" ' + (!p.in_stock ? 'disabled ' : '') + 'class="' + orderBtn + ' py-2.5 px-2 text-[10.5px] font-semibold tracking-[0.06em] uppercase flex items-center justify-center disabled:opacity-40" data-buynow="' + esc(p.id) + '" aria-label="' + s("buy_now") + ': ' + esc(pname(p)) + '"><span>' + s("buy_now") + '</span></button>' +
+          '</div>' +
+        '</article>';
       }
       function renderFeatured(){
-        var feat = FEATURED_IDS.map(function(id){ return prodById(id); }).filter(Boolean);
-        document.getElementById("featGrid").innerHTML = feat.map(function(p, i){ return cardHTML(p, i < 4); }).join("");
-        var sec = document.getElementById("featSec");
+        var feat = FEATURED_IDS.map(function(id){ return prodById(id); }).filter(Boolean).slice(0, 4);
+        var grid = document.getElementById("trendGrid") || document.getElementById("featGrid");
+        var sig = lang + "|" + feat.map(function(p){ return p.id + ":" + p.price + ":" + (wishlist[p.id] ? 1 : 0); }).join(",");
+        if (grid && grid.getAttribute("data-sig") !== sig){ grid.setAttribute("data-sig", sig); grid.innerHTML = feat.map(function(p, i){ return cardHTML(p, i < 4, true); }).join(""); }
+        var sec = document.getElementById("vbTrending") || document.getElementById("featSec");
         if (sec) sec.hidden = !feat.length;
       }
       function visibleProducts(){
@@ -88,7 +97,7 @@
           }
           grid.innerHTML = '<p class="empty-note">' + s(!PRODUCTS.length && !searchQuery ? "products_coming" : "no_products") + '</p>'; return;
         }
-        grid.innerHTML = shown.map(cardHTML).join("");
+        grid.innerHTML = shown.map(function(p, i){ return cardHTML(p, i < 4, false); }).join("");
       }
       function renderFilters(){
         var keys = ["all"].concat(Object.keys(CATS));
@@ -112,31 +121,48 @@
         '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></svg>'
       ];
       function renderServices(){
-        var rows = [[s("svc1_t"), s("svc1_d")], [s("svc2_t"), s("svc2_d")], [s("svc3_t"), s("svc3_d")], [s("svc4_t"), s("svc4_d")]];
-        document.getElementById("svcRow").innerHTML = rows.map(function(r, i){
-          return '<div class="svc"><span class="ic">' + SVC_ICONS[i] + '</span><div><p class="tt">' + esc(r[0]) + '</p><p class="td">' + esc(r[1]) + '</p></div></div>';
+        var host = document.getElementById("svcRow"); if (!host) return;
+        var bn = lang === "bn";
+        var rows = [
+          [SVC_ICONS[0], bn ? "সারাদেশে ডেলিভারি" : "Fast Nationwide Delivery", bn ? "বরিশাল থেকে ৬৪ জেলায় পাঠানো হয়" : "Express dispatch from Barishal hub"],
+          [SVC_ICONS[1], bn ? "আসল পণ্য" : "Genuine Products", bn ? "পাঠানোর আগে যাচাই করা হয়" : "Quality checked before shipping"],
+          [SVC_ICONS[2], bn ? "ক্যাশ অন ডেলিভারি" : "Cash on Delivery", bn ? "পণ্য হাতে পেয়ে টাকা দিন" : "Pay safely when you receive"],
+          [SVC_ICONS[3], bn ? "WhatsApp সাপোর্ট" : "WhatsApp Support", (SETTINGS.whatsapp_display || "01325-252615")]
+        ];
+        host.innerHTML = rows.map(function(r){
+          return '<div><span class="svc-ic">' + r[0] + '</span><h4 class="text-xs font-semibold tracking-[0.12em] uppercase mb-1">' + esc(r[1]) + '</h4><p class="text-xs text-taupe">' + esc(r[2]) + '</p></div>';
         }).join("");
       }
       function renderCats(){
-        document.getElementById("catGrid").innerHTML = Object.keys(CATS).map(function(k){
-          var count = PRODUCTS.filter(function(p){ return p.cat === k; }).length;
-          return '<button type="button" class="cat-card" data-goto-cat="' + esc(k) + '">' +
-            (CATS[k].img ? '<img src="' + esc(preferLocalProductImage(CATS[k].img, false)) + '" alt="' + esc(catLabel(k)) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + esc(k) + '" data-phclass="ph" />' : '') +
-            '<span><span class="cn">' + esc(catLabel(k)) + '</span>' +
-            '<span class="cc">' + bnDigits(count) + ' ' + s("items_count") + '</span>' +
-            '<span class="ca">' + s("shop_cat") + '</span></span></button>';
+        var bn = lang === "bn";
+        var cards = [
+          { q: "Cleaning", bn: "ক্লিনিং ও কিচেন", en: "Cleaning & Kitchen", img: "assets/img-13.jpg" },
+          { q: "Bath", bn: "বাথ ও কেয়ার", en: "Bath & Care", img: "assets/img-7.jpg" },
+          { q: "Hot Water", bn: "হোম কমফোর্ট", en: "Home Comfort", img: "assets/img-17.jpg" },
+          { q: "Travel", bn: "ট্রাভেল এসেনশিয়াল", en: "Travel Essentials", img: "assets/img-23.jpg" },
+          { q: "Magic Color Pen", bn: "গেমস ও কিডস", en: "Games & Kids", img: "assets/img-4.jpg" },
+          { q: "Nebulizer", bn: "হেলথ ও কেয়ার", en: "Health & Care", img: "assets/img-25.jpg" }
+        ];
+        var grid = document.getElementById("catGrid");
+        if (grid) grid.innerHTML = cards.map(function(c){
+          var label = bn ? c.bn : c.en;
+          return '<a href="#products" data-ref-cat-search="' + esc(c.q) + '" class="group relative aspect-[3/4] overflow-hidden bg-surface block">' +
+            '<img src="' + esc(vbSafeUrl(c.img)) + '" alt="' + esc(label) + '" loading="eager" decoding="async" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />' +
+            '<div class="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent"></div>' +
+            '<div class="absolute bottom-4 left-4 right-4 text-paper"><span class="text-xs sm:text-sm font-medium tracking-wide">' + esc(label) + '</span></div></a>';
         }).join("");
-        document.getElementById("footCats").innerHTML = Object.keys(CATS).map(function(k){
-          return '<button type="button" class="flink" data-goto-cat="' + esc(k) + '">' + esc(catLabel(k)) + '</button>';
+        var foot = document.getElementById("footCats");
+        if (foot) foot.innerHTML = Object.keys(CATS).map(function(k){
+          return '<li><button type="button" class="hover:text-paper transition-colors" data-goto-cat="' + esc(k) + '">' + esc(catLabel(k)) + '</button></li>';
         }).join("");
       }
       function renderTips(){
         var tipsSec = document.getElementById("tips");
         if (tipsSec) tipsSec.hidden = !TIPS.length;
-        document.getElementById("tipsGrid").innerHTML = TIPS.map(function(tp){
+        var tg=document.getElementById("tipsGrid"); if(!tg) return; tg.innerHTML = TIPS.map(function(tp){
           var title = lang === "bn" ? (tp.t_bn || tp.t_en) : (tp.t_en || tp.t_bn);
           var desc = lang === "bn" ? (tp.d_bn || tp.d_en) : (tp.d_en || tp.d_bn);
-          return '<article class="tip-card"><img src="' + esc(preferLocalProductImage(tp.img, false)) + '" alt="' + esc(title) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + tp.cat + '" />' +
+          return '<article class="tip-card"><img src="' + esc(vbSafeUrl(preferLocalProductImage(tp.img, false))) + '" alt="' + esc(title) + '" width="600" height="600" loading="eager" decoding="async" data-ph="' + tp.cat + '" />' +
             '<div class="tip-body"><span class="tip-tag">' + catLabel(tp.cat) + '</span>' +
             '<h3>' + esc(title) + '</h3><p>' + esc(desc) + '</p>' +
             '<a class="tip-link" href="#products" data-tip-cat="' + tp.cat + '">' + s("read_more") + '</a></div></article>';
@@ -304,8 +330,8 @@
           var alt = L("ক্রেতার রিভিউ ছবি", "Customer review photo");
           return '<figure class="rr-card">' +
             (r.image_url
-              ? '<a href="' + esc(r.image_url) + '" target="_blank" rel="noopener" aria-label="' + esc(alt) + '">' +
-                '<img src="' + esc(r.image_url) + '" alt="' + esc(alt) + '" loading="lazy" decoding="async" /></a>'
+              ? '<a href="' + esc(vbSafeUrl(r.image_url)) + '" target="_blank" rel="noopener" aria-label="' + esc(alt) + '">' +
+                '<img src="' + esc(vbSafeUrl(r.image_url)) + '" alt="' + esc(alt) + '" loading="eager" decoding="async" /></a>'
               : '') +
             '<figcaption>' +
             (rating ? rrStarsHTML(rating) : '') +

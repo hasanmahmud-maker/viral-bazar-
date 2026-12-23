@@ -29,14 +29,14 @@
         { id: "testimonials", bn: "আসল কাস্টমার রিভিউ", en: "Real customer reviews", sub_bn: "নাম, নোট ও স্টার রেটিং — পেজের একদম নিচে", sub_en: "Name, note and star ratings — at the very bottom" },
         { id: "tips", bn: "টিপস ও গাইড", en: "Tips & guides", sub_bn: "পণ্য ব্যবহারের টিপস কার্ড", sub_en: "Product tip cards" }
       ];
-      var VB_FONT_BN_DISPLAY = ["Baloo Da 2", "Noto Serif Bengali", "Tiro Bangla", "Hind Siliguri", "Noto Sans Bengali"];
-      var VB_FONT_BN_UI = ["Hind Siliguri", "Noto Sans Bengali", "Baloo Da 2"];
-      var VB_FONT_EN = ["Inter", "Hind Siliguri", "Baloo Da 2"];
+      var VB_FONT_BN_DISPLAY = ["Hind Siliguri", "Noto Serif Bengali", "Tiro Bangla", "Noto Sans Bengali"];
+      var VB_FONT_BN_UI = ["Hind Siliguri", "Noto Sans Bengali"];
+      var VB_FONT_EN = ["Playfair Display", "Inter", "Hind Siliguri"];
       var VB_PRESETS = [
-        { name_bn: "Shop বেগুনি (নতুন ডিজাইন)", name_en: "Shop Purple (new design)", primary: "#5433eb", accent: "#e3be2b", bg: "#ffffff", text: "#000000" },
-        { name_bn: "গভীর বেগুনি", name_en: "Deep Purple", primary: "#4524db", accent: "#e3be2b", bg: "#ffffff", text: "#000000" },
-        { name_bn: "সবুজ সফল", name_en: "Success Green", primary: "#008552", accent: "#5433eb", bg: "#ffffff", text: "#000000" },
-        { name_bn: "কালো ইনভার্স", name_en: "Black Inverse", primary: "#121212", accent: "#5433eb", bg: "#ffffff", text: "#000000" }
+        { name_bn: "Editorial Paper (নতুন ডিজাইন)", name_en: "Editorial Paper (new design)", primary: "#1a1a1a", accent: "#e61e14", bg: "#faf8f5", text: "#1a1a1a" },
+        { name_bn: "Obsidian Dark", name_en: "Obsidian Dark", primary: "#faf8f5", accent: "#fad6b8", bg: "#141414", text: "#faf8f5" },
+        { name_bn: "সবুজ সফল", name_en: "Success Green", primary: "#008552", accent: "#e61e14", bg: "#faf8f5", text: "#1a1a1a" },
+        { name_bn: "কালো ইনভার্স", name_en: "Black Inverse", primary: "#121212", accent: "#8b7e74", bg: "#faf8f5", text: "#1a1a1a" }
       ];
 
       /* Light / Dark theme: visitor choice, remembered on this device.
@@ -96,9 +96,30 @@
       }
       function vbPaintHeroPhoto(){
         var img = document.getElementById("heroPhotoImg");
-        if (!img) return;
+        if (!img){
+          /* Reference hero: an admin-chosen hero photo becomes the
+             first slide background; otherwise the three reference
+             photos stay exactly as built. */
+          var list0 = vbHeroPhotoList({ hero_photos: SETTINGS.hero_photos, hero_photo: SETTINGS.hero_photo || SETTINGS.hero_image });
+          var img0 = document.querySelector(".hero-slide .hero-bg-img");
+          if (img0){
+            if (!list0.length){
+              /* No admin photo: the reference photo stays / comes back. */
+              if (img0.getAttribute("src") !== "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80") img0.setAttribute("src", "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80");
+            } else if (img0.getAttribute("src") !== list0[0]){
+              /* Swap only after the admin photo actually loads. A broken
+                 or blocked URL must never blank the hero — the reference
+                 photo already painted stays visible instead. */
+              var want0 = list0[0], pre0 = new Image();
+              pre0.onload = function(){ img0.setAttribute("src", want0); };
+              pre0.onerror = function(){};
+              pre0.src = want0;
+            }
+          }
+          return;
+        }
         var list = vbHeroPhotoList({ hero_photos: SETTINGS.hero_photos, hero_photo: SETTINGS.hero_photo || SETTINGS.hero_image });
-        if (!list.length) list = ["assets/hero-default.webp"];
+        if (!list.length) list = ["https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80"];
         var sig = list.join("\n");
         if (sig === vbHeroSlide.sig) return; /* language/theme repaints keep the slide running */
         vbHeroSlide.sig = sig;
@@ -166,7 +187,7 @@
         if (save !== false){ try { localStorage.setItem("vb_theme", JSON.stringify(vbTheme)); } catch(e){} }
         vbPaintThemeToggles();
         if (VB_DESIGN) vbApplyDesignToStorefront(VB_DESIGN);
-        else vbPaintThemeVars("#5433eb", "#ffffff", "#000000");
+        else vbPaintThemeVars("#1a1a1a", "#faf8f5", "#1a1a1a");
         if (document.getElementById("adminDrawer") &&
             document.getElementById("adminDrawer").classList.contains("show") &&
             typeof renderAdmin === "function") renderAdmin();
@@ -179,9 +200,9 @@
         function sp(k){ return { bn: STR[k][0], en: STR[k][1] }; }
         return {
           design: {
-            primary: "#5433eb", accent: "#e3be2b", bg: "#ffffff", text: "#000000",
-            font_display_bn: "Baloo Da 2", font_ui_bn: "Hind Siliguri", font_en: "Inter",
-            radius: 20, sidebar: "hidden", hero_layout: "centered", logo: "", favicon: "", hero_photo: "", hero_photos: []
+            primary: "#1a1a1a", accent: "#e61e14", bg: "#faf8f5", text: "#1a1a1a",
+            font_display_bn: "Hind Siliguri", font_ui_bn: "Hind Siliguri", font_en: "Playfair Display",
+            radius: 0, sidebar: "hidden", hero_layout: "centered", logo: "", favicon: "", hero_photo: "", hero_photos: []
           },
           sections: VB_SEC_DEFS.map(function(d){ return { id: d.id, visible: true }; }),
           texts: {
@@ -190,8 +211,11 @@
             tagline: { bn: SETTINGS.tagline_bn, en: SETTINGS.tagline_en },
             hero_offer: { bn: STR.hero_offer[0], en: STR.hero_offer[1] },
             hero_cta: { bn: STR.shop_now[0], en: STR.shop_now[1] },
-            announcement: { bn: STR.tb_cod[0], en: STR.tb_cod[1] },
-            show_announcement: false,
+            announcement: {
+              bn: "সারা বাংলাদেশে ক্যাশ অন ডেলিভারি · WhatsApp-এ অর্ডার: 01325-252615 · ১ নম্বর সিএনবি পোল, চৌমাথা, বরিশাল",
+              en: "Cash on delivery all over Bangladesh · Order on WhatsApp: 01325-252615 · 1 No. CNB Pole, Choumatha, Barishal"
+            },
+            show_announcement: true,
             promo1_t: { bn: "ক্যাশ অন ডেলিভারি", en: "Cash on Delivery" },
             promo1_d: { bn: "পণ্য হাতে পেয়ে টাকা দিন", en: "Pay when your order arrives" },
             promo2_t: { bn: "বাছাই করা পণ্য", en: "Featured Products" },
@@ -262,6 +286,15 @@
       var VB_TIPS_BASE = vbClone(TIPS);
       function vbMergeDesign(base, over){
         if (!over || typeof over !== "object") return base;
+        /* Menubar redesign (2026-12-23): the black announcement bar
+           is on by default now. A saved config that merely carries
+           the old default (bar off + untouched "Cash on delivery"
+           text) migrates to the new default; a deliberate admin
+           choice (custom text, or off with the new text) is kept. */
+        var annLegacyDefault = !!(over.texts && over.texts.show_announcement === false &&
+          (!over.texts.announcement ||
+            ((over.texts.announcement.en || "") === "Cash on delivery" &&
+             (over.texts.announcement.bn || "") === "ক্যাশ অন ডেলিভারি")));
         ["design", "texts", "shop"].forEach(function(k){
           if (over[k] && typeof over[k] === "object"){
             Object.keys(over[k]).forEach(function(sub){
@@ -300,6 +333,11 @@
         if (over.products_snapshot !== undefined) base.products_snapshot = over.products_snapshot;
         if (over.categories_snapshot !== undefined) base.categories_snapshot = over.categories_snapshot;
         if (Array.isArray(over.tips_snapshot) && over.tips_snapshot.length) base.tips_snapshot = over.tips_snapshot;
+        if (annLegacyDefault && base.texts){
+          var annDef = vbDesignDefaults().texts;
+          base.texts.show_announcement = true;
+          base.texts.announcement = annDef.announcement;
+        }
         return base;
       }
       var VB_DESIGN = null; /* last published config applied to storefront */
@@ -319,7 +357,7 @@
         return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
       }
       function vbSecEl(id){
-        if (id === "promo") return document.querySelector(".vb-promos");
+        if (id === "promo") return document.querySelector(".vb-promos") || document.querySelector('[data-vb-sec="promo"]');
         return document.querySelector('[data-vb-sec="' + id + '"]');
       }
       function vbApplySections(cfg){
@@ -414,13 +452,13 @@
         var desig = bn ? (m.desig_bn || m.desig_en) : (m.desig_en || m.desig_bn);
         var bio = bn ? (m.bio_bn || m.bio_en) : (m.bio_en || m.bio_bn);
         var social = "";
-        if (m.facebook) social += '<a href="' + esc(m.facebook) + '" target="_blank" rel="noreferrer" aria-label="Facebook — ' + esc(name) + '">' + TEAM_ICONS.fb + '</a>';
+        if (m.facebook) social += '<a href="' + esc(vbSafeUrl(m.facebook)) + '" target="_blank" rel="noreferrer" aria-label="Facebook — ' + esc(name) + '">' + TEAM_ICONS.fb + '</a>';
         var wa = teamWaDigits(m.whatsapp);
         if (wa.length >= 10) social += '<a href="https://wa.me/' + wa + '" target="_blank" rel="noreferrer" aria-label="WhatsApp — ' + esc(name) + '">' + TEAM_ICONS.wa + '</a>';
         if (m.email) social += '<a href="mailto:' + esc(m.email) + '" aria-label="Email — ' + esc(name) + '">' + TEAM_ICONS.mail + '</a>';
         return '<article class="team-card">' +
           (m.photo
-            ? '<img class="team-photo" src="' + esc(m.photo) + '" alt="' + esc(name) + '" loading="lazy" />'
+            ? '<img class="team-photo" src="' + esc(vbSafeUrl(m.photo)) + '" alt="' + esc(name) + '" loading="lazy" />'
             : '<span class="team-silhouette">' + TEAM_ICONS.person + '</span>') +
           '<h3>' + esc(name) + '</h3>' +
           (role ? '<span class="team-role">' + esc(role) + '</span>' : "") +
@@ -458,10 +496,19 @@
       function vbApplyDesignToStorefront(cfg){
         VB_DESIGN = cfg;
         var d = cfg.design || {}, root = document.documentElement;
-        var primary = vbHexOk(d.primary) ? d.primary : "#5433eb";
-        var accent = vbHexOk(d.accent) ? d.accent : "#e3be2b";
-        var bg = vbHexOk(d.bg) ? d.bg : "#ffffff";
-        var text = vbHexOk(d.text) ? d.text : "#000000";
+        var primary = vbHexOk(d.primary) ? d.primary : "#1a1a1a";
+        var accent = vbHexOk(d.accent) ? d.accent : "#e61e14";
+        var bg = vbHexOk(d.bg) ? d.bg : "#faf8f5";
+        var text = vbHexOk(d.text) ? d.text : "#1a1a1a";
+        /* Editorial redesign (2026-12-23): a design saved under the
+           old Shop theme carries its exact legacy defaults — map
+           those to the Editorial palette so the old purple/white
+           never returns. Colours Hasan actually customised differ
+           from the legacy defaults and are respected as-is. */
+        if (String(primary).toLowerCase() === "#5433eb") primary = "#1a1a1a";
+        if (String(accent).toLowerCase() === "#e3be2b") accent = "#e61e14";
+        if (String(bg).toLowerCase() === "#ffffff") bg = "#faf8f5";
+        if (String(text).toLowerCase() === "#000000") text = "#1a1a1a";
         var pal = vbPaintThemeVars(primary, bg, text);
         bg = pal.canvas; text = pal.ink; primary = pal.primary;
         var dark = pal.dark;
@@ -482,13 +529,17 @@
           "--radius-lg": Math.max(0, Math.min(36, Number(d.radius) || 0)) + "px"
         };
         Object.keys(vars).forEach(function(k){ root.style.setProperty(k, vars[k]); });
-        var fDisp = VB_FONT_BN_DISPLAY.indexOf(d.font_display_bn) > -1 ? d.font_display_bn : "Baloo Da 2";
-        var fUi = VB_FONT_BN_UI.indexOf(d.font_ui_bn) > -1 ? d.font_ui_bn : "Hind Siliguri";
-        var fEn = VB_FONT_EN.indexOf(d.font_en) > -1 ? d.font_en : "Inter";
-        root.style.setProperty("--font-display", '"' + fDisp + '","' + fEn + '","' + fUi + '",sans-serif');
+        var fDisp = VB_FONT_BN_DISPLAY.indexOf(vbSafeFont(d.font_display_bn)) > -1 ? vbSafeFont(d.font_display_bn) : "Hind Siliguri";
+        var fUi = VB_FONT_BN_UI.indexOf(vbSafeFont(d.font_ui_bn)) > -1 ? vbSafeFont(d.font_ui_bn) : "Hind Siliguri";
+        var fEn = VB_FONT_EN.indexOf(vbSafeFont(d.font_en)) > -1 ? vbSafeFont(d.font_en) : "Playfair Display";
+        /* Editorial type: Playfair Display for Latin headings, the
+           chosen Bangla display font behind it; Inter stays the UI
+           font when Playfair is the display choice. */
+        root.style.setProperty("--font-display", '"' + fEn + '","' + fDisp + '","' + fUi + '",Georgia,serif');
+        var fBodyEn = fEn === "Playfair Display" ? "Inter" : fEn;
         root.style.setProperty("--font-body", lang === "en"
-          ? '"' + fEn + '","' + fUi + '",system-ui,sans-serif'
-          : '"' + fUi + '","' + fEn + '",system-ui,sans-serif');
+          ? '"' + fBodyEn + '","' + fUi + '",system-ui,sans-serif'
+          : '"' + fUi + '","' + fBodyEn + '",system-ui,sans-serif');
         document.body.classList.toggle("vb-side-compact", d.sidebar === "compact");
         document.body.classList.toggle("vb-side-hidden", d.sidebar === "hidden");
         document.body.classList.toggle("vb-hero-centered", d.hero_layout === "centered");
@@ -503,7 +554,7 @@
         /* Logo + favicon */
         var logo = (d.logo || "").trim();
         document.querySelectorAll(".vb-logo-img").forEach(function(img){
-          img.src = logo || "assets/img-1.png";
+          img.src = vbSafeUrl(logo) || "assets/img-1.png";
         });
         var fav = (d.favicon || "").trim();
         var link = document.querySelector('link[rel="icon"]');
@@ -640,11 +691,16 @@
         SETTINGS.hero_photo = "";
         SETTINGS.hero_photos = [];
         vbPaintHeroPhoto();
-        vbPaintThemeVars("#5433eb", "#ffffff", "#000000");
+        vbPaintThemeVars("#1a1a1a", "#faf8f5", "#1a1a1a");
         vbApplySections(vbDesignDefaults());
         document.querySelectorAll(".vb-logo-img").forEach(function(img){ img.src = "assets/img-1.png"; });
         var ann = document.getElementById("vbAnnounce");
-        if (ann){ ann.classList.remove("show"); ann.textContent = ""; }
+        if (ann){
+          /* Reset returns to the reference menubar bar, not to none. */
+          var annDef = vbDesignDefaults().texts.announcement;
+          ann.textContent = lang === "bn" ? annDef.bn : annDef.en;
+          ann.classList.add("show");
+        }
         var link = document.querySelector('link[rel="icon"]');
         if (link) link.href = "assets/img-1.png";
       }
@@ -814,10 +870,10 @@
       }
       function czHeroPhotosHTML(){
         var list = czEnsureHeroPhotos();
-        var h = '<img class="cz-hero-prev" id="czHeroPrev" src="' + esc(list[0] || "assets/img-2.jpg") + '" alt="Hero photo" />';
+        var h = '<img class="cz-hero-prev" id="czHeroPrev" src="' + esc(vbSafeUrl(list[0] || "assets/img-2.jpg")) + '" alt="Hero photo" />';
         if (list.length){
           h += '<div class="cz-hero-list">' + list.map(function(src, i){
-            return '<div class="cz-hero-row"><img src="' + esc(src) + '" alt="" />' +
+            return '<div class="cz-hero-row"><img src="' + esc(vbSafeUrl(src)) + '" alt="" />' +
               '<span class="cz-hero-row-tx"><strong>' + L("ফটো ", "Photo ") + bnDigits(i + 1) + '</strong><span>' +
               (i === 0 ? L("প্রথমে দেখাবে", "Shows first") : L("অটো-স্লাইডে আসবে", "Comes in the auto-slide")) + '</span></span>' +
               '<button type="button" class="cz-icon-btn" data-act="cz-hero-up" data-i="' + i + '" ' + (i === 0 ? "disabled" : "") + ' aria-label="' + esc(L("উপরে নিন", "Move up")) + '">↑</button>' +
@@ -863,7 +919,7 @@
         h += '<div class="adm-card cz-card"><h3>' + L("লোগো ও ফ্যাভিকন", "Logo & favicon") + '</h3>' +
           '<p class="cz-sub">' + L("ছবি আপলোড করুন অথবা ছবির URL বসান। আপলোড করা ছবি ছোট করে কনটেন্টেই সেভ হবে।", "Upload an image or paste an image URL. Uploads are resized and stored in the content.") + '</p>' +
           '<div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-start">' +
-          '<img class="cz-img-prev" id="czLogoPrev" src="' + esc(d.logo || "assets/img-1.png") + '" alt="Logo" />' +
+          '<img class="cz-img-prev" id="czLogoPrev" src="' + esc(vbSafeUrl(d.logo || "assets/img-1.png")) + '" alt="Logo" />' +
           '<div style="flex:1;min-width:14rem"><div class="adm-field"><label for="czLogoFile">' + L("লোগো আপলোড", "Upload logo") + '</label>' +
           '<input type="file" id="czLogoFile" class="cz-file" accept="image/*" data-cz-file="design.logo" /></div>' +
           czField("design.logo", L("অথবা লোগোর URL", "Or logo URL"), { ph: "https://…" }) + '</div></div>' +
@@ -919,7 +975,7 @@
           '<button type="button" class="adm-btn" data-act="cz-prod-add">+ ' + L("নতুন পণ্য যোগ করুন", "Add product") + '</button></div>';
         h += '<div class="adm-card cz-card"><h3>' + L("সব পণ্য", "All products") + ' (' + bnDigits(czProducts.length) + ')</h3>' +
           czProducts.map(function(p){
-            return '<div class="cz-prod-row">' + (p.img ? '<img src="' + esc(p.img) + '" alt="' + esc(lang === "bn" ? (p.name_bn || p.name_en) : (p.name_en || p.name_bn)) + '" />' : '<img alt="" />') +
+            return '<div class="cz-prod-row">' + (p.img ? '<img src="' + esc(vbSafeUrl(p.img)) + '" alt="' + esc(lang === "bn" ? (p.name_bn || p.name_en) : (p.name_en || p.name_bn)) + '" />' : '<img alt="" />') +
               '<span class="cz-pn"><strong>' + esc(lang === "bn" ? p.name_bn : p.name_en) + '</strong><span>' +
               taka(p.price) + (p.old_price ? ' · <s>' + taka(p.old_price) + '</s>' : "") + ' · ' + L("স্টক", "Stock") + ' ' + bnDigits(p.stock) + ' · ' + esc(p.cat) + (p.sizes && p.sizes.length ? ' · ' + L("সাইজ", "Sizes") + ': ' + esc(p.sizes.join(", ")) : '') + '</span>' +
               (p.featured ? '<span class="cz-tag">' + L("ফিচার্ড", "Featured") + '</span>' : "") +
@@ -942,7 +998,7 @@
           '<button type="button" class="adm-btn" data-act="cz-cat-save">' + (ec ? L("ক্যাটাগরি আপডেট", "Update category") : L("ক্যাটাগরি যোগ করুন", "Add category")) + '</button>' +
           (ec ? '<button type="button" class="adm-btn ghost" data-act="cz-cat-cancel">' + L("বাতিল", "Cancel") + '</button>' : "") + '</div>' +
           czCats.map(function(c){
-            return '<div class="cz-prod-row">' + (c.img ? '<img src="' + esc(c.img) + '" alt="' + esc(lang === "bn" ? (c.name_bn || c.name_en) : (c.name_en || c.name_bn)) + '" />' : '<img alt="" />') +
+            return '<div class="cz-prod-row">' + (c.img ? '<img src="' + esc(vbSafeUrl(c.img)) + '" alt="' + esc(lang === "bn" ? (c.name_bn || c.name_en) : (c.name_en || c.name_bn)) + '" />' : '<img alt="" />') +
               '<span class="cz-pn"><strong>' + esc(lang === "bn" ? c.name_bn : c.name_en) + '</strong><span>' + esc(c.slug) + ' · ' + bnDigits(czProducts.filter(function(p){ return p.cat === c.slug; }).length) + ' ' + L("টি পণ্য", "products") + '</span></span>' +
               '<button type="button" class="adm-btn ghost sm" data-act="cz-cat-edit" data-id="' + esc(c.slug) + '">' + L("এডিট", "Edit") + '</button>' +
               '<button type="button" class="adm-btn red sm" data-act="cz-cat-del" data-id="' + esc(c.slug) + '">' + L("ডিলিট", "Delete") + '</button></div>';
@@ -993,12 +1049,12 @@
         var d = czState.design, t = czState.texts, sh = czState.shop;
         var bn = lang === "bn";
         function tx(v){ return v ? esc(bn ? (v.bn || v.en || "") : (v.en || v.bn || "")) : ""; }
-        var pal = vbThemePalette(vbHexOk(d.primary) ? d.primary : "#5433eb",
-          vbHexOk(d.bg) ? d.bg : "#ffffff", vbHexOk(d.text) ? d.text : "#000000");
+        var pal = vbThemePalette(vbHexOk(d.primary) ? d.primary : "#1a1a1a",
+          vbHexOk(d.bg) ? d.bg : "#faf8f5", vbHexOk(d.text) ? d.text : "#1a1a1a");
         var primary = pal.primary, bg = pal.canvas, text = pal.ink;
         var radius = Math.max(0, Math.min(28, Number(d.radius) || 0));
-        var fontDisp = '"' + d.font_display_bn + '","' + d.font_en + '",sans-serif';
-        var fontBody = bn ? '"' + d.font_ui_bn + '","' + d.font_en + '",sans-serif' : '"' + d.font_en + '","' + d.font_ui_bn + '",sans-serif';
+        var fontDisp = '"' + vbSafeFont(d.font_display_bn) + '","' + vbSafeFont(d.font_en) + '",sans-serif';
+        var fontBody = bn ? '"' + vbSafeFont(d.font_ui_bn) + '","' + vbSafeFont(d.font_en) + '",sans-serif' : '"' + vbSafeFont(d.font_en) + '","' + vbSafeFont(d.font_ui_bn) + '",sans-serif';
         var feat = czProducts.filter(function(p){ return p.active !== false && p.featured; });
         if (!feat.length) feat = czProducts.filter(function(p){ return p.active !== false; }).slice(0, 4);
         var trend = czProducts.filter(function(p){ return p.active !== false && p.trending; });
@@ -1006,7 +1062,7 @@
         function card(p){
           var off = p.old_price && p.old_price > p.price ? Math.round((1 - p.price / p.old_price) * 100) : 0;
           return '<div class="cz-pv-card" style="border-radius:' + radius + 'px;background:' + vbShade(bg, vbLum(bg) < 0.5 ? 7 : -4) + '">' +
-            (p.img ? '<img src="' + esc(p.img) + '" alt="' + esc(bn ? (p.name_bn || p.name_en) : (p.name_en || p.name_bn)) + '" />' : '<img alt="" />') +
+            (p.img ? '<img src="' + esc(vbSafeUrl(p.img)) + '" alt="' + esc(bn ? (p.name_bn || p.name_en) : (p.name_en || p.name_bn)) + '" />' : '<img alt="" />') +
             '<div class="cz-pv-cb">' +
             (p.badge ? '<span class="cz-pv-badge" style="background:' + primary + '">' + esc(p.badge) + '</span>' : (off ? '<span class="cz-pv-badge" style="background:' + primary + '">-' + bnDigits(off) + '%</span>' : "")) +
             '<strong>' + esc(bn ? (p.name_bn || p.name_en) : (p.name_en || p.name_bn)) + '</strong>' +
@@ -1016,7 +1072,7 @@
             '</div></div>';
         }
         var secHTML = {
-          hero: '<div class="cz-pv-photo"><img src="' + esc(vbHeroPhotoList(d)[0] || "assets/img-2.jpg") + '" alt="Viral Bazar hero photo" />' +
+          hero: '<div class="cz-pv-photo"><img src="' + esc(vbSafeUrl(vbHeroPhotoList(d)[0] || "assets/img-2.jpg")) + '" alt="Viral Bazar hero photo" />' +
             '<span style="background:linear-gradient(to bottom,transparent 38%,' + bg + ' 97%)"></span></div>' +
             '<div class="cz-pv-hero" style="border-radius:' + radius + 'px;background:linear-gradient(110deg,' + bg + ',' + vbShade(primary, -38) + ' 55%,' + primary + ');font-family:' + fontDisp + (d.hero_layout === "centered" ? ";text-align:center" : "") + '">' +
             '<h4>' + tx(t.hero_title) + '</h4>' +
@@ -1039,7 +1095,7 @@
         return '<div class="cz-phone" style="background:' + bg + ';color:' + text + ';font-family:' + fontBody + '">' +
           (t.show_announcement && t.announcement && (t.announcement.bn || t.announcement.en)
             ? '<div class="cz-pv-ann" style="background:' + primary + '">' + tx(t.announcement) + '</div>' : "") +
-          '<div class="cz-pv-head"><img src="' + esc(d.logo || "assets/img-1.png") + '" alt="Viral Bazar logo" /><strong style="font-family:' + fontDisp + '">' + (tx(sh.site_name) || "Viral Bazar") + '</strong>' +
+          '<div class="cz-pv-head"><img src="' + esc(vbSafeUrl(d.logo || "assets/img-1.png")) + '" alt="Viral Bazar logo" /><strong style="font-family:' + fontDisp + '">' + (tx(sh.site_name) || "Viral Bazar") + '</strong>' +
           '<span style="margin-left:auto;font-size:.74rem;opacity:.7">' + esc(sh.whatsapp || "") + '</span></div>' +
           '<div class="cz-pv-body">' + body +
           '<p style="font-size:.76rem;opacity:.65;line-height:1.6;margin:0">' + tx(sh.footer) + '</p>' +
@@ -1052,7 +1108,7 @@
         if (el) el.innerHTML = czPreviewHTML();
         if (typeof tcPaintPreview === "function") tcPaintPreview();
         var lp = document.getElementById("tcLogoPrev");
-        if (lp && czState) lp.src = czState.design.logo || "assets/img-1.png";
+        if (lp && czState) lp.src = vbSafeUrl(czState.design.logo) || "assets/img-1.png";
         var hp = document.getElementById("czHeroPrev");
-        if (hp && czState) hp.src = czEnsureHeroPhotos()[0] || "assets/img-2.jpg";
+        if (hp && czState) hp.src = vbSafeUrl(czEnsureHeroPhotos()[0]) || "assets/img-2.jpg";
       }

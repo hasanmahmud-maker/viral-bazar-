@@ -17,6 +17,35 @@ const SUPABASE_URL = "https://emrqjzazsrbmzhdnrdln.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_7YYBlUxakcBtbrF0hdEKVA_dl2UujK-";
 const SITE_ORIGIN = "https://viral-bazar.pages.dev";
 
+/* Security headers (2026-12-24 hardening). Set on EVERY worker
+   response because _headers may not apply to advanced-mode worker
+   responses; the policy mirrors the repo-root _headers file.
+   script-src has no 'unsafe-inline'/'unsafe-eval': the SSR payload
+   ships as a JSON data block read by the same-origin
+   00-ssr-bootstrap.js, never as an inline script. */
+const SECURITY_HEADERS = {
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' https://connect.facebook.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://emrqjzazsrbmzhdnrdln.supabase.co wss://emrqjzazsrbmzhdnrdln.supabase.co https://www.facebook.com https://www.google-analytics.com https://region1.google-analytics.com; frame-src https://www.facebook.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=(), display-capture=(), interest-cohort=()",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
+  "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+  "X-Permitted-Cross-Domain-Policies": "none",
+};
+
+function withSecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    headers.set(name, value);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 /* Image + cache optimization (2026-12-22): known-SKU product photos are
    served from Cloudflare static assets instead of Supabase Storage, so
    homepage visits no longer spend Supabase egress on the 23 posters.
@@ -252,16 +281,8 @@ function ssrInjection(data) {
     '<meta name="description" content="' + escHtml(desc) + '" data-vb-ssr="1" />',
     '<meta property="og:description" content="' + escHtml(desc) + '" data-vb-ssr="1" />',
     '<script type="application/ld+json" data-vb-ssr="1">' + jsonForScript(itemListJsonLd(products)) + "</script>",
-    "<script>window.__VB_API_BASE__=\"/api\";window.__VB_SSR__=" + jsonForScript(data) + ";" +
-    "(function(){var ssr=window.__VB_SSR__;if(!ssr||!window.fetch)return;var orig=window.fetch.bind(window);" +
-    "window.fetch=function(input,init){try{var u=typeof input==='string'?input:(input&&input.url)||'';" +
-    "var m=((init&&init.method)||(input&&input.method)||'GET').toUpperCase();" +
-    "if(m==='GET'&&u.indexOf('/rest/v1/')>-1){var rows=null;" +
-    "if(u.indexOf('/rest/v1/products')>-1)rows=ssr.products;" +
-    "else if(u.indexOf('/rest/v1/shop_settings')>-1)rows=ssr.shop_settings;" +
-    "else if(u.indexOf('/rest/v1/review_screenshots')>-1&&u.indexOf('status=eq.approved')>-1)rows=ssr.reviews;" +
-    "if(rows)return Promise.resolve(new Response(JSON.stringify(rows),{status:200,headers:{'Content-Type':'application/json'}}));}" +
-    "}catch(e){}return orig(input,init);};})();</script>",
+    '<script type="application/json" id="vb-ssr-data">' + jsonForScript(data) + "</script>",
+    '<script src="/assets/js/00-ssr-bootstrap.js?v=20261224-sec2"></script>',
   ].join("\n    ");
 }
 
@@ -353,9 +374,8 @@ async function serveProductPage(request, env, sku) {
     '<meta property="og:url" content="' + escHtml(url) + '" />',
     '<meta name="twitter:card" content="summary_large_image" />',
     '<script type="application/ld+json">' + jsonForScript(jsonLd) + "</script>",
-    "<script>window.__VB_API_BASE__=\"/api\";window.__VB_SSR_PRODUCT__=" + jsonForScript(product) +
-      ";if(!location.hash){history.replaceState(null,\"\",\"/product/" + encodeURIComponent(product.sku) +
-      "#product/" + encodeURIComponent(product.sku) + "\");}</script>",
+    '<script type="application/json" id="vb-ssr-data">' + jsonForScript({ product }) + "</script>",
+    '<script src="/assets/js/00-ssr-bootstrap.js?v=20261224-sec2"></script>',
   ].join("\n    ");
   html = html.replace(/<title>[^<]*<\/title>/, "");
   html = html.replace("</head>", "    " + head + "\n  </head>");
@@ -447,8 +467,7 @@ async function proxyRest(path, rewriteProducts) {
   }
 }
 
-export default {
-  async fetch(request, env, ctx) {
+async function route(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
 
@@ -520,5 +539,10 @@ export default {
     }
 
     return serveStaticAsset(request, env);
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    return withSecurityHeaders(await route(request, env, ctx));
   },
 };

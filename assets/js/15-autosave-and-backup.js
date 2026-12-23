@@ -1620,7 +1620,8 @@
           }
           if (act === "camp-export"){
             var custs = customersDerived();
-            var csv = "name,phone,email,orders,total_spent\n" + custs.map(function(c){ return '"' + String(c.name).replace(/"/g, '""') + '",' + c.phone + "," + (c.email || "") + "," + c.count + "," + c.spent; }).join("\n");
+            var csvCell = function(v){ var t = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+            var csv = "name,phone,email,orders,total_spent\n" + custs.map(function(c){ return [csvCell(c.name), csvCell(c.phone), csvCell(c.email || ""), Number(c.count) || 0, Number(c.spent) || 0].join(","); }).join("\n");
             var b = new Blob([csv], { type: "text/csv" });
             var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "viral-bazar-customers.csv"; document.body.appendChild(a); a.click(); a.remove();
             setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
@@ -1628,10 +1629,11 @@
           }
           if (act === "camp-send"){
             var msg = (document.getElementById("campMsg") || {}).value || "";
-            var link = el.getAttribute("data-link");
+            var link = el.getAttribute("data-link") || "";
+            if (!/^(https:\/\/wa\.me\/|mailto:)/i.test(link)) return;
             if (link.indexOf("wa.me") > -1) link += (link.indexOf("?") > -1 ? "&" : "?") + "text=" + encodeURIComponent(msg);
             else if (msg) link += "?body=" + encodeURIComponent(msg);
-            window.open(link, "_blank");
+            window.open(link, "_blank", "noopener,noreferrer");
             return;
           }
           if (act === "set-save"){
@@ -1769,7 +1771,7 @@
           if (e.target.id === "tm-photo-url"){
             var pv = document.getElementById("tmPhotoPrev");
             var sl = document.getElementById("tmPhotoSil");
-            if (pv){ pv.src = e.target.value.trim(); pv.style.display = e.target.value.trim() ? "" : "none"; }
+            if (pv){ pv.src = vbSafeUrl(e.target.value.trim()); pv.style.display = e.target.value.trim() ? "" : "none"; }
             if (sl) sl.style.display = e.target.value.trim() ? "none" : "";
             vbClearFieldError("tm-photo-url");
             return;

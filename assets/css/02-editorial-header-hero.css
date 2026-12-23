@@ -1,0 +1,387 @@
+/* ============================================================
+   Viral Bazar — 02-editorial-header-hero.css
+   SAME-TO-SAME reference UI (viral_bazaar_editorial_storefront__1.html):
+   the <style> block below is copied verbatim from Hasan's file —
+   hero Ken Burns + stagger, progress bars, marquee, slide-down
+   search, card hover, borderless buttons, cart drawer.
+   Tailwind utilities (CDN, reference config in index.html) carry
+   the exact layout/spacing/typography classes from the file.
+   Only the small functional extras after it are ours.
+   ============================================================ */
+html {
+  scroll-behavior: smooth;
+  background-color: #FAF8F5;
+  color: #1A1A1A;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: #FAF8F5;
+  overflow-x: hidden;
+}
+
+/* Bata-Style Hero Carousel Animation */
+@keyframes kenBurnsSlow {
+  0% { transform: scale(1.0); }
+  100% { transform: scale(1.09); }
+}
+
+.hero-slide {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 1s cubic-bezier(0.22, 1, 0.36, 1), visibility 1s ease;
+}
+
+.hero-slide.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.hero-slide.active .hero-bg {
+  animation: kenBurnsSlow 8.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+.hero-stagger {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-slide.active .hero-stagger {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.hero-slide.active .d-1 { transition-delay: 0.14s; }
+.hero-slide.active .d-2 { transition-delay: 0.28s; }
+.hero-slide.active .d-3 { transition-delay: 0.42s; }
+.hero-slide.active .d-4 { transition-delay: 0.56s; }
+
+/* Progress Bar Animation */
+@keyframes slideProgress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+.progress-fill.active {
+  animation: slideProgress 6s linear forwards;
+}
+.progress-fill.paused {
+  animation-play-state: paused;
+}
+
+/* Marquee Ticker */
+@keyframes marqueeScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 28s linear infinite;
+}
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* Bata-Style Search Overlay */
+#searchOverlay {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+}
+#searchOverlay.open {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Product Card Hover */
+.product-img-wrap img {
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.product-card:hover .product-img-wrap img {
+  transform: scale(1.06);
+}
+
+/* Borderless Neutral Buttons */
+.btn-cart {
+  background-color: #E8E2DA;
+  color: #1A1A1A;
+  border: none;
+  transition: background-color 0.25s ease, color 0.25s ease, transform 0.15s ease;
+}
+.btn-cart:hover {
+  background-color: #1A1A1A;
+  color: #FAF8F5;
+}
+
+.btn-order {
+  background-color: #2A2623;
+  color: #FAF8F5;
+  border: none;
+  transition: background-color 0.25s ease, color 0.25s ease, transform 0.15s ease;
+}
+.btn-order:hover {
+  background-color: #0F0F0F;
+  color: #FFFFFF;
+}
+
+.btn-cart-dark {
+  background-color: #2A2623;
+  color: #FAF8F5;
+  border: none;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+.btn-cart-dark:hover {
+  background-color: #FAF8F5;
+  color: #1A1A1A;
+}
+
+.btn-order-dark {
+  background-color: #FAF8F5;
+  color: #1A1A1A;
+  border: none;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+.btn-order-dark:hover {
+  background-color: #E8E2DA;
+  color: #141414;
+}
+
+/* Cart Drawer */
+#cartPanel {
+  transform: translateX(100%);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#cartDrawer.open #cartPanel {
+  transform: translateX(0);
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  
+
+/* ---------- functional extras in the same editorial language ---------- */
+body{font-size:16px;line-height:1.5}
+html[lang="bn"] body{font-family:"Hind Siliguri","Inter",sans-serif}
+html[lang="bn"] .font-serif{font-family:"Hind Siliguri",serif}
+/* our logo artwork inside the reference pill */
+.vb-logo-img{object-fit:cover;object-position:top center;border-radius:999px;background:#fff}
+/* BN/EN toggle, reference micro-type */
+.lang-toggle{display:inline-flex;align-items:center;gap:.35rem;font-size:11px;font-weight:600;letter-spacing:.08em}
+.lang-toggle button{padding:.3rem .1rem;color:#8B7E74;text-transform:uppercase}
+.lang-toggle button.on{color:#1A1A1A;border-bottom:1px solid #1A1A1A}
+.lang-sep{width:1px;height:12px;background:#E5DFD7}
+@media(max-width:639px){.lang-toggle{display:none}}
+/* filter pills rendered by the catalog code = reference pills */
+#filters button{padding:.375rem .875rem;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;transition:background-color .2s,color .2s;background:#F3EFEA;color:#1A1A1A;display:inline-flex;gap:.4rem;align-items:center}
+#filters button:hover{background:#E8E2DA}
+#filters button.on{background:#1A1A1A;color:#FAF8F5}
+.vb2-count{font-size:10px;opacity:.65}
+.sortbox{display:inline-flex;align-items:center;gap:.5rem}
+.sortbox select{width:auto;padding:.375rem 1.6rem .375rem .7rem;background:#F3EFEA;border:none;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.05em;color:#1A1A1A}
+.vb2-facets{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;padding:.9rem 0;border-top:1px solid #E5DFD7;border-bottom:1px solid #E5DFD7;margin-bottom:2.25rem}
+.vb2-lab{font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#8B7E74}
+.vb2-chip{padding:.42rem .9rem;border:1px solid #E5DFD7;border-radius:999px;font-size:.8rem;transition:border-color .2s,background .2s,color .2s}
+.vb2-chip:hover{border-color:#1A1A1A}
+.vb2-chip.on{background:#1A1A1A;color:#FAF8F5;border-color:#1A1A1A}
+.vb2-n{font-size:.72rem;opacity:.65}
+.vb2-price{display:inline-flex;align-items:center;gap:.45rem}
+.vb2-price input{width:6.2rem;padding:.42rem .6rem;font-size:.82rem;background:#fff;border:1px solid #E5DFD7}
+.vb2-brand{width:auto;padding:.42rem 1.8rem .42rem .7rem;font-size:.82rem;background:#fff;border:1px solid #E5DFD7}
+.vb2-clear{font-size:.8rem;font-weight:600;color:#E61E14;padding:.42rem .4rem}
+.search-note{font-size:.9rem;color:#8B7E74;margin-bottom:1.4rem}
+.search-note button{font-weight:600;color:#1A1A1A;border-bottom:1px solid #1A1A1A;padding:0}
+.vb2-more{text-align:center;margin-top:2.75rem}
+.vb2-more button{padding:.85rem 2.4rem;background:#E8E2DA;color:#1A1A1A;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;transition:background .25s,color .25s}
+.vb2-more button:hover{background:#1A1A1A;color:#FAF8F5}
+.vb2-more span{display:block;font-size:.8rem;color:#8B7E74;margin-top:.7rem}
+.empty-note{grid-column:1/-1;text-align:center;color:#8B7E74;font-size:.9rem;padding:3rem 1rem}
+.swatches{display:flex;gap:.4rem;margin:-.6rem 0 .9rem}
+.sw{width:18px;height:18px;border-radius:999px;border:1px solid #D8D0C4;padding:0}
+.sw.on{outline:2px solid #1A1A1A;outline-offset:2px}
+.oos{position:absolute;left:0;right:0;bottom:0;z-index:2;background:rgba(20,20,20,.78);color:#FAF8F5;font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;text-align:center;padding:.45rem}
+.ph{display:flex;align-items:center;justify-content:center;background:#F3EFEA;color:#8B7E74;font-family:"Playfair Display",serif;font-style:italic;width:100%;height:100%;min-height:8rem}
+/* typeahead sits under the reference search row */
+.vb2-suggest{position:absolute;top:calc(100% + .9rem);left:0;right:0;background:#fff;border:1px solid #E5DFD7;box-shadow:0 18px 44px rgba(26,26,26,.16);z-index:5;max-height:22rem;overflow-y:auto}
+.vb2-sug-item{display:flex;align-items:center;gap:.85rem;width:100%;text-align:left;padding:.6rem .8rem;transition:background .15s}
+.vb2-sug-item:hover,.vb2-sug-item.on{background:#F3EFEA}
+.vb2-sug-item img{width:44px;height:44px;object-fit:cover;background:#F3EFEA;flex-shrink:0}
+.vb2-sug-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.vb2-sug-name{font-size:.88rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vb2-sug-meta{font-size:.75rem;color:#8B7E74}
+.vb2-sug-price{font-size:.88rem;font-weight:600}
+.vb2-sug-all{justify-content:center;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;padding:.8rem;border-top:1px solid #E5DFD7}
+/* trust strip icons */
+.svc-ic{display:flex;justify-content:center;color:#2A2623;margin-bottom:.75rem}
+.svc-ic svg{width:24px;height:24px}
+/* mobile menu submenus (categories / brands) */
+.vb-sub{display:none;padding:.2rem 0 .4rem 1rem}
+.vb-sub.open{display:block}
+.vb-sub button{display:block;padding:.3rem 0;font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;text-align:left}
+#mobileMenu .mm-extra{border-top:1px solid #E5DFD7;margin-top:.6rem;padding-top:.9rem;display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;align-items:center}
+#mobileMenu .mm-extra .lang-toggle{display:inline-flex}
+/* floating Messenger + WhatsApp */
+.wa-float{position:fixed;right:1rem;z-index:99;width:52px;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;background:#1FA855;box-shadow:0 18px 44px rgba(26,26,26,.16);transition:transform .2s,background .2s;bottom:calc(1rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.wa-float:hover{transform:scale(1.06);background:#178A44}
+.msg-float{background:#2A2623;bottom:calc(4.8rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.msg-float:hover{background:#141414}
+.msg-float .msg-bolt{fill:#2A2623}
+@media(min-width:900px){.wa-float{right:1.5rem;bottom:1.5rem}.msg-float{bottom:5.4rem}}
+@media(max-width:767px){.wa-float,.msg-float{width:46px;height:46px;right:.8rem}.wa-float svg,.msg-float svg{width:22px;height:22px}}
+/* announcement bar (customizer, off by default) */
+#vbAnnounce{display:none;background:#141414;color:#FAF8F5;text-align:center;font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;padding:.55rem 1rem}
+#vbAnnounce.show{display:block}
+.vb-sec-hidden{display:none!important}
+@media(prefers-reduced-motion:reduce){
+  .hero-slide.active .hero-bg,.marquee-track,.progress-fill.active{animation:none!important}
+  .hero-stagger{transition:none;opacity:1;transform:none}
+}
+
+/* Inactive hero slides: keep the reference 1s fade, but remove their
+   controls from tab order / hit testing once faded out. */
+.hero-slide { transition: opacity 1s ease-in-out, visibility 0s linear 1s; }
+.hero-slide.active { transition: opacity 1s ease-in-out, visibility 0s; }
+.hero-slide:not(.active) { visibility: hidden; }
+/* Tighter mascot crop inside the reference logo pill. */
+.vb-logo-art { object-position: 16% 6%; transform: scale(1.55); }
+/* Hero photos are real <img> layers (JPG), painted immediately on load —
+   never dependent on background-image decoding or animation state. */
+.hero-bg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+.hero-bg-shade{position:absolute;inset:0}
+/* Typeahead flows inside the search overlay instead of covering results. */
+#searchOverlay .vb2-suggest, .search-overlay .vb2-suggest { position: static; margin-top: .9rem; box-shadow: none; }
+
+/* Three-dot (⋮) overflow menu in the editorial header — same paper /
+   ink / tracked-uppercase language as the reference chrome. */
+.vb-dots-wrap{position:relative;display:flex}
+.vb-dots-menu{position:absolute;top:calc(100% + 12px);right:-4px;z-index:60;width:min(264px,calc(100vw - 24px));background:var(--card);color:var(--ink);border:1px solid var(--border-soft);box-shadow:var(--shadow-md);padding:.55rem 0}
+.vb-dots-menu[hidden]{display:none}
+.vb-dots-menu>button{display:block;width:100%;text-align:left;padding:.62rem 1.15rem;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);background:none;border:0;cursor:pointer;transition:background .15s,color .15s}
+.vb-dots-menu>button:hover,.vb-dots-menu>button:focus-visible{background:var(--surface);color:var(--taupe);outline:none}
+.vb-dots-sep{height:1px;background:var(--border-soft);margin:.5rem 1.15rem}
+.vb-dots-row{display:flex;align-items:center;justify-content:space-between;padding:.45rem 1.15rem;font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.vb-dots-row .lang-toggle{display:inline-flex}
+
+/* ============================================================
+   Menubar — Fabrilife reference style (2026-12-23, Hasan):
+   thin black announcement bar with small centred gold text,
+   then a clean cream bar: small uppercase letter-spaced nav
+   links left, logo dead centre, underlined Search + plain
+   location/account/wishlist/cart icons right, ⋮ kept.
+   Hairline borders, generous spacing, no pills/shadows on
+   the chrome itself (logo pill stays, flattened).
+   ============================================================ */
+:root{--header-h:68px}
+
+/* --- announcement bar --- */
+#vbAnnounce{
+  background:#161210;color:#EBC79C;
+  font-size:12.5px;font-weight:600;letter-spacing:.01em;
+  text-transform:none;line-height:1.35;text-align:center;
+  padding:.55rem 1rem;min-height:37px;
+  align-items:center;justify-content:center;
+  gap:.35rem .95rem;flex-wrap:wrap;
+}
+#vbAnnounce.show{display:flex}
+#vbAnnounce>span{white-space:nowrap}
+#vbAnnounce .ann-sep{opacity:.5;font-weight:400}
+@media(max-width:1023px){#vbAnnounce .ann-wide{display:none}}
+/* one thin line on phones: COD only (WhatsApp button floats) */
+@media(max-width:639px){
+  #vbAnnounce{font-size:11.5px;padding:.5rem .75rem;min-height:34px;gap:.2rem .7rem;flex-wrap:nowrap}
+  #vbAnnounce .ann-wa{display:none}
+}
+
+/* --- menubar frame --- */
+.vb-menubar{
+  background:color-mix(in srgb,var(--paper) 96%,transparent);
+  border-bottom:1px solid var(--border-soft);
+  color:var(--ink);
+}
+.vb-menubar-in{
+  display:grid;grid-template-columns:1fr auto 1fr;
+  align-items:center;column-gap:.75rem;
+  height:68px;padding-left:2.5rem;padding-right:2.5rem;
+}
+@media(max-width:1023px){.vb-menubar-in{padding-left:1.5rem;padding-right:1.5rem}}
+/* logo dead centre on desktop, whatever the side widths */
+@media(min-width:1280px){.vb-menubar-in{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}}
+@media(max-width:639px){.vb-menubar-in{height:58px;padding-left:.85rem;padding-right:.85rem;column-gap:.4rem}}
+
+/* --- left nav links --- */
+.vb-menubar-nav{justify-self:start;gap:1rem;font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--ink)}
+.vb-menubar-nav a{white-space:nowrap;padding:.4rem 0;color:var(--ink)}
+.vb-menubar-nav a:hover{color:var(--taupe)}
+@media(min-width:1440px){.vb-menubar-nav{gap:1.55rem;font-size:11.5px}}
+
+/* --- centre logo (ours, flattened to sit like the reference) --- */
+.vb-menubar-logo{justify-self:center}
+.vb-menubar-logo .vb-logo-pill{
+  box-shadow:none;border:1px solid var(--border-soft);
+  height:44px;padding:.3rem .9rem .3rem .55rem;gap:.45rem;
+}
+.vb-menubar-logo:hover .vb-logo-pill{transform:none}
+.vb-menubar-logo .vb-logo-img{width:34px;height:34px}
+.vb-menubar-logo .vb-logo-name{font-size:19.5px}
+.vb-menubar-logo .vb-logo-sub{font-size:7.5px;letter-spacing:.3em}
+@media(max-width:639px){
+  .vb-menubar-logo .vb-logo-pill{height:40px;padding:.25rem .7rem .25rem .45rem}
+  .vb-menubar-logo .vb-logo-img{width:29px;height:29px}
+  .vb-menubar-logo .vb-logo-name{font-size:17px}
+  .vb-menubar-logo .vb-logo-sub{font-size:7px}
+}
+
+/* --- right side: underlined search + plain icons --- */
+.vb-menubar-actions{justify-self:end;gap:.3rem}
+.vb-menubar .vb-menubar-icon{
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:.5rem;color:var(--ink);background:transparent;border-radius:999px;
+}
+.vb-menubar .vb-menubar-icon:hover{color:var(--taupe);background:transparent}
+.vb-menubar .vb-menubar-icon svg{width:19px;height:19px}
+#vbBurger{justify-self:start;margin-left:-.5rem}
+#vbBurger svg{width:20px;height:20px}
+@media(min-width:1280px){.vb-menubar #vbBurger{display:none}}
+@media(max-width:639px){.vb-menubar .vb-menubar-icon{padding:.42rem}}
+
+.vb-menubar .vb-menubar-search{display:none}
+@media(min-width:1024px){
+  .vb-menubar .vb-menubar-search{
+    display:flex;align-items:center;gap:.55rem;width:180px;
+    padding:0 0 .5rem;margin-right:.65rem;
+    border-bottom:1px solid color-mix(in srgb,var(--ink) 55%,transparent);
+    font-size:13px;color:var(--taupe);text-align:left;white-space:nowrap;
+    transition:color .2s,border-color .2s;
+  }
+  .vb-menubar .vb-menubar-search svg{width:15px;height:15px;color:color-mix(in srgb,var(--ink) 75%,transparent)}
+  .vb-menubar .vb-menubar-search:hover{color:var(--ink);border-bottom-color:var(--ink)}
+  .vb-menubar .vb-menubar-search-icon{display:none}
+}
+@media(min-width:1280px){.vb-menubar .vb-menubar-search{width:196px}}
+@media(min-width:1440px){.vb-menubar .vb-menubar-search{width:240px;margin-right:1rem}}
+
+/* language + location join the bar only where there is room;
+   both stay reachable via the ⋮ menu / mobile menu below that */
+.vb-menubar-actions>.lang-toggle{display:none;margin:0 .4rem}
+.vb-menubar .vb-menubar-loc{display:none}
+@media(min-width:1280px){
+  .vb-menubar-actions>.lang-toggle{display:inline-flex}
+  .vb-menubar .vb-menubar-loc{display:inline-flex}
+}
+.vb-menubar .vb-menubar-account{display:inline-flex}
+@media(max-width:639px){.vb-menubar .vb-menubar-wish{display:none}}
+
+/* --- mobile menu: same clean list language --- */
+.vb-mobile-menu{
+  background:var(--paper);color:var(--ink);
+  border-top:1px solid var(--border-soft);
+  padding:.6rem 1.25rem 1.15rem;
+  font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+}
+.vb-mobile-menu>a,.vb-mobile-menu>button{
+  display:block;width:100%;text-align:left;white-space:nowrap;
+  padding:.72rem 0;border-bottom:1px solid var(--border-soft);
+}
+.vb-mobile-menu .mm-extra{border-top:none;margin-top:.85rem}

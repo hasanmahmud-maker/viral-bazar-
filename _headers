@@ -1,11 +1,18 @@
-/assets/card/*
-  Cache-Control: public, max-age=31536000, immutable
-
-/assets/css/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
-/assets/js/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
-/assets/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+# Viral Bazar — security headers for Cloudflare Pages (live deploy).
+# The preview iframe ignores some of these; they take effect on
+# viral-bazar.pages.dev when this file ships at the site root.
+# style-src keeps 'unsafe-inline' because the design uses style
+# attributes in markup and JS-rendered HTML strings throughout.
+# script-src has NO 'unsafe-inline' and NO 'unsafe-eval': all JS is
+# same-origin classic scripts (PDF libs bundled locally), plus the
+# optional Facebook Pixel / Google Analytics loaders, which only
+# activate when the admin enters an ID in shop settings.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://connect.facebook.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://emrqjzazsrbmzhdnrdln.supabase.co wss://emrqjzazsrbmzhdnrdln.supabase.co https://www.facebook.com https://www.google-analytics.com https://region1.google-analytics.com; frame-src https://www.facebook.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=(), display-capture=(), interest-cohort=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  X-Permitted-Cross-Domain-Policies: none

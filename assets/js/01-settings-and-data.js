@@ -391,7 +391,28 @@
       function prodById(id){ return PRODUCTS.find(function(x){ return x.id == id || (x.sku && String(x.sku) === String(id)); }); }
       function pname(p){ return lang === "bn" ? (p.name_bn || p.name_en || "") : (p.name_en || p.name_bn || ""); }
       function pdesc(p){ return lang === "bn" ? (p.desc_bn || p.desc_en || "") : (p.desc_en || p.desc_bn || ""); }
-      function esc(str){ return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
+      function esc(str){ return String(str == null ? "" : str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+      /* URL allowlist for DB/user-supplied href/src values: blocks
+         javascript:, data:text/html, vbscript: and control-char tricks.
+         Relative paths, https/http, tel, mailto, blob: and raster
+         data:image URLs (admin photo upload preview) pass through. */
+      function vbSafeUrl(u){
+        var s = String(u == null ? "" : u).trim();
+        if (!s) return "";
+        if (/[\u0000-\u0020\u007f]/.test(s)) return "";
+        if (/^(https?:|tel:|mailto:|blob:)/i.test(s)) return s;
+        if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(s)) return s;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return "";
+        if (/^\/\//.test(s)) return "https:" + s;
+        return s;
+      }
+      /* Font-family names come from theme settings (DB): keep only
+         letters/digits/spaces/hyphens so a value can never break out
+         of a style attribute or inject extra CSS declarations. */
+      /* Colour values from DB/cart go into style attributes: only a
+         plain #rgb/#rrggbb may pass, anything else falls back. */
+      function vbSafeHex(v, fb){ var t = String(v == null ? "" : v).trim(); return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(t) ? t : (fb || "#999999"); }
+      function vbSafeFont(v){ return String(v == null ? "" : v).replace(/[^\p{L}\p{N} -]/gu, "").trim().slice(0, 60); }
 
       var ICONS = {
         plus: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',

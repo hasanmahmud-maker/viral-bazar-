@@ -26,7 +26,7 @@
           return rows.filter(function(r){ return r.items.length; }).map(function(r){
             var tiles = r.items.map(function(p){
               var thumbs = r.items.filter(function(x){ return x.id !== p.id && productCardImage(x); }).slice(0,3)
-                .map(function(x){ return '<img src="' + esc2(productCardImage(x)) + '" alt="' + esc2(pname(x)) + '" width="600" height="600" loading="lazy" decoding="async" />'; }).join("");
+                .map(function(x){ return '<img src="' + esc2(vbSafeUrl(productCardImage(x))) + '" alt="' + esc2(pname(x)) + '" width="600" height="600" loading="lazy" decoding="async" />'; }).join("");
               return '<article class="dept-tile">' +
                 '<button type="button" class="dt-media-btn" data-dept-qv="' + esc2(p.id) + '" aria-label="' + esc2(pname(p)) + '"><span class="dt-media" style="display:block">' + (productCardImage(p) ? '<img src="' + esc2(productCardImage(p)) + '" alt="' + esc2(pname(p)) + '" width="600" height="600" loading="lazy" decoding="async" />' : '<span class="ph">' + esc2(catLabel(p.cat)) + '</span>') + '</span></button>' +
                 '<button type="button" class="dt-name-btn" data-dept-qv="' + esc2(p.id) + '"><span class="dt-name">' + esc2(pname(p)) + '</span></button>' +
@@ -119,7 +119,7 @@
           var id = o.order_code || o.id || "";
           var cur = orderCourier(o), trk = orderTracking(o);
           var opts = COURIERS.map(function(c){
-            return '<option value="' + c.id + '"' + (cur === c.id ? " selected" : "") + '>' + c.name + '</option>';
+            return '<option value="' + esc2(c.id) + '"' + (cur === c.id ? " selected" : "") + '>' + esc2(c.name) + '</option>';
           }).join("");
           return '<div class="courier-cell"><strong>' + esc2(cur ? courierName(cur) : T("কুরিয়ার বেছে নিন","Choose courier")) + '</strong>' +
             '<span>' + esc2(T("ট্র্যাকিং: ","Tracking: ") + (trk || "—")) + '</span><br>' +

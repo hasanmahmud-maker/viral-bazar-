@@ -284,7 +284,7 @@
         var rows = activeItems().map(function(it){
           var pr = prodById(it.id);
           var vt = itemVariantText(it);
-          return '<div class="sum-item"><span>' + esc(pname(pr)) + '<br><span style="color:var(--muted);font-size:.85rem">' + (it.colour_hex ? '<span class="var-dot" style="background:' + esc(it.colour_hex) + '"></span>' : '') + (vt ? esc(vt) + ' · ' : '') + s("qty_lbl") + ' ' + bnDigits(it.qty) + '</span></span><strong>' + taka(pr.price * it.qty) + '</strong></div>';
+          return '<div class="sum-item"><span>' + esc(pname(pr)) + '<br><span style="color:var(--muted);font-size:.85rem">' + (it.colour_hex ? '<span class="var-dot" style="background:' + vbSafeHex(it.colour_hex) + '"></span>' : '') + (vt ? esc(vt) + ' · ' : '') + s("qty_lbl") + ' ' + bnDigits(it.qty) + '</span></span><strong>' + taka(pr.price * it.qty) + '</strong></div>';
         }).join("");
         var del = deliveryChargeFor(d ? d.district : "");
         var subT = activeSubtotal(), discT = couponDiscountFor(subT);
@@ -473,8 +473,8 @@
           '<div class="confirm-actions">' +
           '<button type="button" class="btn btn-primary" id="confirmInvoice">' + s("invoice_btn") + '</button>' +
           '<button type="button" class="btn btn-outline" id="confirmInvoicePdf">' + s("invoice_pdf_btn") + '</button>' +
-          '<a class="btn" style="background:var(--wa);color:#fff" href="' + waUrl + '" target="_blank" rel="noreferrer">' + s("send_wa") + '</a>' +
-          '<a class="btn btn-outline" href="tel:+8801325252615">' + s("call_us") + ': ' + SETTINGS.whatsapp_display + '</a>' +
+          '<a class="btn" style="background:var(--wa);color:#fff" href="' + esc(vbSafeUrl(waUrl)) + '" target="_blank" rel="noreferrer">' + s("send_wa") + '</a>' +
+          '<a class="btn btn-outline" href="tel:+8801325252615">' + s("call_us") + ': ' + esc(SETTINGS.whatsapp_display) + '</a>' +
           '<button type="button" class="btn btn-primary" id="confirmContinue">' + s("continue_shopping") + '</button></div>';
         document.getElementById("confirmWrap").classList.add("show"); syncDrawerA11y();
         document.getElementById("confirmContinue").addEventListener("click", closeConfirm);

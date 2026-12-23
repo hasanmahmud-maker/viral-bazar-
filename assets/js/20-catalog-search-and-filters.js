@@ -429,7 +429,7 @@
           (inStock(p) ? "" : " · " + T("স্টক শেষ", "Out of stock")) +
           (isPreorder(p) ? " · " + T("প্রি-অর্ডার", "Pre-order") : "");
         return '<button type="button" class="vb2-sug-item' + (i === active ? " on" : "") + '" role="option" data-vb2-sug="' + escHtml(p.id) + '">' +
-          (productCardImage(p) ? '<img src="' + escHtml(productCardImage(p)) + '" alt="" width="600" height="600" loading="lazy" decoding="async" />' : "") +
+          (productCardImage(p) ? '<img src="' + escHtml(vbSafeUrl(productCardImage(p))) + '" alt="" width="600" height="600" loading="lazy" decoding="async" />' : "") +
           '<span class="vb2-sug-tx"><span class="vb2-sug-name">' + escHtml(name) + '</span>' +
           '<span class="vb2-sug-meta">' + escHtml(meta) + "</span></span>" +
           '<span class="vb2-sug-price">' + (typeof taka === "function" ? taka(p.price) : "৳" + p.price) + "</span></button>";

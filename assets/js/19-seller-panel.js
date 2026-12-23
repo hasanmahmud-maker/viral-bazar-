@@ -502,7 +502,7 @@
           var phone = orderCustPhone(o);
           actions += (phone ? '<a class="adm-btn ghost" href="tel:+88' + escS(phone.replace(/[^0-9]/g, "").replace(/^880/, "")) + '">' +
               T("কল করুন", "Call") + '</a>' +
-            '<a class="adm-btn ghost" target="_blank" rel="noreferrer" href="' + escS(waCustomerLink(o)) + '">WhatsApp</a>' : "") +
+            '<a class="adm-btn ghost" target="_blank" rel="noreferrer" href="' + escS(vbSafeUrl(waCustomerLink(o))) + '">WhatsApp</a>' : "") +
             (phone ? '<button type="button" class="adm-btn ghost" data-fraud-order="' + escS(id) + '"' +
               (state.fraudBusy === normalizePhone(phone) ? " disabled" : "") + '>' +
               (state.fraudBusy === normalizePhone(phone) ? T("চেক হচ্ছে…", "Checking…") : T("ফ্রড চেক", "Fraud Check")) + '</button>' : "") +

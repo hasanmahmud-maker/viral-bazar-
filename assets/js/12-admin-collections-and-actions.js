@@ -48,7 +48,7 @@
         h += '<div class="adm-card" style="margin-top:1rem"><div class="ch"><h3>' + (ep ? L("এডিট করুন", "Edit item") : L("নতুন যোগ করুন", "Add new")) + '</h3>' + (ep ? '<a data-act="coll-cancel" data-coll="' + name + '">' + L("বাতিল", "Cancel") + '</a>' : '') + '</div><div class="adm-form-grid">' +
           cfg.fields.map(function(f){
             var val = ep ? (ep[f.k] != null ? ep[f.k] : "") : "";
-            if (f.type === "check") return '<div class="adm-field"><label style="display:flex;gap:.5rem;align-items:center;cursor:pointer"><input type="checkbox" id="cf-' + name + '-' + f.k + '" ' + (val ? "checked" : "") + ' style="width:1.1rem;height:1.1rem;accent-color:#5433eb" /> ' + (lang === "bn" ? f.bn : f.en) + '</label></div>';
+            if (f.type === "check") return '<div class="adm-field"><label style="display:flex;gap:.5rem;align-items:center;cursor:pointer"><input type="checkbox" id="cf-' + name + '-' + f.k + '" ' + (val ? "checked" : "") + ' style="width:1.1rem;height:1.1rem;accent-color:#1a1a1a" /> ' + (lang === "bn" ? f.bn : f.en) + '</label></div>';
             if (f.type === "select") return '<div class="adm-field"><label>' + (lang === "bn" ? f.bn : f.en) + '</label><select id="cf-' + name + '-' + f.k + '">' + (f.options || []).map(function(o){ return '<option value="' + esc(o[0]) + '"' + (String(val) === String(o[0]) ? " selected" : "") + '>' + esc(lang === "bn" ? o[1] : o[2]) + '</option>'; }).join("") + '</select></div>';
             if (f.type === "area") return '<div class="adm-field full"><label>' + (lang === "bn" ? f.bn : f.en) + '</label><textarea id="cf-' + name + '-' + f.k + '" rows="3">' + esc(val) + '</textarea></div>';
             return '<div class="adm-field"><label>' + (lang === "bn" ? f.bn : f.en) + '</label><input id="cf-' + name + '-' + f.k + '" type="' + (f.type || "text") + '" value="' + esc(val) + '" /></div>';
@@ -157,7 +157,7 @@
           f("cp-limit", L("ব্যবহারের সীমা (খালি = অসীম)", "Usage limit (blank = unlimited)"), ep ? ep.usage_limit : "", "number") +
           '<div class="adm-field"><label style="display:flex;gap:.5rem;align-items:center;cursor:pointer">' +
             '<input type="checkbox" id="cp-active" ' + (!ep || ep.active ? "checked" : "") +
-            ' style="width:1.1rem;height:1.1rem;accent-color:#5433eb" /> ' + L("সক্রিয় (কাস্টমার ব্যবহার করতে পারবেন)", "Active (customers can use it)") + "</label></div>" +
+            ' style="width:1.1rem;height:1.1rem;accent-color:#1a1a1a" /> ' + L("সক্রিয় (কাস্টমার ব্যবহার করতে পারবেন)", "Active (customers can use it)") + "</label></div>" +
           '</div><button type="button" class="adm-btn" data-act="coupon-save" style="margin-top:1rem">' +
           (ep ? L("কুপন আপডেট করুন", "Update coupon") : L("কুপন তৈরি করুন", "Create coupon")) + "</button></div>";
         h += '<div class="adm-card" style="margin-top:.9rem"><div class="adm-table-wrap"><table class="adm-table"><thead><tr>' +
@@ -413,8 +413,8 @@
           var note = String(r.note || "").trim();
           return '<article class="adm-rr-card">' +
             (safeUrl
-              ? '<a href="' + esc(safeUrl) + '" target="_blank" rel="noopener">' +
-                '<img src="' + esc(safeUrl) + '" alt="' + esc(L("ক্রেতার রিভিউ ছবি", "Customer review photo")) + '" loading="lazy" /></a>'
+              ? '<a href="' + esc(vbSafeUrl(safeUrl)) + '" target="_blank" rel="noopener">' +
+                '<img src="' + esc(vbSafeUrl(safeUrl)) + '" alt="' + esc(L("ক্রেতার রিভিউ ছবি", "Customer review photo")) + '" loading="lazy" /></a>'
               : hasImg
                 ? '<div class="adm-empty">' + L("ছবির লিংকটি নিরাপদ নয় — দেখানো হয়নি। বাতিল করে দিন।",
                                               "Unsafe image link — not shown. Please reject this review.") + '</div>'
@@ -557,7 +557,7 @@
             "Design Preview — demo cards. You can try editing here, but nothing is saved. Log in to add real details.") + '</span></div>';
         h += '<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:.9rem">' +
           '<span class="team-silhouette" id="tmPhotoSil"' + (m.photo_url ? ' style="display:none"' : "") + '>' + TEAM_ICONS.person + '</span>' +
-          '<img class="tm-photo-prev" id="tmPhotoPrev" src="' + esc(m.photo_url) + '" alt="' + esc(L("টিম মেম্বারের ছবি", "Team member photo")) + '"' + (m.photo_url ? "" : ' style="display:none"') + ' />' +
+          '<img class="tm-photo-prev" id="tmPhotoPrev" src="' + esc(vbSafeUrl(m.photo_url)) + '" alt="' + esc(L("টিম মেম্বারের ছবি", "Team member photo")) + '"' + (m.photo_url ? "" : ' style="display:none"') + ' />' +
           '<div class="adm-field" style="flex:1;min-width:14rem;margin:0"><label for="tm-photo-file">' + L("ছবি আপলোড", "Upload photo") + '</label>' +
           '<input type="file" id="tm-photo-file" class="cz-file" accept="image/*" /></div></div>';
         h += '<div class="adm-form-grid">' +
@@ -617,7 +617,7 @@
                      .filter(Boolean).join(" · ");
           return '<div class="team-adm-row">' +
             (m.photo_url
-              ? '<img class="team-adm-thumb" src="' + esc(m.photo_url) + '" alt="' + esc(nm) + '" />'
+              ? '<img class="team-adm-thumb" src="' + esc(vbSafeUrl(m.photo_url)) + '" alt="' + esc(nm) + '" />'
               : '<span class="team-silhouette sm">' + TEAM_ICONS.person + '</span>') +
             '<div class="team-adm-mid"><strong>' + esc(nm || L("খালি কার্ড — নাম বসানো হয়নি", "Blank card — no name yet")) + '</strong>' +
             (admPreview ? ' <span class="vb-tag">DEMO</span>' : "") +

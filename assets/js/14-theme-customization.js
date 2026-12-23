@@ -35,7 +35,7 @@
       }
       function tcProductCard(p){
         return '<article class="tc-card tc-ed">' + tcPencil("product:" + p.id, L("পণ্য", "Product") + " — " + (tcPreviewLang() === "bn" ? (p.name_bn || p.name_en) : (p.name_en || p.name_bn))) +
-          (p.img ? '<img src="' + esc(p.img) + '" alt="' + tcName(p) + '" loading="lazy" />' : '<img alt="" />') +
+          (p.img ? '<img src="' + esc(vbSafeUrl(p.img)) + '" alt="' + tcName(p) + '" loading="lazy" />' : '<img alt="" />') +
           '<div class="tc-card-body"><span class="tc-cat-lab">' + esc(tcCatName(p.cat)) + '</span>' +
           '<strong>' + tcName(p) + '</strong>' +
           '<div class="tc-price">' + tcMoney(p.price) + (p.old_price && p.old_price > p.price ? '<s>' + tcMoney(p.old_price) + '</s>' : "") + '</div></div></article>';
@@ -56,12 +56,12 @@
         if (!czState) return "";
         var d = czState.design, t = czState.texts, sh = czState.shop;
         var bn = tcPreviewLang() === "bn";
-        var pal = vbThemePalette(vbHexOk(d.primary) ? d.primary : "#5433eb",
-          vbHexOk(d.bg) ? d.bg : "#ffffff", vbHexOk(d.text) ? d.text : "#000000");
+        var pal = vbThemePalette(vbHexOk(d.primary) ? d.primary : "#1a1a1a",
+          vbHexOk(d.bg) ? d.bg : "#faf8f5", vbHexOk(d.text) ? d.text : "#1a1a1a");
         var radius = Math.max(0, Math.min(28, Number(d.radius) || 0));
-        var fontDisp = '"' + d.font_display_bn + '","' + d.font_en + '",sans-serif';
-        var fontBody = bn ? '"' + d.font_ui_bn + '","' + d.font_en + '",sans-serif'
-                          : '"' + d.font_en + '","' + d.font_ui_bn + '",sans-serif';
+        var fontDisp = '"' + vbSafeFont(d.font_display_bn) + '","' + vbSafeFont(d.font_en) + '",sans-serif';
+        var fontBody = bn ? '"' + vbSafeFont(d.font_ui_bn) + '","' + vbSafeFont(d.font_en) + '",sans-serif'
+                          : '"' + vbSafeFont(d.font_en) + '","' + vbSafeFont(d.font_ui_bn) + '",sans-serif';
         var style = '--tc-bg:' + pal.canvas + ';--tc-surface:' + pal.surface + ';--tc-soft:' + pal.soft +
           ';--tc-ink:' + pal.ink + ';--tc-muted:' + pal.muted + ';--tc-line:' + pal.line +
           ';--tc-primary:' + pal.primary + ';--tc-primary-soft:' + pal.primarySoft +
@@ -81,9 +81,9 @@
           '<div class="tc-ed"><div class="tc-search"><span>' + tcTx(t.search_ph) + '</span><b>' + tcTx(t.search_btn) + '</b></div>' +
           '<div class="tc-chips"><span class="on">' + tcTx(t.chip_all) + '</span><span>' + tcTx(t.chip_home) + '</span><span>' + tcTx(t.chip_games) + '</span><span>' + tcTx(t.chip_decor) + '</span><span>' + tcTx(t.chip_deals) + '</span></div>' +
           tcPencil("search_chips", L("সার্চ ও ক্যাটাগরি চিপ", "Search & category chips")) + '</div>' +
-          '<figure class="tc-hero-photo tc-ed" style="margin-left:0;margin-right:0"><img src="' + esc(vbHeroPhotoList(d)[0] || "assets/img-2.jpg") + '" alt="' + esc(L("হিরো ফটো", "Hero photo")) + '" />' +
+          '<figure class="tc-hero-photo tc-ed" style="margin-left:0;margin-right:0"><img src="' + esc(vbSafeUrl(vbHeroPhotoList(d)[0] || "assets/img-2.jpg")) + '" alt="' + esc(L("হিরো ফটো", "Hero photo")) + '" />' +
           tcPencil("hero_photo", L("হিরো ফটো", "Hero photo")) + '</figure>' +
-          '<div class="tc-ed" style="display:inline-block"><img class="tc-mascot" src="' + esc(logoSrc) + '" alt="' + esc(L("লোগো", "Logo")) + '" />' +
+          '<div class="tc-ed" style="display:inline-block"><img class="tc-mascot" src="' + esc(vbSafeUrl(logoSrc)) + '" alt="' + esc(L("লোগো", "Logo")) + '" />' +
           tcPencil("logo", L("লোগো", "Logo")) + '</div>' +
           '<p class="tc-tagline tc-ed">' + tcTx(t.tagline) + tcPencil("tagline", L("ট্যাগলাইন / সাবটাইটেল", "Tagline / subtitle"), true) + '</p>' +
           '<h2 class="tc-ed">' + tcTx(t.hero_title) + tcPencil("hero_title", L("হিরো শিরোনাম", "Hero headline")) + '</h2>' +
@@ -126,7 +126,7 @@
           '<div class="tc-grid cats">' + (czCats || []).filter(function(c){ return c.active !== false; }).map(function(c){
             var count = active.filter(function(p){ return p.cat === c.slug; }).length;
             return '<div class="tc-card tc-cat-card tc-ed">' + tcPencil("category:" + c.slug, L("ক্যাটাগরি", "Category") + " — " + tcCatName(c.slug)) +
-              (c.img ? '<img src="' + esc(c.img) + '" alt="' + esc(tcCatName(c.slug)) + '" loading="lazy" />' : '<img alt="" />') +
+              (c.img ? '<img src="' + esc(vbSafeUrl(c.img)) + '" alt="' + esc(tcCatName(c.slug)) + '" loading="lazy" />' : '<img alt="" />') +
               '<div><strong>' + esc(tcCatName(c.slug)) + '</strong><span class="tc-cat-lab">' +
               (bn ? bnDigits(count) : count) + ' ' + tcTx(t.items_count) + '</span><br /><span style="color:var(--tc-primary);font-weight:700;font-size:.88rem">' + tcTx(t.shop_cat) + '</span></div></div>';
           }).join("") + '</div></section>';
@@ -160,7 +160,7 @@
             var title = bn ? (tp.t_bn || tp.t_en) : (tp.t_en || tp.t_bn);
             var desc = bn ? (tp.d_bn || tp.d_en) : (tp.d_en || tp.d_bn);
             return '<article class="tc-card tc-ed">' + tcPencil("tip:" + i, L("টিপস কার্ড", "Tip card") + " " + (i + 1)) +
-              (tp.img ? '<img src="' + esc(tp.img) + '" alt="' + esc(title) + '" loading="lazy" />' : '<img alt="" />') +
+              (tp.img ? '<img src="' + esc(vbSafeUrl(tp.img)) + '" alt="' + esc(title) + '" loading="lazy" />' : '<img alt="" />') +
               '<div class="tc-card-body"><span class="tc-cat-lab">' + esc(tcCatName(tp.cat)) + '</span><strong>' + esc(title) + '</strong>' +
               '<p style="color:var(--tc-muted);font-size:.88rem;line-height:1.65;margin:.4rem 0 0">' + esc(desc) + '</p>' +
               '<span style="color:var(--tc-primary);font-weight:700;font-size:.88rem">' + tcTx(t.read_more) + '</span></div></article>';
@@ -206,7 +206,7 @@
             if (n.email) social += '<span aria-label="Email">' + TEAM_ICONS.mail + '</span>';
             return '<article class="tc-team-card tc-ed">' + tcPencil(key, label) +
               (n.photo_url
-                ? '<img class="team-photo" src="' + esc(n.photo_url) + '" alt="' + esc(nm) + '" loading="lazy" />'
+                ? '<img class="team-photo" src="' + esc(vbSafeUrl(n.photo_url)) + '" alt="' + esc(nm) + '" loading="lazy" />'
                 : '<span class="team-silhouette">' + TEAM_ICONS.person + '</span>') +
               '<h4>' + esc(nm) + '</h4>' +
               (role ? '<span class="team-role">' + esc(role) + '</span>' : "") +
@@ -224,7 +224,7 @@
           : esc(L("শপের ঠিকানা খালি — পেন্সিলে চাপ দিয়ে বসান", "Shop address is empty — tap the pencil to add it"));
 
         var footerHTML = '<footer class="tc-footer"><div class="tc-foot-grid">' +
-          '<div><div class="tc-brand tc-ed"><img src="' + esc(logoSrc) + '" alt="' + esc(L("লোগো", "Logo")) + '" /><strong>' + siteName + '</strong>' +
+          '<div><div class="tc-brand tc-ed"><img src="' + esc(vbSafeUrl(logoSrc)) + '" alt="' + esc(L("লোগো", "Logo")) + '" /><strong>' + siteName + '</strong>' +
           tcPencil("logo", L("লোগো ও নাম", "Logo & name"), true) + '</div>' +
           '<p class="tc-ed">' + tcTx(sh.footer) + tcPencil("footer_text", L("ফুটার লেখা", "Footer text"), true) + '</p></div>' +
           '<div class="tc-ed">' + tcPencil("footer_links", L("ফুটার লিংক", "Footer links")) + '<h4>' + tcTx(t.quick_links) + '</h4><ul>' +
@@ -272,7 +272,7 @@
           '<span class="tc-spacer"></span><span>' + tcTx(t.tb_cod) + '</span><span>Facebook</span></div>' +
           '<div class="tc-ann tc-ed' + (annOn ? "" : " off") + '">' + tcPencil("announcement", L("অ্যানাউন্সমেন্ট বার", "Announcement bar")) +
           (annOn ? tcTx(t.announcement) : esc(L("অ্যানাউন্সমেন্ট বার বন্ধ আছে — চালু করতে পেন্সিলে চাপ দিন", "Announcement bar is off — tap the pencil to turn it on"))) + '</div>' +
-          '<div class="tc-header"><div class="tc-brand tc-ed"><img src="' + esc(logoSrc) + '" alt="' + esc(L("লোগো", "Logo")) + '" />' +
+          '<div class="tc-header"><div class="tc-brand tc-ed"><img src="' + esc(vbSafeUrl(logoSrc)) + '" alt="' + esc(L("লোগো", "Logo")) + '" />' +
           tcPencil("logo", L("লোগো", "Logo"), true) +
           '<strong class="tc-ed">' + siteName + tcPencil("site_name", L("ওয়েবসাইটের নাম", "Website name"), true) + '</strong></div>' +
           '<nav class="tc-nav tc-ed">' + tcPencil("nav", L("মেনু লেখা", "Menu labels")) +
@@ -291,9 +291,9 @@
       }
       function tcEditorHTML(){
         if (!tcEdit){
-          return '<div class="tc-editor-empty"><strong style="color:#0A1830">' + L("কীভাবে এডিট করবেন", "How to edit") + '</strong><br />' +
-            L("হোমপেজের যেকোনো লেখা, ছবি, লোগো বা সেকশনের পাশের বেগুনি পেন্সিল আইকনে চাপ দিন — এখানে সেই অংশের বাংলা ও English ঘর খুলবে। লিখলেই বাম পাশের হোমপেজ প্রিভিউতে সাথে সাথে দেখা যাবে। শেষে Draft সেভ করুন অথবা Publish করে লাইভ করুন।",
-              "Tap the purple pencil beside any text, image, logo or section on the homepage — its Bangla and English fields open here. Typing updates the homepage preview instantly. Then Save Draft or Publish to go live.") +
+          return '<div class="tc-editor-empty"><strong>' + L("কীভাবে এডিট করবেন", "How to edit") + '</strong><br />' +
+            L("হোমপেজের যেকোনো লেখা, ছবি, লোগো বা সেকশনের পাশের লাল পেন্সিল আইকনে চাপ দিন — এখানে সেই অংশের বাংলা ও English ঘর খুলবে। লিখলেই বাম পাশের হোমপেজ প্রিভিউতে সাথে সাথে দেখা যাবে। শেষে Draft সেভ করুন অথবা Publish করে লাইভ করুন।",
+              "Tap the red pencil beside any text, image, logo or section on the homepage — its Bangla and English fields open here. Typing updates the homepage preview instantly. Then Save Draft or Publish to go live.") +
             (admPreview ? '<br /><br /><strong>' + L("ডিজাইন প্রিভিউ — এখানে কিছুই সেভ হবে না। আসল পরিবর্তনের জন্য লগইন করুন।", "Design Preview — nothing is saved here. Log in to make real changes.") + '</strong>' : "") + '</div>';
         }
         var key = tcEdit, title = "", sub = "", fields = "";
@@ -312,7 +312,7 @@
               '<div class="adm-field"><label>' + L("নাম (English)", "Name (English)") + '</label><input type="text" data-tc-cat="' + esc(slug) + ':name_en" value="' + esc(cat.name_en || "") + '" /></div>' +
               '<div class="adm-field full"><label>' + L("ছবি আপলোড", "Upload image") + '</label><input type="file" class="cz-file" accept="image/*" data-tc-file="cat:' + esc(slug) + '" /></div>' +
               '<div class="adm-field full"><label>' + L("অথবা ছবির URL / পথ", "Or image URL / path") + '</label><input type="text" data-tc-cat="' + esc(slug) + ':img" value="' + esc(cat.img || "") + '" placeholder="https://…" /></div>' +
-              (cat.img ? '<img class="cz-img-prev" src="' + esc(cat.img) + '" alt="" />' : "") + '</div>';
+              (cat.img ? '<img class="cz-img-prev" src="' + esc(vbSafeUrl(cat.img)) + '" alt="" />' : "") + '</div>';
           }
         } else if (key.indexOf("tip:") === 0){
           var ti = parseInt(key.slice(4), 10);
@@ -328,7 +328,7 @@
               '<div class="adm-field full"><label>' + L("বিবরণ (English)", "Text (English)") + '</label><textarea rows="3" data-tc-tip="' + ti + ':d_en">' + esc(tip.d_en || "") + '</textarea></div>' +
               '<div class="adm-field full"><label>' + L("ছবি আপলোড", "Upload image") + '</label><input type="file" class="cz-file" accept="image/*" data-tc-file="tip:' + ti + '" /></div>' +
               '<div class="adm-field full"><label>' + L("অথবা ছবির URL / পথ", "Or image URL / path") + '</label><input type="text" data-tc-tip="' + ti + ':img" value="' + esc(tip.img || "") + '" placeholder="https://…" /></div>' +
-              (tip.img ? '<img class="cz-img-prev" src="' + esc(tip.img) + '" alt="" />' : "") + '</div>';
+              (tip.img ? '<img class="cz-img-prev" src="' + esc(vbSafeUrl(tip.img)) + '" alt="" />' : "") + '</div>';
           }
         } else if (key === "team_head"){
           title = L("টিম সেকশনের শিরোনাম", "Team section heading");
@@ -353,7 +353,7 @@
           title = L("লোগো ও ফ্যাভিকন", "Logo & favicon");
           sub = L("ছবি আপলোড করুন অথবা ছবির URL বসান। হেডার, হিরো ও ফুটারের লোগো একসাথে বদলাবে। খালি রাখলে ডিফল্ট লোগো দেখাবে।",
                   "Upload an image or paste an image URL. Header, hero and footer logos change together. Leave empty for the default logo.");
-          fields = '<img class="cz-img-prev" id="tcLogoPrev" src="' + esc(czState.design.logo || "assets/img-1.png") + '" alt="Logo" />' +
+          fields = '<img class="cz-img-prev" id="tcLogoPrev" src="' + esc(vbSafeUrl(czState.design.logo || "assets/img-1.png")) + '" alt="Logo" />' +
             '<div class="adm-form-grid" style="margin-top:.7rem">' +
             '<div class="adm-field full"><label>' + L("লোগো আপলোড", "Upload logo") + '</label><input type="file" class="cz-file" accept="image/*" data-cz-file="design.logo" /></div>' +
             czField("design.logo", L("অথবা লোগোর URL", "Or logo URL"), { ph: "https://…" }) +
@@ -1507,12 +1507,12 @@
         }
         if (czPath === "design.logo"){
           var lp = document.getElementById("czLogoPrev");
-          if (lp) lp.src = val || "assets/img-1.png";
+          if (lp) lp.src = vbSafeUrl(val) || "assets/img-1.png";
         }
         if (czPath === "design.hero_photo"){
           czState.design.hero_photos = val ? [val] : [];
           var hpv = document.getElementById("czHeroPrev");
-          if (hpv) hpv.src = val || "assets/img-2.jpg";
+          if (hpv) hpv.src = vbSafeUrl(val) || "assets/img-2.jpg";
         }
         czMarkUnsaved();
         czPaintPreview();
