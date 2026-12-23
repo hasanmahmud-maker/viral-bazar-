@@ -37,7 +37,7 @@
     <link rel="stylesheet" href="assets/css/00-fonts.css?v=20261223-sec1">
     <link rel="stylesheet" href="assets/css/01-editorial-tokens.css?v=20261223-sec1">
     <link rel="stylesheet" href="assets/css/08-reference-tailwind.css?v=20261223-sec1">
-    <link rel="stylesheet" href="assets/css/02-editorial-header-hero.css?v=20261223-sec1">
+    <link rel="stylesheet" href="assets/css/02-editorial-header-hero.css?v=20261224-hero-ratio">
     <link rel="stylesheet" href="assets/css/03-editorial-sections.css?v=20261223-sec1">
     <link rel="stylesheet" href="assets/css/04-editorial-drawers.css?v=20261223-sec1">
     <link rel="stylesheet" href="assets/css/05-editorial-account.css?v=20261223-sec1">
@@ -187,70 +187,72 @@
     </div>
 
     <main id="mainContent">
-    <!-- ==================== HERO CAROUSEL ==================== -->
-    <section id="heroCarousel" data-vb-sec="hero" class="relative w-full h-[500px] sm:h-[580px] lg:h-[650px] overflow-hidden bg-surface">
-      <div class="hero-slide active absolute inset-0 w-full h-full flex items-center" data-slide="0">
-        <div class="hero-bg absolute inset-0 w-full h-full"><img class="hero-bg-img" src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80" alt="" fetchpriority="high" decoding="async" /><div class="hero-bg-shade" style="background-image: linear-gradient(90deg, rgba(250,248,245,0.92) 0%, rgba(250,248,245,0.68) 48%, rgba(250,248,245,0.18) 100%);"></div></div>
-        <div class="relative z-10 max-w-[1480px] w-full mx-auto px-6 sm:px-10 lg:px-16">
-          <div class="max-w-xl">
-            <div class="hero-stagger d-1 flex items-center gap-3 text-[11px] font-semibold tracking-[0.22em] uppercase text-taupe mb-4">
+    <!-- ==================== HERO CAROUSEL ====================
+         Hero photos always render WHOLE at their natural aspect
+         ratio (frame 3:2, object-fit:contain) — identical on
+         phone and PC, never cropped or stretched. Slides 1-2
+         are 1800x1202 / 1800x1200 (3:2, exact fit); slide 3 is
+         1800x1013 (16:9) and sits whole inside the same frame. -->
+    <section id="heroCarousel" data-vb-sec="hero" class="vb-hero">
+      <div class="hero-slide active" data-slide="0">
+        <div class="hero-media"><div class="hero-bg"><img class="hero-bg-img" src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80" alt="" width="1800" height="1202" fetchpriority="high" decoding="async" /></div></div>
+        <div class="hero-copy"><div class="hero-copy-in">
+            <div class="hero-stagger d-1 hero-kicker flex items-center gap-3 text-[11px] font-semibold tracking-[0.22em] uppercase text-taupe mb-4">
               <span data-ref="hero1_k1">Viral Bazar Collection</span>
-              <span class="w-10 h-px bg-taupe/50"></span>
+              <span class="hero-kicker-line w-10 h-px bg-taupe/50" aria-hidden="true"></span>
               <span data-ref="hero1_k2">Barishal · Bangladesh</span>
             </div>
-            <h1 data-ref="hero1_t" class="hero-stagger d-2 text-5xl sm:text-7xl lg:text-[84px] font-bold tracking-tight leading-[0.94] text-ink uppercase">HOME<br/><span class="font-serif italic font-normal lowercase text-espresso tracking-normal">&amp; comfort</span></h1>
+            <h1 data-ref="hero1_t" class="hero-stagger d-2 hero-title text-5xl sm:text-7xl lg:text-[84px] font-bold tracking-tight leading-[0.94] text-ink uppercase">HOME<br/><span class="font-serif italic font-normal lowercase text-espresso tracking-normal">&amp; comfort</span></h1>
             <p data-ref="hero1_d" class="hero-stagger d-3 mt-5 text-sm sm:text-base text-ink/75 max-w-md leading-relaxed">Household items, games and showpieces, checked by hand before they ship — pay only when your order reaches your door.</p>
-            <div class="hero-stagger d-4 mt-8 flex flex-wrap gap-3">
+            <div class="hero-stagger d-4 hero-actions mt-8 flex flex-wrap gap-3">
               <a href="#products" data-ref="hero1_b1" class="px-7 py-3 bg-ink text-paper text-xs font-semibold tracking-[0.14em] uppercase hover:bg-espresso transition-colors">Shop Now</a>
               <a id="heroWa" href="#" target="_blank" rel="noreferrer" data-ref="hero1_b2" class="px-7 py-3 bg-btnNeutral text-ink text-xs font-semibold tracking-[0.14em] uppercase hover:bg-ink hover:text-paper transition-colors">Order on WhatsApp</a>
             </div>
           </div>
         </div>
       </div>
-      <div class="hero-slide absolute inset-0 w-full h-full flex items-center" data-slide="1" aria-hidden="true" inert>
-        <div class="hero-bg absolute inset-0 w-full h-full"><img class="hero-bg-img" src="https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=1800&q=80" alt="" loading="eager" decoding="async" /><div class="hero-bg-shade" style="background-image: linear-gradient(90deg, rgba(250,248,245,0.92) 0%, rgba(250,248,245,0.65) 48%, rgba(250,248,245,0.18) 100%);"></div></div>
-        <div class="relative z-10 max-w-[1480px] w-full mx-auto px-6 sm:px-10 lg:px-16">
-          <div class="max-w-xl">
-            <div class="hero-stagger d-1 flex items-center gap-3 text-[11px] font-semibold tracking-[0.22em] uppercase text-taupe mb-4">
+      <div class="hero-slide" data-slide="1" aria-hidden="true" inert>
+        <div class="hero-media"><div class="hero-bg"><img class="hero-bg-img" src="https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=1800&q=80" alt="" width="1800" height="1200" loading="eager" decoding="async" /></div></div>
+        <div class="hero-copy"><div class="hero-copy-in">
+            <div class="hero-stagger d-1 hero-kicker flex items-center gap-3 text-[11px] font-semibold tracking-[0.22em] uppercase text-taupe mb-4">
               <span data-ref="hero2_k1">Everyday Essentials</span>
-              <span class="w-10 h-px bg-taupe/50"></span>
+              <span class="hero-kicker-line w-10 h-px bg-taupe/50" aria-hidden="true"></span>
               <span data-ref="hero2_k2">Cleaning · Kitchen · Care</span>
             </div>
-            <h2 data-ref="hero2_t" class="hero-stagger d-2 text-5xl sm:text-7xl lg:text-[84px] font-bold tracking-tight leading-[0.94] text-ink uppercase">SMART<br/><span class="font-serif italic font-normal lowercase text-espresso tracking-normal">living</span></h2>
+            <h2 data-ref="hero2_t" class="hero-stagger d-2 hero-title text-5xl sm:text-7xl lg:text-[84px] font-bold tracking-tight leading-[0.94] text-ink uppercase">SMART<br/><span class="font-serif italic font-normal lowercase text-espresso tracking-normal">living</span></h2>
             <p data-ref="hero2_d" class="hero-stagger d-3 mt-5 text-sm sm:text-base text-ink/75 max-w-md leading-relaxed">Cleaning kits, kitchen tools and personal care picks that make daily home life easier, with cash on delivery nationwide.</p>
-            <div class="hero-stagger d-4 mt-8">
-              <a href="#products" data-ref="hero2_b1" class="inline-block px-7 py-3 bg-ink text-paper text-xs font-semibold tracking-[0.14em] uppercase hover:bg-espresso transition-colors">Explore Products</a>
+            <div class="hero-stagger d-4 hero-actions mt-8 flex flex-wrap gap-3">
+              <a href="#products" data-ref="hero2_b1" class="px-7 py-3 bg-ink text-paper text-xs font-semibold tracking-[0.14em] uppercase hover:bg-espresso transition-colors">Explore Products</a>
             </div>
           </div>
         </div>
       </div>
-      <div class="hero-slide absolute inset-0 w-full h-full flex items-center" data-slide="2" aria-hidden="true" inert>
-        <div class="hero-bg absolute inset-0 w-full h-full"><img class="hero-bg-img" src="https://images.unsplash.com/photo-1581244277943-fe4a9c777189?auto=format&fit=crop&w=1800&q=80" alt="" loading="eager" decoding="async" /><div class="hero-bg-shade" style="background-image: linear-gradient(90deg, rgba(250,248,245,0.92) 0%, rgba(250,248,245,0.68) 48%, rgba(250,248,245,0.2) 100%);"></div></div>
-        <div class="relative z-10 max-w-[1480px] w-full mx-auto px-6 sm:px-10 lg:px-16">
-          <div class="max-w-xl">
-            <div class="hero-stagger d-1 flex items-center gap-3 text-[11px] font-semibold tracking-[0.22em] uppercase text-taupe mb-4">
+      <div class="hero-slide" data-slide="2" aria-hidden="true" inert>
+        <div class="hero-media hero-media-dark"><div class="hero-bg"><img class="hero-bg-img" src="https://images.unsplash.com/photo-1581244277943-fe4a9c777189?auto=format&fit=crop&w=1800&q=80" alt="" width="1800" height="1013" loading="eager" decoding="async" /></div></div>
+        <div class="hero-copy"><div class="hero-copy-in">
+            <div class="hero-stagger d-1 hero-kicker flex items-center gap-3 text-[11px] font-semibold tracking-[0.22em] uppercase text-taupe mb-4">
               <span data-ref="hero3_k1">Checked With Care</span>
-              <span class="w-10 h-px bg-taupe/50"></span>
+              <span class="hero-kicker-line w-10 h-px bg-taupe/50" aria-hidden="true"></span>
               <span data-ref="hero3_k2">All 64 Districts</span>
             </div>
-            <h2 data-ref="hero3_t" class="hero-stagger d-2 text-5xl sm:text-7xl lg:text-[84px] font-bold tracking-tight leading-[0.94] text-ink uppercase">EVERYDAY<br/><span class="font-serif italic font-normal lowercase text-espresso tracking-normal">essentials</span></h2>
+            <h2 data-ref="hero3_t" class="hero-stagger d-2 hero-title text-5xl sm:text-7xl lg:text-[84px] font-bold tracking-tight leading-[0.94] text-ink uppercase">EVERYDAY<br/><span class="font-serif italic font-normal lowercase text-espresso tracking-normal">essentials</span></h2>
             <p data-ref="hero3_d" class="hero-stagger d-3 mt-5 text-sm sm:text-base text-ink/75 max-w-md leading-relaxed">Delivered from Barishal to every district. Track your order online, or message us on Messenger to talk directly.</p>
-            <div class="hero-stagger d-4 mt-8 flex flex-wrap gap-3">
+            <div class="hero-stagger d-4 hero-actions mt-8 flex flex-wrap gap-3">
               <button type="button" data-vb-nav="track" data-ref="hero3_b1" class="px-7 py-3 bg-ink text-paper text-xs font-semibold tracking-[0.14em] uppercase hover:bg-espresso transition-colors">Track My Order</button>
               <a href="https://m.me/viralbazaarbsl" target="_blank" rel="noopener" data-ref="hero3_b2" class="px-7 py-3 bg-btnNeutral text-ink text-xs font-semibold tracking-[0.14em] uppercase hover:bg-ink hover:text-paper transition-colors">Message on Messenger</a>
             </div>
           </div>
         </div>
       </div>
-      <div class="absolute bottom-7 left-0 right-0 z-20 max-w-[1480px] mx-auto px-6 sm:px-10 lg:px-16 flex items-center justify-between">
+      <div class="hero-controls">
         <div class="flex items-center gap-2.5">
-          <button type="button" data-hero-slide="0" class="w-10 sm:w-16 h-[3px] bg-ink/20 overflow-hidden cursor-pointer" aria-label="Slide 1"><div class="progress-fill active h-full bg-ink" data-bar="0"></div></button>
-          <button type="button" data-hero-slide="1" class="w-10 sm:w-16 h-[3px] bg-ink/20 overflow-hidden cursor-pointer" aria-label="Slide 2"><div class="progress-fill h-full bg-ink" data-bar="1"></div></button>
-          <button type="button" data-hero-slide="2" class="w-10 sm:w-16 h-[3px] bg-ink/20 overflow-hidden cursor-pointer" aria-label="Slide 3"><div class="progress-fill h-full bg-ink" data-bar="2"></div></button>
+          <button type="button" data-hero-slide="0" class="hero-progress-btn w-10 sm:w-16 cursor-pointer" aria-label="Slide 1"><div class="progress-fill active h-full bg-ink" data-bar="0"></div></button>
+          <button type="button" data-hero-slide="1" class="hero-progress-btn w-10 sm:w-16 cursor-pointer" aria-label="Slide 2"><div class="progress-fill h-full bg-ink" data-bar="1"></div></button>
+          <button type="button" data-hero-slide="2" class="hero-progress-btn w-10 sm:w-16 cursor-pointer" aria-label="Slide 3"><div class="progress-fill h-full bg-ink" data-bar="2"></div></button>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" data-hero-nav="prev" aria-label="Previous slide" class="w-9 h-9 rounded-full border border-ink/25 bg-paper/75 backdrop-blur-sm flex items-center justify-center hover:bg-ink hover:text-paper transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6"/></svg></button>
-          <button type="button" data-hero-nav="next" aria-label="Next slide" class="w-9 h-9 rounded-full border border-ink/25 bg-paper/75 backdrop-blur-sm flex items-center justify-center hover:bg-ink hover:text-paper transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 18l6-6-6-6"/></svg></button>
+          <button type="button" data-hero-nav="prev" aria-label="Previous slide" class="hero-chevron w-9 h-9 rounded-full border border-ink/25 bg-paper/75 backdrop-blur-sm flex items-center justify-center hover:bg-ink hover:text-paper transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6"/></svg></button>
+          <button type="button" data-hero-nav="next" aria-label="Next slide" class="hero-chevron w-9 h-9 rounded-full border border-ink/25 bg-paper/75 backdrop-blur-sm flex items-center justify-center hover:bg-ink hover:text-paper transition-colors"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 18l6-6-6-6"/></svg></button>
         </div>
       </div>
     </section>

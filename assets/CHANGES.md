@@ -1,5 +1,58 @@
 # Viral Bazar 2.0 — কি কি চেঞ্জ হয়েছে (Changes)
 
+## 2026-12-24 — Hero image aspect-ratio lock + phone/PC equal optimization (live deploy হয়েছে)
+
+Hero ছবি এখন phone আর PC — দুটোতেই একই aspect ratio-তে, পুরোটা
+দেখা যায়; crop/stretch হয় না। একটাই fixed 3:2 frame সব width-এ,
+ভেতরে object-fit:contain: slide 1 (1800x1202) ও slide 2
+(1800x1200) ঠিক 3:2 বলে frame পুরো ভরে, slide 3 (1800x1013,
+16:9) একই frame-এর ভেতরে পুরোটা বসে (dark ground ছবির সাথে
+মেশে)। Admin থেকে বসানো যেকোনো ratio-র hero ছবিও পুরোটা দেখাবে।
+Phone-এ ছবি উপরে পুরো width-এ (height = width x 2/3), লেখা/বাটন
+নিচে; PC-তে লেখা বামে, ছবি ডানে — লেখা ছবিকে ঢাকে না। Ken Burns
+zoom (scale 1.09, edge crop করত) বদলে scale .985 -> 1 settle
+animation; fade, stagger, progress bar, chevron, auto-slide সব
+আগের মতোই, hero-তে কোনো product card নেই। সাথে responsive
+sweep: filter pill এখন phone-এ wrap হয় (sideways scroll নয়),
+ছোট phone-এ product-card বাটনের লেখা clip হয় না, announcement
+bar wrap হয়, 400px-এর নিচে header-এ account icon ⋮ menu-তে
+থাকে যাতে logo/icon চাপা না পড়ে। Product card (4/4.6) ও
+category card (3/4) ratio আগের মতোই অপরিবর্তিত।
+
+## 2026-12-23 — Admin link fix + three-dot (⋮) menu ফেরত (preview)
+
+Admin Panel / Admin Preview link এখন hash-navigation-এর উপর নির্ভর
+করে না: click সরাসরি panel খোলে (22-editorial-ui.js-এ delegation,
+data-admin-open), hash route শুধু deep-link fallback। সব asset-এর
+version bump (adminfix1) যাতে পুরনো cache মিশতে না পারে। Header-এর
+ডানদিকে cart-এর পাশে three-dot (⋮) menu ফেরত এসেছে (mobile +
+desktop, editorial style): My Account, My Orders, Track Order,
+Wishlist, Cart, Admin Panel, Admin Preview, Language EN/বাংলা,
+Light/Dark — সব item আগের action-এই wired, BN/EN label সহ।
+
+## 2026-12-23 — Editorial Storefront সম্পূর্ণ redesign (preview)
+
+Hasan-এর দেওয়া `viral_bazaar_editorial_storefront.html` ফাইলটাই এখন
+নতুন UI, আক্ষরিকভাবে: sticky header (category বামে, logo মাঝে,
+search + icon ডানে), slide-down search overlay, বড় hero carousel
+(progress bar + chevron), tall category card, obsidian marquee,
+dark trending section, editorial product card (neutral Add to Cart /
+espresso Order Now), surface department section, trust strip, dark
+footer + newsletter। পুরনো Shop design (বেগুনি, pill search, পুরনো
+hero/header/card/footer) সম্পূর্ণ বাদ — শুধু logo artwork আগেরটাই।
+Admin panel-ও একই editorial ভাষায় নতুন UI (obsidian sidebar, paper
+content, Playfair heading), সব option আগের মতোই। কোনো functionality
+বাদ যায়নি: 23 product, search/typeahead/filter/sort/load-more, cart,
+wishlist, checkout (64 জেলা + থানা, district অনুযায়ী delivery charge),
+coupon, COD, WhatsApp/Messenger, Track Order, customer account +
+dashboard, reviews, Bangla/English, light/dark, team, customizer,
+seller panel, fraud checker, backup/history, AI API — সব আছে।
+CSS এখন 7টা Editorial ফাইলে (`assets/css/01`–`07`), নতুন
+`js/22-editorial-ui.js`। Customizer-এর default রঙ/ফন্টও Editorial;
+আগের saved design-এর legacy বেগুনি/সাদা default আপনাআপনি Editorial
+palette-এ map হয়। Preview only — live deploy Hasan-এর go-ahead ছাড়া নয়।
+
+
 আগের single-file export বাদ। এখন code আলাদা আলাদা ফাইলে, যাতে পরে
 editing সহজ হয়। Design ও functionality আগের মতোই — শুধু গঠন আর
 নিচের fix/feature গুলো যোগ হয়েছে।
