@@ -170,3 +170,57 @@ html[data-theme="dark"] .bdg{background:var(--paper);color:#141414}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Dark theme completion (2026-12-24 glitch fix): the compiled
+   reference utilities carry fixed light colours, so dark mode
+   used to turn only the header dark while the body stayed
+   light (and the EN toggle went black-on-black). Map the
+   colour utilities onto the theme tokens in dark mode only;
+   light mode is untouched. text-paper / bg-obsidian stay
+   as-is: they are the light-on-dark pair in both themes. */
+html[data-theme="dark"] .bg-paper{background-color:var(--paper)}
+html[data-theme="dark"] .bg-paper\/95{background-color:color-mix(in srgb,var(--paper) 95%,transparent)}
+html[data-theme="dark"] .bg-paper\/90{background-color:color-mix(in srgb,var(--paper) 90%,transparent)}
+html[data-theme="dark"] .bg-paper\/75{background-color:color-mix(in srgb,var(--paper) 75%,transparent)}
+html[data-theme="dark"] .bg-surface{background-color:var(--surface)}
+html[data-theme="dark"] .bg-surface\/60{background-color:color-mix(in srgb,var(--surface) 60%,transparent)}
+html[data-theme="dark"] .bg-btnNeutral{background-color:var(--btn-neutral)}
+html[data-theme="dark"] .bg-white{background-color:var(--card)}
+html[data-theme="dark"] .bg-ink{background-color:#FAF8F5;color:#141414}
+html[data-theme="dark"] .bg-ink\/20{background-color:rgba(250,248,245,.2)}
+html[data-theme="dark"] .text-ink{color:var(--ink)}
+html[data-theme="dark"] .text-ink\/85{color:color-mix(in srgb,var(--ink) 85%,transparent)}
+html[data-theme="dark"] .text-ink\/75{color:color-mix(in srgb,var(--ink) 75%,transparent)}
+html[data-theme="dark"] .text-ink\/60{color:color-mix(in srgb,var(--ink) 60%,transparent)}
+html[data-theme="dark"] .text-taupe{color:var(--taupe)}
+html[data-theme="dark"] .text-espresso{color:var(--peach)}
+html[data-theme="dark"] .text-obsidian{color:#141414}
+html[data-theme="dark"] .border-borderSoft{border-color:var(--border-soft)}
+html[data-theme="dark"] .border-ink{border-color:var(--ink)}
+html[data-theme="dark"] .border-ink\/25{border-color:color-mix(in srgb,var(--ink) 25%,transparent)}
+html[data-theme="dark"] .border-ink\/30{border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+html[data-theme="dark"] .border-gray-100,html[data-theme="dark"] .border-gray-200,html[data-theme="dark"] .border-gray-300{border-color:var(--border-soft)}
+html[data-theme="dark"] .hover\:bg-ink:hover{background-color:#FAF8F5;color:#141414}
+html[data-theme="dark"] .hover\:bg-surface:hover{background-color:var(--surface)}
+html[data-theme="dark"] .hover\:bg-paper:hover{background-color:var(--paper)}
+html[data-theme="dark"] .hover\:bg-btnNeutral:hover{background-color:var(--btn-neutral)}
+html[data-theme="dark"] .hover\:bg-gray-100:hover{background-color:var(--surface)}
+html[data-theme="dark"] .hover\:text-ink:hover{color:var(--ink)}
+html[data-theme="dark"] .hover\:text-taupe:hover{color:var(--taupe)}
+html[data-theme="dark"] .hover\:border-ink:hover{border-color:var(--ink)}
+html[data-theme="dark"] .lang-toggle button{color:var(--taupe)}
+html[data-theme="dark"] .lang-toggle button.on{color:var(--ink);border-bottom-color:var(--ink)}
+html[data-theme="dark"] .lang-sep{background:var(--border-soft)}
+html[data-theme="dark"] .hero-bg-shade{background:linear-gradient(90deg,rgba(20,20,20,.9) 0%,rgba(20,20,20,.62) 48%,rgba(20,20,20,.18) 100%)!important}
+html[data-theme="dark"] #filters button{background:var(--surface);color:var(--ink)}
+html[data-theme="dark"] #filters button:hover{background:var(--btn-neutral)}
+html[data-theme="dark"] #filters button.on{background:#FAF8F5;color:#141414}
+html[data-theme="dark"] .sortbox select{background:var(--surface);color:var(--ink)}
+html[data-theme="dark"] .btn-cart{background:var(--btn-neutral);color:var(--ink)}
+html[data-theme="dark"] .btn-cart:hover{background:#FAF8F5;color:#141414}
+html[data-theme="dark"] .btn-order{background:#FAF8F5;color:#141414}
+html[data-theme="dark"] .btn-order:hover{background:var(--peach);color:#141414}
+html[data-theme="dark"] .vb2-price input,html[data-theme="dark"] .vb2-brand{background:var(--card);color:var(--ink);border-color:var(--border-soft)}
+html[data-theme="dark"] .vb2-suggest{background:var(--card);border-color:var(--border-soft)}
+html[data-theme="dark"] .vb2-sug-item:hover,html[data-theme="dark"] .vb2-sug-item.on{background:var(--surface)}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{color-scheme:dark}

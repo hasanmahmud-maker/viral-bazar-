@@ -204,3 +204,38 @@
 .inv-cod{background:var(--surface);border:1px solid var(--border-soft);padding:.85rem 1rem;font-size:.88rem;margin-top:1.2rem}
 .inv-thanks{text-align:center;font-family:var(--font-display);font-style:italic;font-size:1.1rem;margin-top:1.6rem}
 .pdf-sheet{background:#fff;color:#1A1A1A}
+
+/* Cart qty row alignment (2026-12-24 glitch fix): the Remove
+   button sat inside the bordered qty box with its trash icon
+   stacked above the label. Icon + label now sit on one line,
+   separated from the qty stepper. */
+.qty-row{align-items:center}
+.qty-row .rm-btn{
+  display:inline-flex;align-items:center;gap:.35rem;
+  margin-left:.7rem;padding:.3rem .1rem;white-space:nowrap;
+}
+.qty-row .rm-btn svg{width:15px;height:15px;flex-shrink:0}
+
+/* Drawer close button always at the right edge (Track / My
+   Orders / Wishlist heads had it stuck beside the title). */
+.drawer-head .icon-btn{margin-left:auto}
+.drawer-head .lang-toggle + .icon-btn{margin-left:0}
+
+/* Product detail alignment (2026-12-24 glitch fix): Add to
+   Cart icon + label on one centred line, and the delivery /
+   checked / help rows get their missing layout (icon left,
+   heading above its text instead of run together). */
+.pd-add{display:inline-flex;align-items:center;justify-content:center;gap:.55rem}
+.pd-add svg{width:16px;height:16px;flex-shrink:0}
+.pd-share svg{width:16px;height:16px;flex-shrink:0}
+.pd-info{margin-top:1.4rem;border-top:1px solid var(--border-soft)}
+.pd-info>div{
+  display:flex;gap:.85rem;align-items:flex-start;
+  padding:.95rem 0;border-bottom:1px solid var(--border-soft);
+  font-size:.9rem;line-height:1.6;
+}
+.pd-info>div>svg{flex-shrink:0;margin-top:.15rem;color:var(--taupe)}
+.pd-info strong{display:block;margin-bottom:.15rem}
+.qty-row{border:none;background:transparent;gap:0}
+.qty-row .qty-btn{border:1px solid var(--border-soft);background:var(--card)}
+.qty-row>strong{border-top:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft);background:var(--card);height:30px;display:inline-flex;align-items:center}

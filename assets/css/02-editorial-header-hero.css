@@ -250,8 +250,18 @@ html[lang="bn"] .font-serif{font-family:"Hind Siliguri",serif}
    never dependent on background-image decoding or animation state. */
 .hero-bg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}
 .hero-bg-shade{position:absolute;inset:0}
-/* Typeahead flows inside the search overlay instead of covering results. */
-#searchOverlay .vb2-suggest, .search-overlay .vb2-suggest { position: static; margin-top: .9rem; box-shadow: none; }
+/* Typeahead dropdown hangs under the search row, full width
+   (2026-12-24 glitch fix: as a static flex item it floated
+   detached at the top-right of the overlay). */
+#searchOverlay .vb2-suggest, .search-overlay .vb2-suggest {
+  position:absolute;top:calc(100% + .9rem);left:0;right:0;z-index:6;
+}
+/* Reference search row is borderless (underline on the row);
+   the global field style boxed the input. */
+.hero-search input{
+  border:none!important;background:transparent!important;
+  box-shadow:none!important;padding:0!important;outline:none;
+}
 
 /* Three-dot (⋮) overflow menu in the editorial header — same paper /
    ink / tracked-uppercase language as the reference chrome. */
@@ -450,8 +460,66 @@ img,video,svg{max-width:100%}
   #vbAnnounce>span{white-space:normal;text-align:center}
 }
 @media(max-width:400px){
-  /* account stays reachable via the ⋮ menu and mobile menu */
-  .vb-menubar .vb-menubar-account{display:none}
+  /* Human (account) icon stays visible in the mobile header at
+     every phone width (2026-12-24, Hasan) — the logo name and
+     icon padding shrink a touch instead of hiding the icon. */
   .vb-menubar-logo .vb-logo-name{font-size:16px}
   .vb-menubar .vb-menubar-icon{padding:.38rem}
+  .vb-menubar-in{column-gap:.25rem;padding-left:.7rem;padding-right:.7rem}
 }
+
+/* ============================================================
+   Mobile hero 3:2 (2026-12-24, Hasan): on phones only, the
+   hero PHOTO keeps the image's own 3:2 aspect ratio, whole
+   and uncropped, full width at the top; the same copy and
+   buttons sit below it on the paper background, readable.
+   Desktop hero is untouched (650px full-bleed, copy over the
+   photo). Slide fade, stagger, progress bars and chevrons
+   keep working; Ken Burns now zooms the photo inside its
+   3:2 frame instead of scaling the whole background layer
+   over the copy.
+   ============================================================ */
+@media(max-width:639px){
+  #heroCarousel{height:auto!important;background:var(--paper)}
+  #heroCarousel .hero-slide{
+    position:absolute;inset:0;height:auto;
+    display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+  }
+  /* only the active slide is in flow, so the section height is
+     exactly photo (3:2) + copy below it */
+  #heroCarousel .hero-slide.active{position:relative}
+  #heroCarousel .hero-bg{
+    position:relative;inset:auto;flex:none;
+    width:100%;aspect-ratio:3/2;overflow:hidden;
+  }
+  #heroCarousel .hero-slide.active .hero-bg{animation:none}
+  #heroCarousel .hero-slide.active .hero-bg-img{
+    animation:kenBurnsSlow 8.5s cubic-bezier(0.25,0.46,0.45,0.94) forwards;
+  }
+  /* no paper wash needed over the photo now — copy is below it */
+  #heroCarousel .hero-bg-shade{display:none}
+  #heroCarousel .hero-slide>.relative{
+    padding:1.35rem 1.25rem 3.6rem;
+  }
+  #heroCarousel .max-w-xl{max-width:none}
+  #heroCarousel .hero-title{font-size:clamp(2.35rem,11.5vw,3rem)}
+  #heroCarousel .hero-actions{margin-top:1.35rem}
+  /* progress bars + chevrons sit under the copy, same row */
+  #heroCarousel .hero-controls{bottom:1.1rem}
+}
+@media(max-width:639px) and (prefers-reduced-motion:reduce){
+  #heroCarousel .hero-slide.active .hero-bg-img{animation:none!important}
+}
+
+/* Catalog toolbar alignment (2026-12-24 glitch fix): the facet
+   bar is injected inside the heading flex row, where it sat as
+   a squeezed third column at the right and pushed the sort
+   select under the category pills. It now takes its own full
+   row under the heading + pills/sort. */
+#products>div:first-child{flex-wrap:wrap}
+#products .vb2-facets{flex:1 1 100%;order:3;margin-bottom:0}
+
+/* While the typeahead dropdown is open, hide the duplicate
+   popular-searches / results block underneath it. */
+#searchOverlay.suggest-open #searchResultsWrap,
+#searchOverlay.suggest-open .mt-6{visibility:hidden}

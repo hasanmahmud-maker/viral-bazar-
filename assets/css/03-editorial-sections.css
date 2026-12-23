@@ -119,3 +119,14 @@ footer h3{font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:upp
 .foot-bottom{border-top:1px solid rgba(255,255,255,.1);padding:1.5rem 0;display:flex;flex-wrap:wrap;gap:.6rem 2rem;justify-content:center;text-align:center;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(250,248,245,.45)}
 .foot-pad{height:4.6rem}
 @media(min-width:900px){.foot-pad{height:0}}
+
+/* Footer newsletter + review form glitch fixes (2026-12-24):
+   the global field style painted the newsletter input white
+   with a near-invisible light placeholder on the dark footer,
+   and the review textarea placeholder was clipped at the top. */
+#edNewsletterEmail{
+  background:rgba(255,255,255,.08)!important;color:#FAF8F5!important;
+  border:1px solid rgba(255,255,255,.18)!important;
+}
+#edNewsletterEmail::placeholder{color:rgba(250,248,245,.45)}
+.rr-field textarea{padding:.8rem .9rem;line-height:1.55}
