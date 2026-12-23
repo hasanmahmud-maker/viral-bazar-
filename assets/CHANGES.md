@@ -1,6 +1,18 @@
 # Viral Bazar 2.0 — কি কি চেঞ্জ হয়েছে (Changes)
 
-## 2026-12-24 — Hero image aspect-ratio lock + phone/PC equal optimization (live deploy হয়েছে)
+## 2026-12-24 (রাত) — Hero আগের design-এ ফেরত + mobile-এ PC-র মতো composition (live deploy হয়েছে)
+
+Hasan-এর নির্দেশে শেষ hero edit (3:2 frame, ছবি উপরে + লেখা নিচে)
+সম্পূর্ণ বাদ। Hero ফিরে গেছে তার পছন্দের editorial design-এ
+(401b1fa5): full-bleed photo background, বামে লেখা ছবির উপর,
+Ken Burns animation, progress bar + chevron নিচে, কোনো product
+card নেই। Desktop একদম আগের মতোই। Mobile-এ শুধু responsive
+tweak যাতে PC-র মতোই দেখায়: kicker এক লাইনে, দুই button পাশাপাশি,
+লেখা বাম দিকে সীমাবদ্ধ যাতে ডানে ছবি দেখা যায়, shade একটু
+শক্ত যাতে লেখা পড়া যায়। রঙ/font/layout/design বদলায়নি।
+Hasan-এর নির্দেশে live deploy হয়েছে (preview panel load না হওয়ায় সরাসরি live-এ)। সাথে load fix: script defer, নিচের ছবি lazy, cache-bust loadfix1।
+
+## 2026-12-24 — Hero image aspect-ratio lock + phone/PC equal optimization (live deploy হয়েছে, পরে বাতিল — উপরে দেখো)
 
 Hero ছবি এখন phone আর PC — দুটোতেই একই aspect ratio-তে, পুরোটা
 দেখা যায়; crop/stretch হয় না। একটাই fixed 3:2 frame সব width-এ,

@@ -24,7 +24,7 @@
         return '<article class="product-card flex flex-col min-w-0">' +
           '<div class="product-img-wrap relative aspect-[4/4.6] overflow-hidden cursor-pointer mb-3.5 ' + (dark ? 'bg-espresso' : 'bg-surface') + '">' +
             '<button type="button" class="block w-full h-full p-0" data-qv="' + esc(p.id) + '" aria-label="' + esc(pname(p)) + '">' +
-            (cardImg ? '<img src="' + esc(vbSafeUrl(cardImg)) + '" alt="' + esc(pname(p)) + '" width="600" height="600" loading="eager" decoding="async" data-ph="' + esc(p.cat) + '"' + (fullImg && fullImg !== cardImg ? ' data-full="' + esc(fullImg) + '"' : '') + ' class="w-full h-full object-cover" />' : '<span class="ph">' + esc(pname(p)) + '</span>') +
+            (cardImg ? '<img src="' + esc(vbSafeUrl(cardImg)) + '" alt="' + esc(pname(p)) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + esc(p.cat) + '"' + (fullImg && fullImg !== cardImg ? ' data-full="' + esc(fullImg) + '"' : '') + ' class="w-full h-full object-cover" />' : '<span class="ph">' + esc(pname(p)) + '</span>') +
             '</button>' +
             (badge ? '<span class="absolute top-2.5 left-2.5 px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase pointer-events-none ' + (dark ? 'bg-obsidian/80 text-paper' : 'bg-paper/90 text-ink') + '">' + esc(badge) + '</span>' : '') +
             (!p.in_stock ? '<span class="oos">' + s("out_of_stock") + '</span>' : '') +
@@ -147,7 +147,7 @@
         if (grid) grid.innerHTML = cards.map(function(c){
           var label = bn ? c.bn : c.en;
           return '<a href="#products" data-ref-cat-search="' + esc(c.q) + '" class="group relative aspect-[3/4] overflow-hidden bg-surface block">' +
-            '<img src="' + esc(vbSafeUrl(c.img)) + '" alt="' + esc(label) + '" loading="eager" decoding="async" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />' +
+            '<img src="' + esc(vbSafeUrl(c.img)) + '" alt="' + esc(label) + '" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />' +
             '<div class="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent"></div>' +
             '<div class="absolute bottom-4 left-4 right-4 text-paper"><span class="text-xs sm:text-sm font-medium tracking-wide">' + esc(label) + '</span></div></a>';
         }).join("");
@@ -162,7 +162,7 @@
         var tg=document.getElementById("tipsGrid"); if(!tg) return; tg.innerHTML = TIPS.map(function(tp){
           var title = lang === "bn" ? (tp.t_bn || tp.t_en) : (tp.t_en || tp.t_bn);
           var desc = lang === "bn" ? (tp.d_bn || tp.d_en) : (tp.d_en || tp.d_bn);
-          return '<article class="tip-card"><img src="' + esc(vbSafeUrl(preferLocalProductImage(tp.img, false))) + '" alt="' + esc(title) + '" width="600" height="600" loading="eager" decoding="async" data-ph="' + tp.cat + '" />' +
+          return '<article class="tip-card"><img src="' + esc(vbSafeUrl(preferLocalProductImage(tp.img, false))) + '" alt="' + esc(title) + '" width="600" height="600" loading="lazy" decoding="async" data-ph="' + tp.cat + '" />' +
             '<div class="tip-body"><span class="tip-tag">' + catLabel(tp.cat) + '</span>' +
             '<h3>' + esc(title) + '</h3><p>' + esc(desc) + '</p>' +
             '<a class="tip-link" href="#products" data-tip-cat="' + tp.cat + '">' + s("read_more") + '</a></div></article>';
@@ -331,7 +331,7 @@
           return '<figure class="rr-card">' +
             (r.image_url
               ? '<a href="' + esc(vbSafeUrl(r.image_url)) + '" target="_blank" rel="noopener" aria-label="' + esc(alt) + '">' +
-                '<img src="' + esc(vbSafeUrl(r.image_url)) + '" alt="' + esc(alt) + '" loading="eager" decoding="async" /></a>'
+                '<img src="' + esc(vbSafeUrl(r.image_url)) + '" alt="' + esc(alt) + '" loading="lazy" decoding="async" /></a>'
               : '') +
             '<figcaption>' +
             (rating ? rrStarsHTML(rating) : '') +
