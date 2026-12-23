@@ -197,13 +197,20 @@
             if (kind === "district"){
               var hidden = document.getElementById("cDistrict");
               var exact = DISTRICTS.filter(function(x){ return locNorm(x[0]) === locNorm(input.value) || x[1] === input.value.trim(); })[0];
-              if (exact) setDistrictSelection(exact[0], hidden.value !== exact[0]);
+              if (exact) {
+                setDistrictSelection(exact[0], hidden.value !== exact[0]);
+                /* Exact typed match = chosen: close the dropdown
+                   instead of reopening the full 64-district list
+                   over the totals (2026-12-24 glitch fix). Tapping
+                   the field again still opens the full list. */
+                hideLocList(kind); return;
+              }
               else if (hidden.value) { hidden.value = ""; paintLocHints(); paintDeliveryUI(); updateTotals(); }
             } else {
               var dist = document.getElementById("cDistrict").value;
               var items = dist && UPAZILAS[dist] ? UPAZILAS[dist] : [];
               var exactA = items.filter(function(x){ return locNorm(x[0]) === locNorm(input.value) || x[1] === input.value.trim(); })[0];
-              if (exactA) input.setAttribute("data-value", exactA[0]);
+              if (exactA) { input.setAttribute("data-value", exactA[0]); hideLocList(kind); return; }
               else input.removeAttribute("data-value");
             }
             paintLocList(kind);

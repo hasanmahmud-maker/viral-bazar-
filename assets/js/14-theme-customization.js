@@ -195,7 +195,7 @@
                 '<span class="team-blank-line" aria-hidden="true"></span>' +
                 '<span class="team-blank-line w40" aria-hidden="true"></span>' +
                 '<span class="team-blank-line w70" aria-hidden="true"></span>' +
-                '<span class="team-blank-chip">' + esc(L("খালি কার্ড — পেন্সিলে চাপ দিয়ে তথ্য বসান", "Blank card — tap the pencil to add details")) + '</span></article>';
+                '<span class="team-blank-chip">' + esc(L("তথ্য শীঘ্রই আসছে", "Details coming soon")) + '</span></article>';
             }
             var role = bn ? (n.role_bn || n.role) : (n.role || n.role_bn);
             var desig = bn ? (n.designation_bn || n.designation) : (n.designation || n.designation_bn);

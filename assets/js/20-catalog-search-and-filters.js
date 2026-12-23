@@ -417,7 +417,7 @@
     host.appendChild(box);
     var items = [], active = -1, timer = null;
 
-    function close() { box.hidden = true; active = -1; input.setAttribute("aria-expanded", "false"); }
+    function close() { box.hidden = true; active = -1; input.setAttribute("aria-expanded", "false"); var ov = document.getElementById("searchOverlay"); if (ov) ov.classList.remove("suggest-open"); }
     function paint() {
       var q = input.value.trim();
       if (!q) { close(); return; }
@@ -438,6 +438,7 @@
         T("সব ফলাফল দেখুন", "See all results") + " →</button>";
       box.hidden = false;
       input.setAttribute("aria-expanded", "true");
+      var ov2 = document.getElementById("searchOverlay"); if (ov2) ov2.classList.add("suggest-open");
     }
     input.setAttribute("aria-expanded", "false");
     input.addEventListener("input", function () {

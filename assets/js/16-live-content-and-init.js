@@ -959,14 +959,17 @@
         bindGrowthControls();
         handleOAuthReturn();
         if (!adminToken && !admPendingMsg) restoreAdminSession();
-        /* #admin-preview opens the no-login Design Preview dashboard
-           directly (fresh load or tapped link); #admin is the normal
-           login/panel entry. Leaving either hash (Back button, or
-           Back to Homepage / View Website) returns to the storefront. */
+        /* Admin entry is hidden from the storefront (2026-12-24,
+           Hasan): no Admin Panel / Admin Preview links anywhere a
+           customer can see. The only way in is typing #admin after
+           the domain, which lands on the admin login screen; the
+           no-login Design Preview is reachable only from a button
+           on that login screen. #admin-preview therefore also
+           lands on the login screen, never straight in the panel.
+           Leaving the hash returns to the storefront. */
         function admHashRoute(){
           var h = window.location.hash || "";
-          if (h === "#admin-preview") openAdminPreview();
-          else if (h === "#admin") openAdmin();
+          if (h === "#admin" || h === "#admin-preview") openAdmin();
           else { if (adminIsOpen()) closeAdmin(); pdRoute(); }
         }
         admHashRoute();

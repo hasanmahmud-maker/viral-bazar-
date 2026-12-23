@@ -312,9 +312,11 @@
     openAdminEntry(kind);
   });
   function adminHashFallback() {
+    /* Hidden admin entry: only a manually typed #admin (or the old
+       #admin-preview) hash opens the admin LOGIN screen. There are
+       no visible admin links in the storefront. */
     var h = window.location.hash || "";
-    if (h === "#admin-preview") openAdminEntry("preview");
-    else if (h === "#admin") openAdminEntry("panel");
+    if (h === "#admin" || h === "#admin-preview") openAdminEntry("panel");
   }
   window.addEventListener("hashchange", adminHashFallback);
   adminHashFallback();
@@ -362,8 +364,6 @@
       else if (key === "track") callGlobal("openTrack");
       else if (key === "wishlist") callGlobal("openWish");
       else if (key === "cart") { if (callGlobal("openCart") && typeof showStep === "function") showStep(1); }
-      else if (key === "admin") openAdminEntry("panel");
-      else if (key === "admin-preview") openAdminEntry("preview");
     });
     document.addEventListener("click", function (e) {
       if (!dotsMenu.hidden && !e.target.closest(".vb-dots-wrap")) closeDotsMenu();

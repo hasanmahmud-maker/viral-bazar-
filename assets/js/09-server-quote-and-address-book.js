@@ -1698,11 +1698,11 @@
         seoSetMeta('meta[property="og:title"]', document.title);
         seoSetMeta('meta[property="og:description"]', desc);
         seoSetMeta('meta[property="og:url"]', VB_SITE_URL);
-        seoSetMeta('meta[property="og:image"]', "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80");
+        seoSetMeta('meta[property="og:image"]', VB_SITE_URL + "assets/hero-editorial.webp");
         seoSetMeta('meta[property="og:type"]', "website");
         seoSetMeta('meta[name="twitter:title"]', document.title);
         seoSetMeta('meta[name="twitter:description"]', desc);
-        seoSetMeta('meta[name="twitter:image"]', "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80");
+        seoSetMeta('meta[name="twitter:image"]', VB_SITE_URL + "assets/hero-editorial.webp");
         var can = document.querySelector('link[rel="canonical"]');
         if (can) can.setAttribute("href", VB_SITE_URL);
         var ld = document.getElementById("vbProductLd");
@@ -1711,7 +1711,7 @@
       function seoSetProduct(pr){
         if (!pr) return;
         var name = pname(pr), desc = pdesc(pr) || name;
-        var img = seoAbsUrl(productImages(pr)[0] || productFullImage(pr) || "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80");
+        var img = seoAbsUrl(productImages(pr)[0] || productFullImage(pr) || "assets/hero-editorial.webp");
         var url = productShareUrl(pr);
         document.title = name + " — Viral Bazar";
         seoSetMeta('meta[name="description"]', desc);

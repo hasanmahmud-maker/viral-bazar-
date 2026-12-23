@@ -105,7 +105,7 @@
           if (img0){
             if (!list0.length){
               /* No admin photo: the reference photo stays / comes back. */
-              if (img0.getAttribute("src") !== "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80") img0.setAttribute("src", "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80");
+              if (img0.getAttribute("src") !== "assets/hero-slide-1.jpg") img0.setAttribute("src", "assets/hero-slide-1.jpg");
             } else if (img0.getAttribute("src") !== list0[0]){
               /* Swap only after the admin photo actually loads. A broken
                  or blocked URL must never blank the hero — the reference
@@ -119,7 +119,7 @@
           return;
         }
         var list = vbHeroPhotoList({ hero_photos: SETTINGS.hero_photos, hero_photo: SETTINGS.hero_photo || SETTINGS.hero_image });
-        if (!list.length) list = ["https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80"];
+        if (!list.length) list = ["assets/hero-editorial.webp"];
         var sig = list.join("\n");
         if (sig === vbHeroSlide.sig) return; /* language/theme repaints keep the slide running */
         vbHeroSlide.sig = sig;
@@ -443,7 +443,7 @@
           '<span class="team-blank-line" aria-hidden="true"></span>' +
           '<span class="team-blank-line w40" aria-hidden="true"></span>' +
           '<span class="team-blank-line w70" aria-hidden="true"></span>' +
-          '<span class="team-blank-chip">' + esc(L("খালি কার্ড — অ্যাডমিন থেকে তথ্য যোগ করুন", "Blank card — add details from admin")) + '</span></article>';
+          '<span class="team-blank-chip">' + esc(L("তথ্য শীঘ্রই আসছে", "Details coming soon")) + '</span></article>';
       }
       function teamCardHTML(m){
         var bn = lang === "bn";
@@ -476,11 +476,9 @@
           if (note){ note.hidden = true; note.textContent = ""; }
         } else {
           grid.innerHTML = teamBlankCardHTML() + teamBlankCardHTML() + teamBlankCardHTML();
-          if (note){
-            note.hidden = false;
-            note.textContent = L("টিম মেম্বারদের ছবি, নাম ও তথ্য অ্যাডমিন প্যানেলের “টিম মেম্বার” অংশ থেকে যোগ করা যাবে।",
-                                 "Team photos, names and details can be added from the “Team Members” section of the admin panel.");
-          }
+          /* No customer-facing note while the team is unfilled —
+             admin wording never shows on the storefront. */
+          if (note){ note.hidden = true; note.textContent = ""; }
         }
       }
       function vbDeliveryNoteText(forLang){
