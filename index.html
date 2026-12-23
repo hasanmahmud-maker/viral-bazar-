@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://connect.facebook.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://emrqjzazsrbmzhdnrdln.supabase.co wss://emrqjzazsrbmzhdnrdln.supabase.co https://www.facebook.com https://www.google-analytics.com https://region1.google-analytics.com; frame-src https://www.facebook.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <script src="assets/js/00-theme-and-language-init.js?v=20261224-loadfix1"></script>
+    <script src="assets/js/00-theme-and-language-init.js?v=20261224-glitchfix1"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="Premium household items, games and showpieces. Cash on delivery across all 64 districts of Bangladesh." />
@@ -17,7 +17,7 @@
     <meta property="og:title" content="Viral Bazar — Household, Games &amp; Showpieces" />
     <meta property="og:description" content="Premium household items, games and showpieces. Cash on delivery across all 64 districts of Bangladesh." />
     <meta property="og:url" content="https://viral-bazar.pages.dev/" />
-    <meta property="og:image" content="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80" />
+    <meta property="og:image" content="https://viral-bazar.pages.dev/assets/hero-home.jpg" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="bn_BD" />
     <link rel="icon" type="image/png" href="assets/img-1.png" />
@@ -33,16 +33,16 @@
          from the reference config (assets/css/08-reference-tailwind.css)
          and fonts self-hosted (00-fonts.css), so the exact design
          renders even where CDNs are blocked. -->
-    <link rel="preload" as="image" href="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80" fetchpriority="high" />
-    <link rel="stylesheet" href="assets/css/00-fonts.css?v=20261224-loadfix1">
-    <link rel="stylesheet" href="assets/css/01-editorial-tokens.css?v=20261224-loadfix1">
-    <link rel="stylesheet" href="assets/css/08-reference-tailwind.css?v=20261224-loadfix1">
-    <link rel="stylesheet" href="assets/css/02-editorial-header-hero.css?v=20261224-loadfix1">
-    <link rel="stylesheet" href="assets/css/03-editorial-sections.css?v=20261224-loadfix1">
-    <link rel="stylesheet" href="assets/css/04-editorial-drawers.css?v=20261224-loadfix1">
-    <link rel="stylesheet" href="assets/css/05-editorial-account.css?v=20261224-loadfix1">
-    <link rel="stylesheet" href="assets/css/06-editorial-admin.css?v=20261224-loadfix1">
-    <link rel="stylesheet" href="assets/css/07-editorial-customizer.css?v=20261224-loadfix1">
+    <link rel="preload" as="image" href="assets/hero-slide-1.webp" type="image/webp" fetchpriority="high" />
+    <link rel="stylesheet" href="assets/css/00-fonts.css?v=20261224-glitchfix1">
+    <link rel="stylesheet" href="assets/css/01-editorial-tokens.css?v=20261224-glitchfix1">
+    <link rel="stylesheet" href="assets/css/08-reference-tailwind.css?v=20261224-glitchfix1">
+    <link rel="stylesheet" href="assets/css/02-editorial-header-hero.css?v=20261224-glitchfix1">
+    <link rel="stylesheet" href="assets/css/03-editorial-sections.css?v=20261224-glitchfix1">
+    <link rel="stylesheet" href="assets/css/04-editorial-drawers.css?v=20261224-glitchfix1">
+    <link rel="stylesheet" href="assets/css/05-editorial-account.css?v=20261224-glitchfix1">
+    <link rel="stylesheet" href="assets/css/06-editorial-admin.css?v=20261224-glitchfix1">
+    <link rel="stylesheet" href="assets/css/07-editorial-customizer.css?v=20261224-glitchfix1">
   </head>
   <body class="bg-paper text-ink antialiased">
     <!-- Thin black announcement bar (Fabrilife-style menubar reference):
@@ -89,7 +89,7 @@
           <button type="button" id="edLocBtn" title="1 No. CNB Pole, Choumatha, Barishal" aria-label="Store location" class="vb-menubar-icon vb-menubar-loc hidden sm:flex p-1.5 rounded-full hover:bg-surface transition-colors">
             <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-5.686 7-11a7 7 0 10-14 0c0 5.314 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
           </button>
-          <button type="button" id="vbProfile" title="My Account" aria-label="My Account" class="vb-menubar-icon vb-menubar-account hidden sm:flex p-1.5 rounded-full hover:bg-surface transition-colors">
+          <button type="button" id="vbProfile" title="My Account" aria-label="My Account" class="vb-menubar-icon vb-menubar-account flex p-1.5 rounded-full hover:bg-surface transition-colors">
             <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path stroke-linecap="round" d="M5 19.5c1.5-3.5 4.2-5 7-5s5.5 1.5 7 5"/></svg>
           </button>
           <button type="button" id="wishBtn" title="Wishlist" aria-label="Open wishlist" class="vb-menubar-icon vb-menubar-wish relative p-1.5 rounded-full hover:bg-surface transition-colors">
@@ -110,9 +110,6 @@
               <button type="button" role="menuitem" data-dots="track" data-ref="nav_track">Track Order</button>
               <button type="button" role="menuitem" data-dots="wishlist" data-ref="dots_wishlist">Wishlist</button>
               <button type="button" role="menuitem" data-dots="cart" data-ref="dots_cart">Cart</button>
-              <div class="vb-dots-sep" role="separator"></div>
-              <button type="button" role="menuitem" data-dots="admin" data-ref="admin_panel">Admin Panel</button>
-              <button type="button" role="menuitem" data-dots="admin-preview">Admin Preview — অ্যাডমিন প্রিভিউ দেখুন</button>
               <div class="vb-dots-sep" role="separator"></div>
               <div class="vb-dots-row">
                 <span data-ref="dots_language">Language</span>
@@ -141,8 +138,6 @@
           <button type="button" data-vb-nav="track" class="uppercase tracking-[0.12em]">Track Order</button>
           <button type="button" data-vb-nav="wishlist" class="uppercase tracking-[0.12em]">Wishlist</button>
           <button type="button" data-vb-nav="cart" class="uppercase tracking-[0.12em]">Cart</button>
-          <a href="#admin" data-admin-open="panel" class="uppercase tracking-[0.12em]">Admin Panel</a>
-          <a href="#admin-preview" data-admin-open="preview" class="uppercase tracking-[0.12em]">Admin Preview — অ্যাডমিন প্রিভিউ দেখুন</a>
           <span class="lang-toggle" role="group" aria-label="Language / ভাষা">
             <button type="button" data-mm-lang="en">EN</button>
             <span class="lang-sep" aria-hidden="true"></span>
@@ -196,7 +191,7 @@
          scaled (see 02-editorial-header-hero.css). -->
     <section id="heroCarousel" data-vb-sec="hero" class="relative w-full h-[500px] sm:h-[580px] lg:h-[650px] overflow-hidden bg-surface">
       <div class="hero-slide active absolute inset-0 w-full h-full flex items-center" data-slide="0">
-        <div class="hero-bg absolute inset-0 w-full h-full"><img class="hero-bg-img" src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1800&q=80" alt="" width="1800" height="1202" fetchpriority="high" decoding="async" /><div class="hero-bg-shade" style="background:linear-gradient(90deg, rgba(250,248,245,0.92) 0%, rgba(250,248,245,0.68) 48%, rgba(250,248,245,0.18) 100%)"></div></div>
+        <div class="hero-bg absolute inset-0 w-full h-full"><picture><source type="image/webp" srcset="assets/hero-slide-1.webp" /><img class="hero-bg-img" src="assets/hero-slide-1.jpg" alt="" width="1800" height="1202" fetchpriority="high" decoding="async" /></picture><div class="hero-bg-shade" style="background:linear-gradient(90deg, rgba(250,248,245,0.92) 0%, rgba(250,248,245,0.68) 48%, rgba(250,248,245,0.18) 100%)"></div></div>
         <div class="relative z-10 max-w-[1480px] w-full mx-auto px-6 sm:px-10 lg:px-16">
           <div class="max-w-xl">
             <div class="hero-stagger d-1 hero-kicker flex items-center gap-3 text-[11px] font-semibold tracking-[0.22em] uppercase text-taupe mb-4">
@@ -214,7 +209,7 @@
         </div>
       </div>
       <div class="hero-slide absolute inset-0 w-full h-full flex items-center" data-slide="1" aria-hidden="true" inert>
-        <div class="hero-bg absolute inset-0 w-full h-full"><img class="hero-bg-img" src="https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=1800&q=80" alt="" width="1800" height="1200" loading="lazy" decoding="async" /><div class="hero-bg-shade" style="background:linear-gradient(90deg, rgba(250,248,245,0.92) 0%, rgba(250,248,245,0.65) 48%, rgba(250,248,245,0.18) 100%)"></div></div>
+        <div class="hero-bg absolute inset-0 w-full h-full"><picture><source type="image/webp" srcset="assets/hero-slide-2.webp" /><img class="hero-bg-img" src="assets/hero-slide-2.jpg" alt="" width="1800" height="1200" loading="lazy" decoding="async" /></picture><div class="hero-bg-shade" style="background:linear-gradient(90deg, rgba(250,248,245,0.92) 0%, rgba(250,248,245,0.65) 48%, rgba(250,248,245,0.18) 100%)"></div></div>
         <div class="relative z-10 max-w-[1480px] w-full mx-auto px-6 sm:px-10 lg:px-16">
           <div class="max-w-xl">
             <div class="hero-stagger d-1 hero-kicker flex items-center gap-3 text-[11px] font-semibold tracking-[0.22em] uppercase text-taupe mb-4">
@@ -231,7 +226,7 @@
         </div>
       </div>
       <div class="hero-slide absolute inset-0 w-full h-full flex items-center" data-slide="2" aria-hidden="true" inert>
-        <div class="hero-bg absolute inset-0 w-full h-full"><img class="hero-bg-img" src="https://images.unsplash.com/photo-1581244277943-fe4a9c777189?auto=format&fit=crop&w=1800&q=80" alt="" width="1800" height="1013" loading="lazy" decoding="async" /><div class="hero-bg-shade" style="background:linear-gradient(90deg, rgba(250,248,245,0.92) 0%, rgba(250,248,245,0.68) 48%, rgba(250,248,245,0.2) 100%)"></div></div>
+        <div class="hero-bg absolute inset-0 w-full h-full"><picture><source type="image/webp" srcset="assets/hero-slide-3.webp" /><img class="hero-bg-img" src="assets/hero-slide-3.jpg" alt="" width="1800" height="1013" loading="lazy" decoding="async" /></picture><div class="hero-bg-shade" style="background:linear-gradient(90deg, rgba(250,248,245,0.92) 0%, rgba(250,248,245,0.68) 48%, rgba(250,248,245,0.2) 100%)"></div></div>
         <div class="relative z-10 max-w-[1480px] w-full mx-auto px-6 sm:px-10 lg:px-16">
           <div class="max-w-xl">
             <div class="hero-stagger d-1 hero-kicker flex items-center gap-3 text-[11px] font-semibold tracking-[0.22em] uppercase text-taupe mb-4">
@@ -370,9 +365,6 @@
       <p class="team-note" id="teamNote" hidden></p>
     </section>
 
-    <!-- Trust & service strip -->
-    <div class="services" data-vb-sec="trust"><div class="wrap services-in" id="svcRow"></div></div>
-
     <!-- Real customer reviews — name, note and a 1-5 star rating
          only; review photos are added by admins. Last section
          above the footer. -->
@@ -455,8 +447,6 @@
             <li><span id="footContact" data-i18n="cod_note">Cash on delivery — nationwide</span></li>
             <li><span data-i18n="tb_hours">Open daily 9 AM — 10 PM</span></li>
             <li><span id="footDeliveryNote"></span></li>
-            <li><a href="#admin" data-admin-open="panel" data-ref="admin_panel" class="hover:text-paper transition-colors">Admin Panel</a></li>
-            <li><a href="#admin-preview" data-admin-open="preview" class="hover:text-paper transition-colors">Admin Preview — অ্যাডমিন প্রিভিউ দেখুন</a></li>
           </ul>
         </div>
         <div>
@@ -777,27 +767,27 @@
     <!-- JavaScript: separate files in assets/js/, numbered in load order.
          Plain classic scripts (no modules / no string-chunk execution,
          which phone webviews block). Map: assets/FILE-MAP.md -->
-    <script defer src="assets/js/01-settings-and-data.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/02-cart-wishlist-orders.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/03-product-cards-and-reviews.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/04-product-detail.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/05-checkout.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/06-order-system-and-tracking.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/07-admin-panel-core.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/08-growth-features.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/09-server-quote-and-address-book.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/10-admin-auth-and-data.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/11-admin-views.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/12-admin-collections-and-actions.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/13-visual-customizer.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/14-theme-customization.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/15-autosave-and-backup.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/16-live-content-and-init.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/17-shop-design-behaviour.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/18-departments-and-courier.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/19-seller-panel.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/20-catalog-search-and-filters.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/21-hero-and-promo.js?v=20261224-loadfix1"></script>
-    <script defer src="assets/js/22-editorial-ui.js?v=20261224-loadfix1"></script>
+    <script defer src="assets/js/01-settings-and-data.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/02-cart-wishlist-orders.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/03-product-cards-and-reviews.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/04-product-detail.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/05-checkout.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/06-order-system-and-tracking.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/07-admin-panel-core.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/08-growth-features.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/09-server-quote-and-address-book.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/10-admin-auth-and-data.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/11-admin-views.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/12-admin-collections-and-actions.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/13-visual-customizer.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/14-theme-customization.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/15-autosave-and-backup.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/16-live-content-and-init.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/17-shop-design-behaviour.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/18-departments-and-courier.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/19-seller-panel.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/20-catalog-search-and-filters.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/21-hero-and-promo.js?v=20261224-glitchfix1"></script>
+    <script defer src="assets/js/22-editorial-ui.js?v=20261224-glitchfix1"></script>
   </body>
 </html>
