@@ -829,10 +829,10 @@
         var d = document.getElementById("accountDrawer");
         if (!d || !d.classList.contains("show") || !custUser) return;
         if (acctTab === "cart" || acctTab === "wishlist" || acctTab === "dashboard"){
-          var main = d.querySelector(".dash-main");
+          var main = d.querySelector(".dash-content");
           var st = main ? main.scrollTop : 0;
           renderAccount();
-          var main2 = d.querySelector(".dash-main");
+          var main2 = d.querySelector(".dash-content");
           if (main2) main2.scrollTop = st;
           return;
         }
@@ -920,7 +920,7 @@
       function dashHomeHTML(pd, initial){
         var latest = custOrders[0];
         var html = dashProfileCardHTML(pd, initial) + dashStatsHTML() + dashTrackCtaHTML();
-        html += '<section class="dash-card"><div class="dash-card-head"><h3>' + L("সর্বশেষ অর্ডার", "Latest order") + "</h3>" +
+        html += '<div class="dash-home-grid"><section class="dash-card"><div class="dash-card-head"><h3>' + L("সর্বশেষ অর্ডার", "Latest order") + "</h3>" +
           (custOrders.length ? '<button type="button" class="acct-link" data-acct-tab="orders">' + L("সব অর্ডার দেখুন", "View all orders") + "</button>" : "") + "</div>" +
           (latest ? custOrderHTML(latest, 0)
                   : acctEmptyHTML("box", L("এখনো কোনো অর্ডার নেই", "No orders yet"),
@@ -934,7 +934,7 @@
               custAddresses.slice(0, 2).map(function(a){ return addrCardHTML(a, false); }).join("") +
               '<button type="button" class="dash-addr-add" data-acct-add-addr><span class="dash-addr-plus">+</span>' +
                 L("নতুন ঠিকানা যোগ করুন", "Add New Address") + "</button></div>") +
-          "</section>";
+          "</section></div>";
         html += '<div class="dash-quick">' +
           '<button type="button" class="dash-quick-tile" data-acct-tab="cart">' + acctIcon("bag") +
             "<span><strong>" + L("আমার কার্ট", "My Cart") + "</strong><small>" +
@@ -1156,7 +1156,7 @@
         body.innerHTML =
           '<div class="dash-shell">' +
             '<aside class="dash-sidebar">' +
-              '<div class="dash-brand"><img src="assets/vb-logo.png" alt="Viral Bazar" /><strong>Viral Bazar</strong></div>' +
+              '<div class="dash-brand"><img src="assets/vb-logo.png" alt="Viral Bazar" /><span class="dash-brand-text"><strong>Viral Bazar</strong><span>' + L("আমার অ্যাকাউন্ট", "My Account") + "</span></span></div>" +
               '<nav class="dash-menu" aria-label="' + L("অ্যাকাউন্ট মেনু", "Account menu") + '">' +
                 menu.map(function(item){
                   return '<button type="button" class="dash-menu-item' + (acctTab === item[0] ? " on" : "") + '" data-acct-tab="' + item[0] + '" aria-current="' + (acctTab === item[0]) + '">' +
@@ -1166,19 +1166,21 @@
               '<button type="button" class="dash-menu-item is-signout js-acct-signout">' +
                 '<span class="dash-menu-ic">' + acctIcon("logout") + '</span><span class="dash-menu-lab">' + L("সাইন আউট", "Sign Out") + "</span></button>" +
             "</aside>" +
-            '<div class="dash-main">' +
+            '<div class="dash-content">' +
               '<div class="dash-sticky">' +
               '<div class="dash-topbar">' +
-                '<button type="button" class="dash-mobile-profile" data-acct-tab="dashboard">' +
-                  '<span class="acct-ava dash-ava-sm">' + esc(initial) + "</span>" +
-                  '<span class="dash-mobile-profile-info"><strong>' + esc(custDisplayName()) + "</strong><span>" +
-                    esc([pd.phone, custUser.email || ""].filter(Boolean).join(" · ")) + "</span></span></button>" +
-                '<div class="dash-heading"><h2>' + L("আমার অ্যাকাউন্ট", "My Account") + "</h2><span>My Account</span></div>" +
+                '<div class="dash-heading"><p class="dash-heading-eyebrow">' + L("আমার অ্যাকাউন্ট", "My Account") + "</p><h2>" +
+                  esc((menu.filter(function(m){ return m[0] === acctTab; })[0] || [null, null, L("আরও অপশন", "More options")])[2]) + "</h2></div>" +
                 '<span class="dash-top-actions">' +
                   '<button type="button" class="dash-top-btn" data-acct-shop>' + acctIcon("home") + "<span>" + L("দোকানে ফিরুন", "Back to shop") + "</span></button>" +
                   '<button type="button" class="dash-top-btn is-icon" id="dashCloseBtn" aria-label="' + L("বন্ধ করুন", "Close") + '">' + acctIcon("x") + "</button>" +
                 "</span>" +
               "</div>" +
+              '<button type="button" class="dash-mobile-profile" data-acct-tab="profile">' +
+                '<span class="acct-ava dash-ava-sm">' + esc(initial) + "</span>" +
+                '<span class="dash-mobile-profile-info"><strong>' + esc(custDisplayName()) + "</strong><span>" +
+                  esc([pd.phone, custUser.email || ""].filter(Boolean).join(" · ")) + "</span></span>" +
+                '<span class="dash-mobile-profile-chev">' + acctIcon("chev") + "</span></button>" +
               '<div class="dash-mobile-tabs" role="tablist">' + mobileTabs.map(function(t){
                 return '<button type="button" role="tab" aria-selected="' + (mobileActive === t[0]) + '" class="dash-mobile-tab' + (mobileActive === t[0] ? " on" : "") + '" data-acct-tab="' + t[0] + '">' + acctIcon(t[1]) + "<span>" + t[2] + "</span></button>";
               }).join("") + "</div>" +
@@ -1193,7 +1195,7 @@
             if (acctTab === tab) return;
             acctTab = tab; custMsg = null;
             renderAccount();
-            var main = body.querySelector(".dash-main");
+            var main = body.querySelector(".dash-content");
             if (main) main.scrollTop = 0;
           });
         });

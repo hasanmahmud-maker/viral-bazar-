@@ -1,70 +1,49 @@
-# Viral Bazar — Deploy Instructions (Drag & Drop)
+# Viral Bazar — Admin Panel Glitch Fix (2026-12-24)
 
-এই zip-এ live website-এর পুরো code আছে: নতুন design, mobile hero 3:2,
-admin link hide, সব glitch fix — সবসহ। নিচের step গুলো follow করলেই
-viral-bazar.pages.dev update হয়ে যাবে।
+শুধু change হওয়া file গুলোই এই zip-এ আছে। প্রতিটা file GitHub
+repository-তে তার নিজের জায়গায় upload করে Commit changes চাপুন।
+সব upload শেষ হলে ১–২ মিনিট পর https://viral-bazar.pages.dev
+refresh করুন (দরকার হলে hard refresh: Ctrl+Shift+R)।
 
-## আগে zip-টা unzip করো
+## কোন file কোথায় upload করবেন
 
-1. `viral-bazar-deploy-2026-12-24.zip` download করো।
-2. Right-click → **Extract All** (unzip) করো।
-3. ভেতরে পাবে: `index.html`, `_worker.js`, `_headers`,
-   `README-DEPLOY.md` আর `assets` folder।
-4. **Zip file-টা নিজে upload করবে না** — unzip করা file গুলো upload করবে।
+| File | GitHub-এ কোথায় |
+|---|---|
+| `index.html` | repository-র root (সবার উপরে) |
+| `assets/css/06-editorial-admin.css` | `assets` → `css` folder |
+| `assets/css/05-editorial-account.css` | `assets` → `css` folder |
+| `assets/js/10-admin-auth-and-data.js` | `assets` → `js` folder |
+| `assets/js/11-admin-views.js` | `assets` → `js` folder |
+| `assets/js/15-autosave-and-backup.js` | `assets` → `js` folder |
+| `assets/js/16-live-content-and-init.js` | `assets` → `js` folder |
+| `assets/js/19-seller-panel.js` | `assets` → `js` folder |
+| `assets/js/09-server-quote-and-address-book.js` | `assets` → `js` folder |
+| `assets/CHANGES.md` | `assets` folder |
 
-## GitHub-এ upload (মোট ৪ বার, প্রতিবার Commit)
+Upload করার নিয়ম: GitHub-এ folder-এ ঢুকুন → **Add file → Upload
+files** → file drag করে ছাড়ুন → **Commit changes**। একই নামের
+পুরনো file থাকলে সেটা replace হয়ে যাবে, সেটাই চাই।
 
-GitHub একবারে ১০০-র বেশি file নেয় না, তাই ভাগ করে দিলাম।
-প্রতিবার file drag করার পর নিচে সবুজ **Commit changes** button চাপবে।
-একই নামের file থাকলে GitHub নিজেই replace করে দেবে — ভয় নেই।
+খেয়াল করুন: `05-editorial-account.css` আর
+`09-server-quote-and-address-book.js` আগের My Account fix-এর file —
+live site-এ এখনো ওঠেনি, তাই এই zip-এ আবার দেওয়া হলো। এই দুটো
+বাদ দিলে My Account আবার এলোমেলো দেখাবে।
 
-### বার ১ — মূল ৩টা file (repo-র root-এ)
+## কী কী fix হলো
 
-1. Browser-এ যাও: **github.com/hasanmahmud-maker/viral-bazar-**
-2. **Add file → Upload files** চাপো।
-3. Unzip করা folder থেকে এই ৩টা file drag করে ছাড়ো:
-   `index.html`, `_worker.js`, `_headers`
-4. **Commit changes** চাপো।
+1. Google / password-reset login-এর পর admin panel নিজে নিজে বন্ধ
+   হয়ে storefront-এ ফেলে দিত — এখন panel খোলাই থাকে।
+2. Mobile-এ admin login card-এর নিচের অংশ (Design Preview button
+   সহ) scroll করে পৌঁছানো যেত না — এখন পুরো card scroll হয়।
+3. Panel-এর sidebar চাপা ছিল, KPI সংখ্যা ভেঙে যেত, লেখা জড়িয়ে
+   থাকত — sidebar এখন পুরো মাপের, সব গোছানো।
+4. Tablet / ছোট laptop-এ (861–1023px) menu button কাজ করত না —
+   এখন sidebar খোলে।
+5. Mobile-এ Products/Orders table অক্ষরে অক্ষরে ভেঙে যেত — এখন
+   প্রতিটা row card হয়ে সাজানো, sideways scroll নেই।
+6. Server থেকে permission যাচাই fail হলে ভুল message-এর বদলে
+   আসল কারণ + "আবার যাচাই করুন" button আসে।
 
-### বার ২ — CSS + JS (assets folder-এর ভেতরে)
-
-1. Repo-তে **`assets`** folder-এ click করে ভেতরে ঢোকো।
-2. **Add file → Upload files** চাপো।
-3. Unzip করা `assets` folder-এর ভেতর থেকে **`css`** আর **`js`**
-   — এই ২টা folder drag করে ছাড়ো।
-4. **Commit changes** চাপো।
-
-### বার ৩ — ছবি (assets folder-এর ভেতরে)
-
-1. আবার `assets` folder-এর ভেতরে **Add file → Upload files**।
-2. Unzip করা `assets` folder-এর সব ছবি select করে drag করো
-   (`img-1.png` … `img-25.jpg`, `hero-slide-1/2/3` jpg+webp,
-   `hero-home.jpg`, `hero-editorial.webp`, `hero-default.webp`,
-   `vb-logo.png`)।
-3. **Commit changes** চাপো।
-
-### বার ৪ — Card ছবি + Font (assets folder-এর ভেতরে)
-
-1. আবার `assets` folder-এর ভেতরে **Add file → Upload files**।
-2. **`card`** আর **`fonts`** — এই ২টা folder drag করে ছাড়ো।
-3. **Commit changes** চাপো।
-
-## তারপর
-
-- শেষ Commit-এর ১–২ মিনিটের মধ্যে Cloudflare নিজে নিজে deploy করে দেবে।
-- **viral-bazar.pages.dev** খুলে **Ctrl+Shift+R** (hard refresh) দাও।
-  Phone-এ tab বন্ধ করে আবার খোলো।
-- Check করো: mobile hero পুরো ছবি 3:2, human icon আছে,
-  footer/menu-তে Admin লেখা নেই।
-- **Admin panel:** address-এর শেষে `#admin` লিখে ঢোকো —
-  `viral-bazar.pages.dev/#admin` (customer-রা দেখতে পাবে না)।
-- এই `README-DEPLOY.md` file-টা upload করার দরকার নেই,
-  শুধু তোমার পড়ার জন্য।
-
-## খেয়াল রাখো
-
-- কোনো file-এর নাম বদলাবে না, folder-এর ভেতরের file বাইরে আনবে না।
-- `assets`-এর file root-এ আর root-এর file `assets`-এ দেবে না —
-  উপরের বার অনুযায়ী দাও।
-- পুরনো বাড়তি file repo-তে থেকে গেলে সমস্যা নেই, ওগুলো site-এ
-  load হয় না।
+Admin আগের মতোই লুকানো: website-এ কোনো Admin link নেই, শুধু
+domain-এর পরে `#admin` লিখলেই login screen আসবে
+(https://viral-bazar.pages.dev/#admin)।

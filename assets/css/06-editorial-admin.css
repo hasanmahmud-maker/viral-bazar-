@@ -10,7 +10,12 @@
 .adm-close-x{position:absolute;top:.9rem;right:.9rem;z-index:5;background:var(--surface)}
 
 /* ---------- Login ---------- */
-.adm-login{flex:1;overflow-y:auto;display:flex;align-items:flex-start;justify-content:center;padding:2.2rem 1rem 3rem;background:var(--paper)}
+/* The login view is a flex item of the fixed panel: it must be
+   height-constrained (flex:1 + min-height:0) or the card grows past
+   the viewport while body scroll is locked and its lower half —
+   Design Preview included — can never be reached on a phone. */
+#adminLoginView{flex:1;min-height:0;display:flex;flex-direction:column}
+.adm-login{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:flex-start;justify-content:center;padding:2.2rem 1rem 3rem;background:var(--paper)}
 .adm-login-card{width:min(27rem,100%);background:var(--card);border:1px solid var(--border-soft);padding:2.1rem 1.9rem;box-shadow:var(--shadow-md);position:relative}
 .adm-home-login{position:absolute;top:1rem;left:1rem;display:inline-flex;align-items:center;gap:.4rem;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--taupe);padding:.4rem 0}
 .adm-home-login:hover{color:var(--ink)}
@@ -40,8 +45,10 @@
 .adm-chip .dot{width:8px;height:8px;border-radius:999px;background:var(--ok)}
 
 /* ---------- App shell ---------- */
-.adm-app{flex:1;display:grid;grid-template-columns:1fr;min-height:0}
-@media(min-width:1024px){.adm-app{grid-template-columns:16.5rem 1fr}}
+.adm-app{flex:1;display:grid;grid-template-columns:minmax(0,1fr);min-height:0;min-width:0}
+@media(min-width:1024px){.adm-app{grid-template-columns:16.5rem minmax(0,1fr)}
+.adm-app.side-hidden{grid-template-columns:minmax(0,1fr)}
+.adm-app.side-hidden .adm-sidebar{display:none}}
 .adm-sidebar{position:fixed;top:0;left:0;bottom:0;z-index:6;width:min(17rem,86vw);background:var(--obsidian);color:#FAF8F5;transform:translateX(-105%);transition:transform .4s cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column;padding:1.4rem 1.1rem;overflow-y:auto}
 .adm-sidebar.open{transform:translateX(0);box-shadow:var(--shadow-md)}
 @media(min-width:1024px){.adm-sidebar{position:relative;width:auto;transform:none;z-index:auto}}
@@ -345,3 +352,65 @@ html[data-theme="dark"] .vb-del-sec{background:#2A1B18}
 .kpi-card canvas,.kpi-card svg.spark{max-width:100%}
 .adm-banner.preview .adm-btn.ghost{color:#FAF8F5;border-color:rgba(250,248,245,.45);background:transparent}
 .adm-banner.preview .adm-btn.ghost:hover{border-color:#FAF8F5}
+
+/* ---------- Admin glitch fixes (2026-12-24) ---------- */
+/* Content column never scrolls sideways; wide tables reflow. */
+.adm-content{overflow-x:hidden}
+.adm-mainwrap{max-width:100%}
+.adm-topbar>*{min-width:0}
+.adm-profile{flex-shrink:0}
+@media(max-width:640px){
+  .adm-search{order:5;flex-basis:100%;max-width:none}
+  .adm-login{padding:1.1rem .7rem 2.2rem}
+  .adm-login-card{padding:1.7rem 1.15rem}
+  .adm-card,.prod-editor-card{padding:1.1rem}
+  .adm-table-wrap{margin:0 -1.1rem;padding:0 1.1rem}
+  .adm-table{min-width:0;width:100%}
+  .adm-table th,.adm-table td{padding:.6rem .45rem;font-size:.84rem;word-break:break-word}
+  .adm-hello-row{align-items:flex-start}
+  .qa-grid{grid-template-columns:1fr 1fr}
+}
+/* Date-range select keeps its natural width beside the greeting
+   (the global form rule stretched it across the whole row). */
+select.adm-range-select{width:auto;max-width:100%;flex-shrink:0}
+/* KPI numbers/labels must not break mid-word beside the sparkline. */
+.kpi-mid .kv{white-space:nowrap;font-size:clamp(1.35rem,2.2vw,1.75rem)}
+.kpi-mid .kl{overflow-wrap:normal}
+@media(max-width:1499px){.kpi-spark{display:none}}
+/* Seller alert title/sub were running together on one line. */
+.seller-alert strong,.seller-alert span{display:block}
+.seller-alert span{margin-top:.25rem;color:#7A5518}
+/* Login status chips wrap cleanly instead of squeezing. */
+.adm-chip{flex-wrap:wrap;border-radius:14px;line-height:1.5;text-align:left}
+.adm-chip .dot{flex-shrink:0}
+.adm-status .adm-chip{margin-top:.4rem}
+/* Sidebar labels get the full column width. */
+.adm-nav button span{min-width:0}
+.adm-home-side span{min-width:0}
+/* Dashboard card heads + top-selling rows (classes had no rules,
+   so title/link and name/qty/price ran together). */
+.adm-card .ch{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.adm-card .ch h3{font-family:var(--font-display);font-weight:500;font-size:1.35rem;display:flex;align-items:center;gap:.5rem}
+.adm-card .ch a{font-size:.84rem;font-weight:600;border-bottom:1px solid var(--ink);cursor:pointer;white-space:nowrap}
+.top-row{justify-content:flex-start}
+.top-row .rk{font-weight:700;color:var(--taupe);width:1.2rem;flex-shrink:0}
+.top-row img{width:44px;height:44px;object-fit:cover;background:var(--surface);flex-shrink:0}
+.top-row .tph{width:44px;height:44px;background:var(--surface);display:inline-flex;align-items:center;justify-content:center;color:var(--taupe);flex-shrink:0}
+.top-row .tn{flex:1;min-width:0;display:flex;flex-direction:column;gap:.15rem}
+.top-row .tn strong{overflow-wrap:break-word}
+.top-row .tn span{font-size:.8rem;color:var(--taupe)}
+.top-row .tp{font-weight:700;white-space:nowrap}
+/* Mobile tables: each row becomes a stacked card instead of a
+   squeezed 8-column grid (letters were breaking one per line). */
+@media(max-width:760px){
+  .adm-table-wrap{overflow-x:visible;margin:0;padding:0}
+  .adm-table,.adm-table tbody,.adm-table tr,.adm-table td{display:block;width:100%}
+  .adm-table thead{display:none}
+  .adm-table tr{border:1px solid var(--border-soft);background:var(--card);padding:.85rem 1rem;margin-bottom:.85rem}
+  .adm-table td{border-bottom:none;padding:.28rem 0;font-size:.9rem}
+  .adm-table td:first-child{font-size:.98rem;padding-bottom:.45rem}
+  .adm-table td:last-child{padding-top:.55rem}
+  .adm-table .row-act{display:flex;flex-wrap:wrap;gap:.45rem}
+}
+.courier-cell strong,.courier-cell span{display:block}
+.courier-cell select{margin:.45rem 0}

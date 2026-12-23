@@ -17,6 +17,10 @@
         }
       }
       function openAdmin(){
+        /* Two hash routers (16 + 22) both fire for one #admin
+           navigation; the second call must not re-render the login
+           form under the admin's fingers. */
+        if (adminIsOpen()) return;
         closeCart(); closeWish(); closeOrders(); closeTrack(); closeAccount();
         document.getElementById("adminDrawer").classList.add("show");
         syncOverlay();
@@ -109,20 +113,21 @@
         var closeBtn = document.getElementById("closeAdminBtn");
         if (admPreview){
           loginView.style.display = "none"; closeBtn.style.display = "none";
-          app.style.display = "flex";
+          app.style.display = "grid";
           renderAdmChrome();
           renderAdmView();
           return;
         }
         if (!osConfigured()){
           app.style.display = "none"; closeBtn.style.display = "flex";
+          loginView.style.display = "flex";
           loginView.innerHTML = '<div class="adm-login"><div class="adm-login-card">' + admHomeBtnHTML("adm-home-login") + '<span class="adm-logo-badge"><img class="vb-logo-img" src="assets/img-1.png" alt="Viral Bazar logo" width="44" height="44" />Viral Bazar</span>' +
             '<h2>' + s("admin_setup_title") + '</h2><p class="sub">' + s("admin_setup_body") + '</p></div></div>';
           return;
         }
         if (!adminToken){
           app.style.display = "none"; closeBtn.style.display = "flex";
-          loginView.style.display = "block";
+          loginView.style.display = "flex";
           if (admRecovery){
             loginView.innerHTML =
               '<div class="adm-login"><div class="adm-login-card">' + admHomeBtnHTML("adm-home-login") +
@@ -179,7 +184,7 @@
           return;
         }
         loginView.style.display = "none"; closeBtn.style.display = "none";
-        app.style.display = "flex";
+        app.style.display = "grid";
         renderAdmChrome();
         renderAdmView();
       }

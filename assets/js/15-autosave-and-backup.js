@@ -1227,12 +1227,16 @@
           if (navEl){ admGo(navEl.getAttribute("data-view")); return; }
           var el = e.target.closest("[data-act]");
           var burger = e.target.closest("#admBurger");
-          if (burger){ if (window.innerWidth <= 860) document.getElementById("admSidebar").classList.toggle("open"); else document.getElementById("adminApp").classList.toggle("side-hidden"); return; }
+          /* Sidebar is off-canvas below 1024px (06 CSS); the burger
+             must open it there, not toggle a desktop-only class —
+             between 861–1023px the menu was unreachable. */
+          if (burger){ if (window.innerWidth < 1024) document.getElementById("admSidebar").classList.toggle("open"); else document.getElementById("adminApp").classList.toggle("side-hidden"); return; }
           if (e.target.closest("#admBell")){ admGo("seller"); return; }
           if (e.target.closest("#admLogoutTop")){ if (admPreview) exitAdminPreview(); else adminLogout(); return; }
           if (!el) return;
           var act = el.getAttribute("data-act");
           if (act === "go-home"){ goHomeFromAdmin(); return; }
+          if (act === "adm-retry-profile"){ afterSignIn(); return; }
           if (act === "preview-exit"){ exitAdminPreview(); return; }
           if (act === "logout"){ if (admPreview) exitAdminPreview(); else adminLogout(); return; }
           if (act === "profit-range"){ profitState.range = el.getAttribute("data-r") || "30"; renderAdmView(); return; }

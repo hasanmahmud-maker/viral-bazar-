@@ -367,7 +367,9 @@
             T("সেলার ইনবক্স খুলুন", "Open Seller Inbox") + '</button></div>';
         }
         var origVDashboard = vDashboard;
-        vDashboard = function(){ return sellerDashboardAlertHTML() + fraudCardHTML() + origVDashboard(); };
+        /* Greeting + KPIs first; the fraud checker sits below the
+           dashboard instead of pushing it off the first screen. */
+        vDashboard = function(){ return sellerDashboardAlertHTML() + origVDashboard() + fraudCardHTML(); };
 
         /* ---- Telegram setup card ---- */
         function checkRow(label, ok, detail){

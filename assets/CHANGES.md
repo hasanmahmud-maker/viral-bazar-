@@ -1,6 +1,62 @@
 # Viral Bazar 2.0 — কি কি চেঞ্জ হয়েছে (Changes)
 
-## 2026-12-24 (রাত) — Hero আগের design-এ ফেরত + mobile-এ PC-র মতো composition (live deploy হয়েছে)
+## 2026-12-24 — Admin panel glitch fix (PREVIEW, live deploy হয়নি)
+
+- **Google / password-reset login-এর পর panel নিজে নিজে বন্ধ হয়ে যেত:**
+  OAuth return panel খোলার পরপরই hash router সেটা আবার বন্ধ করে
+  storefront-এ ফেলে দিত। এখন প্রথম route-এ panel বন্ধ হয় না।
+- **Mobile-এ login card-এর নিচের অংশে পৌঁছানো যেত না:** card
+  viewport-এর বাইরে বেড়ে যেত, scroll আটকে থাকত — Design Preview
+  button-ই চাপা যেত না। এখন login screen ভেতরে scroll হয়।
+- **Panel-এর sidebar চাপা ছিল:** app shell grid-এর বদলে flex হয়ে
+  যাচ্ছিল। এখন sidebar পুরো 16.5rem, KPI সংখ্যা আর ভাঙে না,
+  date-range select নিজের মাপে, dashboard-এ greeting/KPI আগে,
+  fraud checker নিচে, Top Selling / seller alert / courier cell-এর
+  জড়ানো লেখা আলাদা লাইনে।
+- **Tablet (861–1023px)-এ menu খুলত না:** burger এখন 1024px-এর
+  নিচে sidebar খোলে; desktop-এ burger sidebar লুকায়/দেখায়।
+- **Mobile table অক্ষরে অক্ষরে ভাঙত:** এখন প্রতিটা row card হয়ে
+  stack হয়, sideways scroll নেই।
+- Server permission যাচাই fail হলে "not approved" না বলে আসল কারণ
+  + Retry verification button দেখায় (অনুমতি আগের মতোই শুধু
+  server profile থেকে; email দিয়ে কোনো ছাড় নেই)।
+- Admin storefront-এ আগের মতোই লুকানো: শুধু domain-এর পরে
+  `#admin` লিখলেই login আসে। Cache-bust adminfix1।
+
+## 2026-12-24 (ভোর) — Glitch fix sweep (PREVIEW, live deploy হয়নি — Hasan confirm করলে deploy)
+
+- Mobile hero: ছবি exact 3:2 frame-এ (360px→360×240, 390px→390×260,
+  430px→430×287), পুরো ছবি, crop/stretch নেই; লেখা/বাটন ছবির নিচে।
+  Desktop hero আগের মতোই (650px full-bleed)।
+- Admin hide: footer / mobile menu / three-dot menu থেকে Admin Panel ও
+  Admin Preview link সরানো; team card-এর "add details from admin" লেখাও
+  সরানো ("Details coming soon")। Admin শুধু domain-এর পরে #admin লিখলে
+  login screen আসে; #admin-preview-ও login-এই যায়, Design Preview শুধু
+  login screen-এর button থেকে।
+- My Account (PC): sign-in drawer 74rem থেকে 34rem, Welcome লেখা এক
+  কলামে, Email/Phone tab icon+লেখা এক লাইনে, সব row একই edge-এ।
+  Signed-in dashboard আগের wide shell-এই থাকে।
+- Mobile human icon: 400px-এর নিচে hide করা ছিল, এখন সব phone width-এ
+  header-এ দেখা যায়, tap করলে account খোলে।
+- আরো glitch fix: dark mode পুরো page-এ কাজ করে (আগে শুধু header কালো
+  হতো, EN লেখা অদৃশ্য ছিল); search suggestion box জায়গামতো full-width,
+  search input-এর বাড়তি border সরানো, duplicate result লুকানো; catalog
+  filter bar নিজের full row-তে; cart/wishlist Remove icon+লেখা এক লাইনে;
+  product page-এ Add to Cart ও delivery/checked/help row গোছানো;
+  drawer close button ডান edge-এ; district নাম পুরো লিখলে dropdown বন্ধ;
+  footer newsletter input dark footer-এ পড়া যায়; review textarea
+  placeholder clip হয় না; duplicate trust-strip (svcRow) সরানো।
+- Preview load: bundle 15MB → 6.5MB, file 164 → 123। Unused পুরনো sample
+  ছবি (blender/football/moon ইত্যাদি) আর vb-*-001.jpg duplicate গুলো বাদ —
+  product ছবি img-3…img-25.jpg-ই ব্যবহার হয়, কোনো card ভাঙেনি (probe-এ
+  যাচাই)। Cache-bust glitchfix1।
+- Option sweep (desktop+mobile probe): menu, search, category, filter/
+  sort/load-more, product card/detail, wishlist, cart, checkout validation
+  + district delivery charge (Barishal ৳60), track, my orders, language
+  BN/EN, dark/light, three-dot, footer, newsletter, review stars — সব
+  কাজ করে; উপরের glitch গুলোই ভাঙা ছিল, সব fix ও re-verify করা।
+
+## 2026-12-24 (রাত) — Hero আগের design-এ ফেরত + mobile-এ PC-র মতো composition (live deploy হয়েছে, commit caebc5d1)
 
 Hasan-এর নির্দেশে শেষ hero edit (3:2 frame, ছবি উপরে + লেখা নিচে)
 সম্পূর্ণ বাদ। Hero ফিরে গেছে তার পছন্দের editorial design-এ

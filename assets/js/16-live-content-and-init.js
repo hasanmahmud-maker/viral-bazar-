@@ -967,15 +967,21 @@
            on that login screen. #admin-preview therefore also
            lands on the login screen, never straight in the panel.
            Leaving the hash returns to the storefront. */
-        function admHashRoute(){
+        function admHashRoute(initial){
           var h = window.location.hash || "";
           if (h === "#admin" || h === "#admin-preview") openAdmin();
-          else { if (adminIsOpen()) closeAdmin(); pdRoute(); }
+          /* On the FIRST call never close the panel: a Google /
+             password-reset return has just opened it above
+             (handleOAuthReturn strips the token hash), and closing
+             here dumped the admin straight back on the storefront
+             after a successful login. Only a later hashchange away
+             from #admin leaves the panel. */
+          else { if (!initial && adminIsOpen()) closeAdmin(); pdRoute(); }
         }
-        admHashRoute();
+        admHashRoute(true);
         window.addEventListener("hashchange", function(){
           if (admHashGuard){ admHashGuard = false; return; }
-          admHashRoute();
+          admHashRoute(false);
         });
         document.getElementById("closeCartBtn").addEventListener("click", closeCart);
         document.getElementById("closeWishBtn").addEventListener("click", closeWish);

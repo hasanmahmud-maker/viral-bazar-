@@ -170,8 +170,19 @@
         var body = document.getElementById("adminBody");
         if (!body || (!adminToken && !admPreview)) return;
         if (!admPreview && adminProfile && adminProfile.is_admin === false && !isSuper()){
+          /* Two very different cases: the server answered "not an
+             admin", or the server check itself failed (admExtMissing)
+             and nothing was granted. Say which, and offer a retry —
+             a failed check must not look like a locked-out panel. */
+          var deniedMsg = admExtMissing
+            ? L("সার্ভার থেকে আপনার অ্যাডমিন অনুমতি যাচাই করা যায়নি, তাই প্যানেল খোলা হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।", "Your admin permission could not be verified with the server, so the panel was not opened. Check the connection and try again.")
+            : L("এই অ্যাকাউন্টটি অ্যাডমিন হিসেবে অনুমোদিত নয়। Super Admin (fardeeenmahamud@gmail.com) অনুমোদন দিলেই প্যানেল খুলবে।", "This account is not approved as an admin. The panel opens once the Super Admin approves it.");
           body.innerHTML = '<div class="adm-hello"><h2>' + L("স্বাগতম", "Welcome") + '</h2></div>' +
-            '<div class="adm-card" style="margin-top:1rem"><div class="adm-empty">' + L("এই অ্যাকাউন্টটি অ্যাডমিন হিসেবে অনুমোদিত নয়। Super Admin (fardeeenmahamud@gmail.com) অনুমোদন দিলেই প্যানেল খুলবে।", "This account is not approved as an admin. The panel opens once the Super Admin approves it.") + '<br><br><button type="button" class="adm-btn dark" data-act="logout">' + s("admin_logout") + '</button></div></div>';
+            '<div class="adm-card" style="margin-top:1rem"><div class="adm-empty">' + deniedMsg +
+            '<br><br><span class="adm-banner-actions" style="justify-content:center">' +
+            (admExtMissing ? '<button type="button" class="adm-btn" data-act="adm-retry-profile">' + L("আবার যাচাই করুন", "Retry verification") + '</button>' : '') +
+            '<button type="button" class="adm-btn ghost" data-act="go-home">' + L("হোমপেজে ফিরুন", "Back to Homepage") + '</button>' +
+            '<button type="button" class="adm-btn dark" data-act="logout">' + s("admin_logout") + '</button></span></div></div>';
           return;
         }
         var v = admView;
