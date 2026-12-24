@@ -1,5 +1,13 @@
 # Viral Bazar 2.0 — কি কি চেঞ্জ হয়েছে (Changes)
 
+## 2026-12-24 — থিম কাস্টমাইজার, ১০টা হিরো ছবি, অ্যাডমিন ডিজাইন ঠিক (studio1)
+
+- পুরনো "থিম কাস্টমাইজেশন" আর "Visual Customizer" মিলিয়ে এখন একটাই থিম কাস্টমাইজার।
+- হিরোতে ১০টা পর্যন্ত ছবি, ক্রম বদল, মোছা, প্রতি স্লাইডে আলাদা লেখা।
+- নতুন হোমপেজের লেখা এখন কাস্টমাইজার থেকে বদলানো যায়।
+- ফোনে: নিচে Preview/Reset/Draft/Publish বার, টেবিল লেবেলসহ কার্ড।
+- courier, seller, profit, history, team, API, dashboard পাতার এলোমেলো লেআউট ঠিক।
+
 ## 2026-12-24 — Admin panel glitch fix (PREVIEW, live deploy হয়নি)
 
 - **Google / password-reset login-এর পর panel নিজে নিজে বন্ধ হয়ে যেত:**

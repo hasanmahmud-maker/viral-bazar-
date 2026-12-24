@@ -97,25 +97,8 @@
       function vbPaintHeroPhoto(){
         var img = document.getElementById("heroPhotoImg");
         if (!img){
-          /* Reference hero: an admin-chosen hero photo becomes the
-             first slide background; otherwise the three reference
-             photos stay exactly as built. */
-          var list0 = vbHeroPhotoList({ hero_photos: SETTINGS.hero_photos, hero_photo: SETTINGS.hero_photo || SETTINGS.hero_image });
-          var img0 = document.querySelector(".hero-slide .hero-bg-img");
-          if (img0){
-            if (!list0.length){
-              /* No admin photo: the reference photo stays / comes back. */
-              if (img0.getAttribute("src") !== "assets/hero-slide-1.jpg") img0.setAttribute("src", "assets/hero-slide-1.jpg");
-            } else if (img0.getAttribute("src") !== list0[0]){
-              /* Swap only after the admin photo actually loads. A broken
-                 or blocked URL must never blank the hero — the reference
-                 photo already painted stays visible instead. */
-              var want0 = list0[0], pre0 = new Image();
-              pre0.onload = function(){ img0.setAttribute("src", want0); };
-              pre0.onerror = function(){};
-              pre0.src = want0;
-            }
-          }
+          /* Editorial hero: slides are built in 21-hero-and-promo.js. */
+          if (window.vbHeroBuild) window.vbHeroBuild();
           return;
         }
         var list = vbHeroPhotoList({ hero_photos: SETTINGS.hero_photos, hero_photo: SETTINGS.hero_photo || SETTINGS.hero_image });

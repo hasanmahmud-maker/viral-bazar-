@@ -60,8 +60,7 @@
           { v: "blog", bn: "ব্লগ", en: "Blog", perm: "content.manage", icon: "pen" },
           { v: "testimonials", bn: "কাস্টমার রিভিউ", en: "Customer Reviews", perm: "content.manage", icon: "quote" },
           { v: "team", bn: "টিম মেম্বার", en: "Team Members", perm: "content.manage", icon: "users" },
-          { v: "theme", bn: "থিম কাস্টমাইজেশন", en: "Theme Customization", permAny: ["content.manage", "settings.manage"], icon: "pen" },
-          { v: "customizer", bn: "ভিজ্যুয়াল কাস্টমাইজার", en: "Visual Customizer", permAny: ["content.manage", "settings.manage"], icon: "palette" },
+          { v: "customizer", bn: "থিম কাস্টমাইজার", en: "Theme Customizer", permAny: ["content.manage", "settings.manage"], icon: "palette" },
           { v: "api", bn: "API ও AI কানেকশন", en: "API & AI Connection", permAny: ["settings.manage", "content.manage"], icon: "plug" }
         ] },
         { grp: ["রিপোর্ট", "Reports"], items: [

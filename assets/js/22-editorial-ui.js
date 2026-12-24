@@ -76,12 +76,19 @@
     dots_theme: ["লাইট / ডার্ক", "Light / Dark"],
     rights: ["সর্বস্বত্ব সংরক্ষিত", "All Rights Reserved"]
   };
+  window.VB_REF_BASE = REF;
+  window.vbPaintRefLabels = paintRefLabels;
   function paintRefLabels() {
     document.querySelectorAll("[data-ref]").forEach(function (el) {
-      var pair = REF[el.getAttribute("data-ref")];
+      var key = el.getAttribute("data-ref");
+      var pair = (window.VB_REF_OVR && window.VB_REF_OVR[key]) || REF[key];
       if (!pair) return;
       var html = bn() ? pair[0] : pair[1];
       if (el.innerHTML !== html) el.innerHTML = html;
+    });
+    document.querySelectorAll("[data-cap-bn]").forEach(function (el) {
+      var cap = el.getAttribute(bn() ? "data-cap-bn" : "data-cap-en");
+      if (el.innerHTML !== cap) el.innerHTML = cap;
     });
     var em = $("edNewsletterEmail");
     if (em) em.placeholder = T("আপনার ইমেইল ঠিকানা", "Your email address");

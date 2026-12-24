@@ -185,6 +185,7 @@
             '<button type="button" class="adm-btn dark" data-act="logout">' + s("admin_logout") + '</button></span></div></div>';
           return;
         }
+        if (admView === "theme") admView = "customizer"; /* merged into one customizer */
         var v = admView;
         var permMap = { products: "products.view", categories: "products.view", brands: "products.view", variants: "products.view", bulk: "products.manage", inventory: "inventory.manage", orders: "orders.view", refunds: "orders.view", customers: "customers.view", coupons: "marketing.manage", promotions: "marketing.manage", emailcamp: "marketing.manage", smscamp: "marketing.manage", pages: "content.manage", menus: "content.manage", banners: "content.manage", blog: "content.manage", testimonials: "content.manage", team: "content.manage", reports: "reports.view", profit: "reports.view", admins: "__super__" };
         if (v.indexOf("set-") === 0) permMap[v] = "settings.manage";

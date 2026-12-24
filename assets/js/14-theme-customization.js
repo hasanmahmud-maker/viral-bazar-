@@ -1457,17 +1457,19 @@
               showToast(L("সর্বোচ্চ ১০টি হিরো ফটো রাখা যাবে।", "Up to 10 hero photos can be kept."));
               return true;
             }
-            var heroDone = 0;
-            heroQueue.forEach(function(f){
-              czReadImage(f, function(dataUrl){
-                if (heroList.indexOf(dataUrl) < 0) heroList.push(dataUrl);
-                heroDone++;
-                if (heroDone === heroQueue.length){
-                  czState.design.hero_photo = heroList[0] || "";
-                  czMarkUnsaved(); renderAdmView();
-                  showToast(L("হিরো ফটো যোগ হয়েছে — Publish করলে লাইভ স্লাইডে আসবে।", "Hero photo added — Publish to put it in the live slide."));
-                }
-              }, 1600);
+            showToast(L("ছবি আপলোড হচ্ছে…", "Uploading photos…"));
+            var heroAll = Promise.all(heroQueue.map(function(f){
+              return vbUploadProductPhoto(f, "hero", "hero-" + Math.random().toString(36).slice(2, 7))
+                .then(function(r){ return r.url; })
+                .catch(function(){ return new Promise(function(done){ czReadImage(f, done, 1600); }); });
+            }));
+            heroAll.then(function(urls){
+              var list = czEnsureHeroPhotos();
+              urls.forEach(function(x){ if (list.indexOf(x) < 0 && list.length < 10) list.push(x); });
+              czState.design.hero_photos = list;
+              czState.design.hero_photo = list[0] || "";
+              czMarkUnsaved(); renderAdmView();
+              showToast(L("হিরো ফটো যোগ হয়েছে — Publish করলে লাইভে যাবে।", "Hero photos added — Publish to make them live."));
             });
           }
           return true;
