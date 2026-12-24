@@ -1,0 +1,43 @@
+/* Viral Bazar — 12-phone-readable.css
+   Phones only (html.vb-phone, set by 00-viewport.js). The header, hero slider and
+   admin panel keep the 980px desktop look; everything else is enlarged to be readable. */
+html.vb-phone #mainContent>:not(#heroCarousel),
+html.vb-phone #mainContent~footer, html.vb-phone footer,
+html.vb-phone #productPage{zoom:2.2}
+
+/* categories: three columns, whole poster visible, name underneath */
+html.vb-phone #catGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px}
+html.vb-phone #catGrid>a{aspect-ratio:auto;overflow:visible;background:none}
+html.vb-phone #catGrid>a img{aspect-ratio:1/1;height:auto;transform:none}
+html.vb-phone #catGrid>a>div:nth-of-type(1){display:none}
+html.vb-phone #catGrid>a>div:nth-of-type(2){position:static;margin-top:6px;text-align:center;color:inherit}
+html.vb-phone #catGrid>a span{display:block;font-size:12.5px;line-height:1.3}
+
+/* product rows: two columns, whole poster, clear name, price and buttons */
+html.vb-phone #grid, html.vb-phone #trendGrid, html.vb-phone #comfortToolsGrid,
+html.vb-phone #kidsTravelGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 10px}
+html.vb-phone .product-card .product-img-wrap{aspect-ratio:1/1;margin-bottom:8px}
+html.vb-phone .product-card h3{font-size:14px;white-space:normal}
+html.vb-phone .product-card h3 button{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;min-height:2.6em;text-align:left}
+html.vb-phone .product-card span.font-semibold{font-size:16px}
+html.vb-phone .product-card .btn-cart, html.vb-phone .product-card .btn-order{min-height:40px;padding:0 4px;font-size:11px;letter-spacing:.02em}
+
+/* cart, checkout, wishlist, orders, account, track */
+html.vb-phone .drawer{width:100%;max-width:100%}
+html.vb-phone .drawer>*{zoom:2.2}
+html.vb-phone .drawer input, html.vb-phone .drawer select, html.vb-phone .drawer textarea,
+html.vb-phone #mainContent input, html.vb-phone #mainContent textarea{font-size:16px}
+
+/* search, menu, confirmation, invoice, toast */
+html.vb-phone #searchOverlay>*, html.vb-phone #mobileMenu, html.vb-phone #vbDotsMenu,
+html.vb-phone #confirmWrap>:not(.modal-back), html.vb-phone #toast{zoom:2.2}
+
+/* floating WhatsApp / Messenger buttons: easier to tap */
+html.vb-phone .wa-float, html.vb-phone .msg-float{zoom:1.5}
+
+/* hide categories that have no products (class added by 22-editorial-ui.js) */
+html.vb-phone .vb-empty-cat{display:none!important}
+
+/* one column where two would be too narrow */
+html.vb-phone #productPage .pd-grid{grid-template-columns:minmax(0,1fr);gap:1.4rem}
+html.vb-phone #realReviews .rr-form{grid-template-columns:minmax(0,1fr)}

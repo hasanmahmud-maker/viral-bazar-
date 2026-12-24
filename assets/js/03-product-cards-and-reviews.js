@@ -153,7 +153,9 @@
         }).join("");
         var foot = document.getElementById("footCats");
         if (foot) foot.innerHTML = Object.keys(CATS).map(function(k){
-          return '<li><button type="button" class="hover:text-paper transition-colors" data-goto-cat="' + esc(k) + '">' + esc(catLabel(k)) + '</button></li>';
+          var all = window.PRODUCTS || [];
+          var empty = all.length && !all.some(function(p){ return p.cat === k; });
+          return '<li' + (empty ? ' class="vb-empty-cat"' : '') + '><button type="button" class="hover:text-paper transition-colors" data-goto-cat="' + esc(k) + '">' + esc(catLabel(k)) + '</button></li>';
         }).join("");
       }
       function renderTips(){

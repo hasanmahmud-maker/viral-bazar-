@@ -4,4 +4,5 @@
   var meta = document.querySelector('meta[name="viewport"]');
   if (!meta || Math.min(screen.width, screen.height) >= 600) return;
   meta.setAttribute("content", "width=980, viewport-fit=cover");
+  document.documentElement.classList.add("vb-phone"); /* used by 12-phone-readable.css */
 })();
