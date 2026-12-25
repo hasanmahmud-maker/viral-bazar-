@@ -37,7 +37,7 @@
     <link rel="stylesheet" href="assets/css/00-fonts.css?v=20261225-mobile1">
     <link rel="stylesheet" href="assets/css/01-editorial-tokens.css?v=20261225-mobile1">
     <link rel="stylesheet" href="assets/css/08-reference-tailwind.css?v=20261225-mobile1">
-    <link rel="stylesheet" href="assets/css/02-editorial-header-hero.css?v=20261225-mobile1">
+    <link rel="stylesheet" href="assets/css/02-editorial-header-hero.css?v=20261225-hero5">
     <link rel="stylesheet" href="assets/css/03-editorial-sections.css?v=20261225-mobile1">
     <link rel="stylesheet" href="assets/css/04-editorial-drawers.css?v=20261225-mobile1">
     <link rel="stylesheet" href="assets/css/05-editorial-account.css?v=20261225-mobile1">
@@ -188,12 +188,13 @@
          Editorial hero as deployed 2026-12-24 (401b1fa5): full-bleed
          photo background, copy over it on the left, Ken Burns +
          stagger animation, progress bars + chevrons, no product
-         card. The later 3:2-frame edit (a4214494) was removed at
-         Hasan's request; mobile keeps this same composition,
-         scaled (see 02-editorial-header-hero.css). -->
+         card. On phones the hero frame is exact 3:2 (the PC hero
+         image's own ratio), full width, whole photo uncropped,
+         copy on the image over a black left-50% gradient
+         (see 02-editorial-header-hero.css). -->
     <section id="heroCarousel" data-vb-sec="hero" class="relative w-full h-[500px] sm:h-[580px] lg:h-[650px] overflow-hidden bg-surface">
       <div class="hero-slide active absolute inset-0 w-full h-full flex items-center" data-slide="0">
-        <div class="hero-bg absolute inset-0 w-full h-full"><picture><source type="image/webp" srcset="assets/hero-slide-1.webp" /><img class="hero-bg-img" src="assets/hero-slide-1.jpg" alt="" width="1800" height="1202" fetchpriority="high" decoding="async" /></picture><div class="hero-bg-shade" style="background:linear-gradient(90deg, rgba(250,248,245,0.92) 0%, rgba(250,248,245,0.68) 48%, rgba(250,248,245,0.18) 100%)"></div></div>
+        <div class="hero-bg absolute inset-0 w-full h-full"><picture><source type="image/webp" srcset="assets/hero-slide-1.webp" /><img class="hero-bg-img" src="assets/hero-slide-1.jpg" alt="" width="1800" height="1202" fetchpriority="high" decoding="async" /></picture><div class="hero-bg-shade" style="background:linear-gradient(90deg, rgba(8,8,8,0.45) 0%, rgba(8,8,8,0.31) 18%, rgba(8,8,8,0.12) 36%, rgba(8,8,8,0) 50%)"></div></div>
         <div class="relative z-10 max-w-[1480px] w-full mx-auto px-6 sm:px-10 lg:px-16">
           <div class="max-w-xl">
             <div class="hero-stagger d-1 hero-kicker flex items-center gap-3 text-[11px] font-semibold tracking-[0.22em] uppercase text-taupe mb-4">
@@ -211,7 +212,7 @@
         </div>
       </div>
       <div class="hero-slide absolute inset-0 w-full h-full flex items-center" data-slide="1" aria-hidden="true" inert>
-        <div class="hero-bg absolute inset-0 w-full h-full"><picture><source type="image/webp" srcset="assets/hero-slide-2.webp" /><img class="hero-bg-img" src="assets/hero-slide-2.jpg" alt="" width="1800" height="1200" loading="lazy" decoding="async" /></picture><div class="hero-bg-shade" style="background:linear-gradient(90deg, rgba(250,248,245,0.92) 0%, rgba(250,248,245,0.65) 48%, rgba(250,248,245,0.18) 100%)"></div></div>
+        <div class="hero-bg absolute inset-0 w-full h-full"><picture><source type="image/webp" srcset="assets/hero-slide-2.webp" /><img class="hero-bg-img" src="assets/hero-slide-2.jpg" alt="" width="1800" height="1200" loading="lazy" decoding="async" /></picture><div class="hero-bg-shade" style="background:linear-gradient(90deg, rgba(8,8,8,0.45) 0%, rgba(8,8,8,0.31) 18%, rgba(8,8,8,0.12) 36%, rgba(8,8,8,0) 50%)"></div></div>
         <div class="relative z-10 max-w-[1480px] w-full mx-auto px-6 sm:px-10 lg:px-16">
           <div class="max-w-xl">
             <div class="hero-stagger d-1 hero-kicker flex items-center gap-3 text-[11px] font-semibold tracking-[0.22em] uppercase text-taupe mb-4">
@@ -228,7 +229,7 @@
         </div>
       </div>
       <div class="hero-slide absolute inset-0 w-full h-full flex items-center" data-slide="2" aria-hidden="true" inert>
-        <div class="hero-bg absolute inset-0 w-full h-full"><picture><source type="image/webp" srcset="assets/hero-slide-3.webp" /><img class="hero-bg-img" src="assets/hero-slide-3.jpg" alt="" width="1800" height="1013" loading="lazy" decoding="async" /></picture><div class="hero-bg-shade" style="background:linear-gradient(90deg, rgba(250,248,245,0.92) 0%, rgba(250,248,245,0.68) 48%, rgba(250,248,245,0.2) 100%)"></div></div>
+        <div class="hero-bg absolute inset-0 w-full h-full"><picture><source type="image/webp" srcset="assets/hero-slide-3.webp" /><img class="hero-bg-img" src="assets/hero-slide-3.jpg" alt="" width="1800" height="1013" loading="lazy" decoding="async" /></picture><div class="hero-bg-shade" style="background:linear-gradient(90deg, rgba(8,8,8,0.45) 0%, rgba(8,8,8,0.31) 18%, rgba(8,8,8,0.12) 36%, rgba(8,8,8,0) 50%)"></div></div>
         <div class="relative z-10 max-w-[1480px] w-full mx-auto px-6 sm:px-10 lg:px-16">
           <div class="max-w-xl">
             <div class="hero-stagger d-1 hero-kicker flex items-center gap-3 text-[11px] font-semibold tracking-[0.22em] uppercase text-taupe mb-4">

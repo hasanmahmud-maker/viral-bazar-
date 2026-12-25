@@ -523,3 +523,96 @@ img,video,svg{max-width:100%}
    popular-searches / results block underneath it. */
 #searchOverlay.suggest-open #searchResultsWrap,
 #searchOverlay.suggest-open .mt-6{visibility:hidden}
+
+/* ============================================================
+   Hero black gradient + mobile hero exact 3:2
+   (2026-12-25, Hasan) — hero only, nothing else changes.
+   Gradient: BLACK/dark directional overlay from the left,
+   covering the left 50% of the hero under the copy and
+   fading to nothing at its right edge; a light backdrop
+   blur is masked to that same gradient zone only, the rest
+   of the photo stays fully clear/sharp (no wash, no blur).
+   Copy over the dark gradient is light (paper) so it stays
+   readable; PC editorial type sizes/spacing are unchanged.
+   Mobile: the hero frame is the PC hero IMAGE's own aspect
+   ratio, exact 3:2, full width (390x260, 360x240, 430x287)
+   — never tall/square. The whole photo shows inside it,
+   uncropped and unstretched (object-fit:contain, Ken Burns
+   off on phones so nothing scales past the frame edge).
+   Copy and buttons sit ON the image like PC, in compact
+   type sized to fit inside the 3:2 frame, progress bars +
+   chevrons along the bottom.
+   ============================================================ */
+#heroCarousel .hero-bg-img{filter:none}
+#heroCarousel .hero-bg-shade{
+  inset:0 auto 0 0;width:50%;
+  /* softened 2026-12-25: about half the previous darkness,
+     many small stops so it melts smoothly into the photo
+     and is fully blended by the centre (50% width) */
+  background:linear-gradient(90deg,rgba(8,8,8,.45) 0%,rgba(8,8,8,.4) 18%,rgba(8,8,8,.31) 36%,rgba(8,8,8,.21) 55%,rgba(8,8,8,.12) 72%,rgba(8,8,8,.05) 86%,rgba(8,8,8,0) 100%)!important;
+  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+  -webkit-mask-image:linear-gradient(90deg,#000 0%,rgba(0,0,0,.55) 45%,transparent 100%);
+  mask-image:linear-gradient(90deg,#000 0%,rgba(0,0,0,.55) 45%,transparent 100%);
+  pointer-events:none;
+}
+/* light copy over the black gradient (same editorial type) */
+#heroCarousel .hero-kicker{color:rgba(250,248,245,.85);text-shadow:0 1px 10px rgba(0,0,0,.45)}
+#heroCarousel .hero-kicker-line{background:rgba(250,248,245,.45)}
+#heroCarousel .hero-title{color:#faf8f5;text-shadow:0 1px 18px rgba(0,0,0,.35)}
+#heroCarousel .hero-title span{color:#e9e1d6}
+#heroCarousel .hero-slide p{color:rgba(250,248,245,.88);text-shadow:0 1px 12px rgba(0,0,0,.4)}
+#heroCarousel .hero-actions>*:first-child{background:#faf8f5;color:#1a1a1a}
+#heroCarousel .hero-actions>*:first-child:hover{background:#e9e1d6;color:#1a1a1a}
+#heroCarousel .hero-actions>*:nth-child(2){
+  background:rgba(8,8,8,.28);color:#faf8f5;
+  box-shadow:inset 0 0 0 1px rgba(250,248,245,.65);
+}
+#heroCarousel .hero-actions>*:nth-child(2):hover{background:#faf8f5;color:#1a1a1a}
+/* progress bars read on the dark left / photo bottom */
+#heroCarousel .hero-controls button[data-hero-slide]{background:rgba(250,248,245,.4)}
+#heroCarousel .hero-controls .progress-fill{background:#faf8f5}
+@media(max-width:639px){
+  /* exact 3:2 frame, full width — same aspect ratio as the
+     PC hero image (390x260 / 360x240 / 430x287), not tall */
+  #heroCarousel{
+    aspect-ratio:3/2;
+    height:auto!important;
+    background:#141414;
+  }
+  #heroCarousel .hero-slide{
+    position:absolute;inset:0;height:100%;
+    display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
+  }
+  #heroCarousel .hero-slide.active{position:absolute}
+  #heroCarousel .hero-bg{
+    position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;
+  }
+  /* no Ken Burns zoom on phones: it would scale the photo
+     past the 3:2 frame and crop it */
+  #heroCarousel .hero-slide.active .hero-bg{animation:none}
+  #heroCarousel .hero-slide.active .hero-bg-img{animation:none}
+  /* whole photo visible inside the frame, no crop/stretch */
+  #heroCarousel .hero-bg-img{object-fit:contain;object-position:center}
+  /* black gradient over the left 50% under the copy, same
+     as PC; light blur masked to that zone only (inherited) */
+  #heroCarousel .hero-bg-shade{
+    display:block;width:50%;
+    /* same softened gradient as PC (half darkness, smooth
+       multi-stop, fully blended by the centre) */
+    background:linear-gradient(90deg,rgba(8,8,8,.48) 0%,rgba(8,8,8,.43) 18%,rgba(8,8,8,.34) 36%,rgba(8,8,8,.23) 55%,rgba(8,8,8,.13) 72%,rgba(8,8,8,.05) 86%,rgba(8,8,8,0) 100%)!important;
+  }
+  /* compact copy on the image, sized to fit the 3:2 frame
+     with the controls row clear along the bottom */
+  #heroCarousel .hero-slide>.relative{padding:.5rem 1rem 2.3rem}
+  #heroCarousel .max-w-xl{max-width:none}
+  #heroCarousel .hero-kicker{margin-bottom:.4rem;font-size:clamp(7.5px,2vw,8.5px);letter-spacing:.1em}
+  #heroCarousel .hero-title{font-size:clamp(1.95rem,9.2vw,2.55rem)}
+  #heroCarousel .hero-slide p{margin-top:.45rem;font-size:clamp(11px,2.9vw,12.5px);line-height:1.45;max-width:54%}
+  #heroCarousel .hero-actions{margin-top:.6rem;gap:.5rem}
+  #heroCarousel .hero-actions>*{padding:.5rem .75rem;font-size:9.5px;letter-spacing:.06em;white-space:nowrap}
+  #heroCarousel .hero-controls{bottom:.5rem;padding-left:1rem;padding-right:1rem}
+  #heroCarousel .hero-chevron{width:28px;height:28px}
+}
+@media(max-width:639px) and (prefers-reduced-motion:reduce){
+  #heroCarousel .hero-slide.active .hero-bg{animation:none!important}
+}
