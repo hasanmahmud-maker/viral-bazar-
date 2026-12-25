@@ -1,0 +1,64 @@
+/* Viral Bazar — 12-mobile.css
+   Phone layout (real device width). Desktop and tablet are untouched. */
+.vb-empty-cat{display:none!important}
+.pd-media{position:relative}
+.pd-media .p-actions{position:absolute;top:.75rem;right:.75rem}
+.pd-media .p-act{width:44px;height:44px;border-radius:999px;background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.pd-media .p-act svg{width:20px;height:20px}
+.pd-media .p-act.on{color:#C4302B}
+
+@media (max-width:767px){
+  /* header: menu + logo on the left, large tap targets on the right */
+  .vb-menubar .vb-menubar-in{display:flex;justify-content:flex-start;gap:.15rem;padding-left:.5rem;padding-right:.35rem}
+  .vb-menubar-logo{margin-right:auto}
+  .vb-menubar-logo .vb-logo-pill{padding:.2rem .55rem .2rem .4rem}
+  .vb-menubar-actions{gap:0}
+  .vb-menubar #vbBurger, .vb-menubar .vb-menubar-search-icon, .vb-menubar #vbProfile,
+  .vb-menubar #cartBtn, .vb-menubar #vbDotsBtn{min-width:42px;height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0}
+  .vb-menubar #vbBurger svg, .vb-menubar .vb-menubar-search-icon svg, .vb-menubar #vbProfile svg,
+  .vb-menubar #cartBtn svg, .vb-menubar #vbDotsBtn svg{width:21px;height:21px}
+
+  /* categories: whole poster, name underneath */
+  #catGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+  #catGrid>a{aspect-ratio:auto;overflow:visible;background:none}
+  #catGrid>a img{aspect-ratio:1/1;height:auto;transform:none}
+  #catGrid>a>div:nth-of-type(1){display:none}
+  #catGrid>a>div:nth-of-type(2){position:static;margin-top:8px;text-align:center;color:inherit}
+  #catGrid>a span{display:block;font-size:14px;font-weight:600;line-height:1.3}
+
+  /* product card: name > price > primary button > secondary button */
+  .product-card .product-img-wrap{aspect-ratio:1/1;margin-bottom:10px}
+  .product-card h3{font-size:14px;white-space:normal}
+  .product-card h3 button{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35;min-height:2.7em;text-align:left}
+  .product-card span.font-semibold{font-size:17px;font-weight:700}
+  .product-card div:has(>.btn-order), .product-card div:has(>.btn-order-dark){display:flex;flex-direction:column-reverse;gap:6px;margin-top:auto}
+  .product-card .btn-cart, .product-card .btn-order,
+  .product-card .btn-cart-dark, .product-card .btn-order-dark{flex:none;width:100%;min-height:42px;font-size:12px;letter-spacing:.06em}
+
+  /* account: one compact tab bar, no repeated profile strip */
+  .dash-sticky{padding-top:.7rem}
+  .dash-topbar{padding-bottom:.6rem}
+  .dash-mobile-profile{display:none}
+  .dash-mobile-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0 calc(-1 * var(--dash-pad));padding:0}
+  .dash-mobile-tabs button{flex-direction:column;justify-content:center;gap:.25rem;min-height:56px;padding:.45rem .1rem;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;font-size:12px;color:var(--taupe)}
+  .dash-mobile-tabs button svg{width:20px;height:20px}
+  .dash-mobile-tabs button.on{background:transparent;color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
+  .dash-panel{padding-top:1rem}
+  .dash-card{padding:1.1rem;margin-bottom:.9rem}
+
+  /* dashboard order: who > track order > latest order > numbers */
+  .dash-panel:has(>.dash-stats){display:flex;flex-direction:column}
+  .dash-panel:has(>.dash-stats)>*{width:100%}
+  .dash-panel>.dash-stats{order:2}
+  .dash-profile-card{flex-wrap:nowrap;gap:.8rem}
+  .dash-profile-card .acct-ava{width:48px;height:48px;font-size:1.3rem}
+  .dash-profile-info{min-width:0}
+  .dash-profile-info strong{font-size:1.15rem}
+  .dash-profile-line{font-size:.78rem;gap:.35rem}
+  .dash-edit-profile{width:44px;height:44px;padding:0;font-size:0;display:inline-flex;align-items:center;justify-content:center;gap:0}
+  .dash-track-cta{padding:1rem;margin-bottom:.9rem}
+  .dash-stats{gap:.7rem}
+  .dash-stat{padding:.85rem;gap:.2rem}
+  .dash-stat strong{font-size:1.6rem}
+  .dash-stat-top{font-size:11px;letter-spacing:.06em}
+}

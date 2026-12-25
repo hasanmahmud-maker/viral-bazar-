@@ -884,7 +884,7 @@
           (drow ? '<span class="dash-profile-line">' + acctIcon("pin") + "<span>" +
             esc([pd.area, districtName(drow[0])].filter(Boolean).join(", ")) + "</span></span>" : "") +
           "</div>" +
-          '<button type="button" class="btn btn-outline dash-edit-profile" data-acct-tab="profile">' + acctIcon("edit") +
+          '<button type="button" class="btn btn-outline dash-edit-profile" data-acct-tab="profile" aria-label="' + L("প্রোফাইল এডিট", "Edit profile") + '">' + acctIcon("edit") +
             L("তথ্য এডিট করুন", "Edit profile") + "</button></section>";
       }
       function dashStatsHTML(){

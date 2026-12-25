@@ -317,3 +317,8 @@ assets/
    আগের মতোই আছে।
 3. **CSS/JS version** — `index.html`-এ `?v=20261222-autoupload1`;
    পরের code deploy-এ version বাড়াতে হবে।
+
+## 2026-12-25 — Mobile redesign (mobile1)
+
+- ফোনে জোর করে 980px desktop layout দেখানো বন্ধ (`00-viewport.js` সরানো), এখন আসল mobile layout।
+- `12-phone-readable.css` বদলে `12-mobile.css`: header, category, product card, product page wishlist button, My Account tab bar ও dashboard order।

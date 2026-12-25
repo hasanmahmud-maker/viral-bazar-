@@ -318,7 +318,7 @@
         var span = b.querySelector(".vb2-count");
         if (!span) { span = document.createElement("span"); span.className = "vb2-count"; b.appendChild(span); }
         span.textContent = digits(n);
-        /* phones hide empty categories (see 12-phone-readable.css) */
+        /* phones hide empty categories (see 12-mobile.css) */
         if (k !== "all" && all.length) {
           b.classList.toggle("vb-empty-cat", !n);
           document.querySelectorAll('[data-ref-nav-cat="' + k + '"]').forEach(function (a) { a.classList.toggle("vb-empty-cat", !n); });
