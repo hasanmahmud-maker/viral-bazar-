@@ -4,13 +4,31 @@
    viral_bazaar_editorial_storefront__1.html: 6s auto-slide,
    progress bars, chevrons, pause on hover. Photo slides only —
    no product card on the hero. Plain classic script.
+
+   Auto-advance fix (2026-12-25, Hasan): slides now ALWAYS
+   auto-change every 6s on PC and mobile. The old pause was a
+   trap — mouseenter/focusin paused forever until mouseleave/
+   focusout, so a mouse resting on the hero (PC) or a touch
+   tap (mobile emulates mouseenter, mouseleave never fires;
+   tapping a chevron also leaves it focused) stopped the
+   carousel for good while the zoom kept running. Pause on
+   interaction stays, but it is capped: it auto-resumes after
+   8s even if the pointer/focus is still on the hero, manual
+   navigation restarts the 6s clock, and the progress bar
+   pauses/resumes in sync with the remaining time.
    ============================================================ */
 (function () {
+  var SLIDE_MS = 6000;
+  var PAUSE_CAP_MS = 8000;
   var currentSlide = 0;
   var isPaused = false;
   var totalSlides = 3;
   var builtSig = "";
   var heroTimer = null;
+  var pauseCapTimer = null;
+  var deadline = 0;
+  var remainingMs = SLIDE_MS;
+  var lastTouchEnd = 0;
 
   function showSlide(idx) {
     currentSlide = ((idx % totalSlides) + totalSlides) % totalSlides;
@@ -30,22 +48,49 @@
       if (i === currentSlide) b.classList.add('active');
     });
   }
+  function reducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function schedule(ms) {
+    if (heroTimer) clearTimeout(heroTimer);
+    heroTimer = null;
+    remainingMs = ms;
+    if (reducedMotion() || totalSlides < 2) return;
+    deadline = Date.now() + ms;
+    heroTimer = setTimeout(function () {
+      if (document.hidden) { schedule(SLIDE_MS); return; }
+      nextSlide();
+    }, ms);
+  }
+  /* Manual navigation / rebuild: fresh 6s clock, never left paused. */
   function resetHeroTimer() {
-    if (heroTimer) clearInterval(heroTimer);
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (totalSlides < 2) return;
-    heroTimer = setInterval(function () { if (!isPaused && !document.hidden) nextSlide(); }, 6000);
+    isPaused = false;
+    if (pauseCapTimer) clearTimeout(pauseCapTimer);
+    pauseCapTimer = null;
+    schedule(SLIDE_MS);
   }
   function nextSlide() { showSlide(currentSlide + 1); resetHeroTimer(); }
   function prevSlide() { showSlide(currentSlide - 1); resetHeroTimer(); }
   function goToSlide(i) { showSlide(i); resetHeroTimer(); }
   function pauseHero() {
+    if (isPaused) return;
     isPaused = true;
+    remainingMs = Math.max(600, Math.min(SLIDE_MS, deadline - Date.now()));
+    if (heroTimer) clearTimeout(heroTimer);
+    heroTimer = null;
     document.querySelectorAll('.progress-fill.active').forEach(function (b) { b.classList.add('paused'); });
+    /* Cap the pause: even with the mouse resting on the hero or
+       focus left on a chevron, auto-advance resumes by itself. */
+    if (pauseCapTimer) clearTimeout(pauseCapTimer);
+    pauseCapTimer = setTimeout(resumeHero, PAUSE_CAP_MS);
   }
   function resumeHero() {
+    if (!isPaused) return;
     isPaused = false;
+    if (pauseCapTimer) clearTimeout(pauseCapTimer);
+    pauseCapTimer = null;
     document.querySelectorAll('.progress-fill.active').forEach(function (b) { b.classList.remove('paused'); });
+    schedule(remainingMs || SLIDE_MS);
   }
 
   /* Hero controls: data-attribute listeners (no inline handlers,
@@ -132,21 +177,34 @@
 
   var hero = document.getElementById('heroCarousel');
   if (hero) {
-    hero.addEventListener('mouseenter', pauseHero);
+    /* A touch tap emulates mouseenter but mouseleave never
+       fires on phones, so ignore the emulated hover right
+       after a touch — the touch handlers below own pausing. */
+    hero.addEventListener('mouseenter', function () {
+      if (Date.now() - lastTouchEnd > 1000) pauseHero();
+    });
     hero.addEventListener('mouseleave', resumeHero);
     hero.addEventListener('focusin', pauseHero);
     hero.addEventListener('focusout', resumeHero);
-    /* touch swipe */
+    /* touch: pause while touching, swipe to change slide,
+       otherwise resume as soon as the finger lifts */
     var startX = null;
     hero.addEventListener('touchstart', function (e) {
       startX = e.touches && e.touches[0] ? e.touches[0].clientX : null;
+      pauseHero();
     }, { passive: true });
     hero.addEventListener('touchend', function (e) {
-      if (startX === null || !e.changedTouches || !e.changedTouches[0]) return;
+      lastTouchEnd = Date.now();
+      if (startX === null || !e.changedTouches || !e.changedTouches[0]) { resumeHero(); return; }
       var dx = e.changedTouches[0].clientX - startX;
       startX = null;
-      if (Math.abs(dx) < 42) return;
+      if (Math.abs(dx) < 42) { resumeHero(); return; }
       if (dx < 0) nextSlide(); else prevSlide();
+    }, { passive: true });
+    hero.addEventListener('touchcancel', function () {
+      lastTouchEnd = Date.now();
+      startX = null;
+      resumeHero();
     }, { passive: true });
   }
   showSlide(0);

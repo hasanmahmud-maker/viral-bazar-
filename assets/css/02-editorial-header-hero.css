@@ -229,7 +229,7 @@ html[lang="bn"] .font-serif{font-family:"Hind Siliguri",serif}
 .msg-float:hover{background:#141414}
 .msg-float .msg-bolt{fill:#2A2623}
 @media(min-width:900px){.wa-float{right:1.5rem;bottom:1.5rem}.msg-float{bottom:5.4rem}}
-@media(max-width:767px){.wa-float,.msg-float{width:46px;height:46px;right:.8rem}.wa-float svg,.msg-float svg{width:22px;height:22px}}
+@media(max-width:767px){.wa-float,.msg-float{width:46px;height:46px;right:.8rem}.wa-float svg,.msg-float svg{width:22px;height:22px}a[data-ref="view_all"],a[data-ref="shop_all"]{margin-right:3.7rem}}
 /* announcement bar (customizer, off by default) */
 #vbAnnounce{display:none;background:#141414;color:#FAF8F5;text-align:center;font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;padding:.55rem 1rem}
 #vbAnnounce.show{display:block}
@@ -534,16 +534,35 @@ img,video,svg{max-width:100%}
    of the photo stays fully clear/sharp (no wash, no blur).
    Copy over the dark gradient is light (paper) so it stays
    readable; PC editorial type sizes/spacing are unchanged.
-   Mobile: the hero frame is the PC hero IMAGE's own aspect
-   ratio, exact 3:2, full width (390x260, 360x240, 430x287)
-   — never tall/square. The whole photo shows inside it,
-   uncropped and unstretched (object-fit:contain, Ken Burns
-   off on phones so nothing scales past the frame edge).
-   Copy and buttons sit ON the image like PC, in compact
-   type sized to fit inside the 3:2 frame, progress bars +
-   chevrons along the bottom.
+   Mobile (2026-12-25, Hasan): the hero section is BIG like
+   PC — full-bleed tall, most of the phone screen
+   (clamp(520px,142vw,580px); 390px phone ≈ 554px tall),
+   same composition as the PC screenshot scaled to the
+   phone: photo cover edge to edge, copy on the image on
+   the left over the smooth black gradient, big title,
+   buttons side by side, progress bars + chevrons along
+   the bottom. The earlier small exact-3:2 strip is gone.
+
+   Hero animation (2026-12-25, Hasan): the Ken Burns
+   zoom-in runs on phones exactly like PC and slides auto-
+   advance every 6s (21-hero-and-promo.js). The photo fills
+   the frame (object-fit:cover, no stretch) and zooms
+   INSIDE it, clipped by the frame's overflow:hidden.
    ============================================================ */
-#heroCarousel .hero-bg-img{filter:none}
+/* No black letterbox bar (2026-12-25, Hasan): the live mobile
+   hero used object-fit:contain inside a 3:2 frame on a black
+   background, so the 16:9 third photo left a black strip
+   below it (controls sitting on black). The photo layer now
+   fills the hero frame edge to edge at every width —
+   picture + img absolute inset:0, width/height 100%,
+   object-fit:cover — so no strip can show under any slide,
+   including admin photos of any aspect ratio. The section
+   background is paper, never black, so even while a photo
+   loads there is no black bar. */
+#heroCarousel{overflow:hidden;background:#faf8f5}
+#heroCarousel .hero-bg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+#heroCarousel .hero-bg picture{position:absolute;inset:0;display:block;width:100%;height:100%}
+#heroCarousel .hero-bg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover!important;object-position:center;filter:none}
 #heroCarousel .hero-bg-shade{
   inset:0 auto 0 0;width:50%;
   /* softened 2026-12-25: about half the previous darkness,
@@ -572,12 +591,20 @@ img,video,svg{max-width:100%}
 #heroCarousel .hero-controls button[data-hero-slide]{background:rgba(250,248,245,.4)}
 #heroCarousel .hero-controls .progress-fill{background:#faf8f5}
 @media(max-width:639px){
-  /* exact 3:2 frame, full width — same aspect ratio as the
-     PC hero image (390x260 / 360x240 / 430x287), not tall */
+  /* BIG hero like PC (2026-12-25, Hasan): full-bleed tall
+     section occupying most of the phone screen, the same
+     composition as the PC hero scaled to the phone —
+     390px phone ≈ 554px tall, 360 ≈ 520, 430 ≈ 580 —
+     never the small 3:2 strip. The photo fills it with
+     object-fit:cover (no stretch), copy sits on the image
+     on the left over the smooth black gradient. */
   #heroCarousel{
-    aspect-ratio:3/2;
-    height:auto!important;
-    background:#141414;
+    aspect-ratio:auto;
+    height:clamp(520px,142vw,580px)!important;
+    /* paper, not black: the cover photo fills the frame, and
+       no black strip can appear below it while it loads */
+    background:#faf8f5;
+    overflow:hidden;
   }
   #heroCarousel .hero-slide{
     position:absolute;inset:0;height:100%;
@@ -586,33 +613,52 @@ img,video,svg{max-width:100%}
   #heroCarousel .hero-slide.active{position:absolute}
   #heroCarousel .hero-bg{
     position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;
+    overflow:hidden;
   }
-  /* no Ken Burns zoom on phones: it would scale the photo
-     past the 3:2 frame and crop it */
+  /* Ken Burns zoom-in on phones, same as PC: the photo
+     zooms inside the tall frame (clipped by the frame),
+     the gradient shade above it stays put so the copy
+     stays readable while the image moves. Auto-advance
+     is 21-hero-and-promo.js, unchanged. */
   #heroCarousel .hero-slide.active .hero-bg{animation:none}
-  #heroCarousel .hero-slide.active .hero-bg-img{animation:none}
-  /* whole photo visible inside the frame, no crop/stretch */
-  #heroCarousel .hero-bg-img{object-fit:contain;object-position:center}
-  /* black gradient over the left 50% under the copy, same
-     as PC; light blur masked to that zone only (inherited) */
-  #heroCarousel .hero-bg-shade{
-    display:block;width:50%;
-    /* same softened gradient as PC (half darkness, smooth
-       multi-stop, fully blended by the centre) */
-    background:linear-gradient(90deg,rgba(8,8,8,.48) 0%,rgba(8,8,8,.43) 18%,rgba(8,8,8,.34) 36%,rgba(8,8,8,.23) 55%,rgba(8,8,8,.13) 72%,rgba(8,8,8,.05) 86%,rgba(8,8,8,0) 100%)!important;
+  #heroCarousel .hero-slide.active .hero-bg-img{
+    animation:kenBurnsSlow 8.5s cubic-bezier(0.25,0.46,0.45,0.94) forwards;
   }
-  /* compact copy on the image, sized to fit the 3:2 frame
-     with the controls row clear along the bottom */
-  #heroCarousel .hero-slide>.relative{padding:.5rem 1rem 2.3rem}
+  /* photo fills the tall frame edge to edge, cover, no
+     stretch, centred focal point like PC */
+  #heroCarousel .hero-bg-img{object-fit:cover;object-position:center}
+  /* Smooth black directional gradient from the left, same
+     softness/max darkness as PC (.45 at the edge, many
+     stops, no hard line); on the phone it melts out over
+     a wider share of the width because the copy column
+     is wider relative to the screen, so the light text
+     stays readable and the right side of the photo
+     stays clear. Light blur masked to the gradient zone. */
+  #heroCarousel .hero-bg-shade{
+    display:block;width:100%;
+    background:linear-gradient(90deg,rgba(8,8,8,.45) 0%,rgba(8,8,8,.41) 16%,rgba(8,8,8,.34) 34%,rgba(8,8,8,.25) 52%,rgba(8,8,8,.15) 68%,rgba(8,8,8,.06) 82%,rgba(8,8,8,0) 96%)!important;
+    -webkit-mask-image:linear-gradient(90deg,#000 0%,rgba(0,0,0,.55) 40%,transparent 85%);
+    mask-image:linear-gradient(90deg,#000 0%,rgba(0,0,0,.55) 40%,transparent 85%);
+  }
+  /* Same-to-same composition as PC, scaled to the phone:
+     copy vertically centred on the image, left-aligned,
+     kicker with its rule line, big two-line title, para
+     under it, the same two buttons side by side, progress
+     bars + chevrons along the bottom — PC proportions,
+     type kept big and readable in the tall frame. */
+  #heroCarousel .hero-slide>.relative{padding:1rem 1.25rem 3.4rem}
   #heroCarousel .max-w-xl{max-width:none}
-  #heroCarousel .hero-kicker{margin-bottom:.4rem;font-size:clamp(7.5px,2vw,8.5px);letter-spacing:.1em}
-  #heroCarousel .hero-title{font-size:clamp(1.95rem,9.2vw,2.55rem)}
-  #heroCarousel .hero-slide p{margin-top:.45rem;font-size:clamp(11px,2.9vw,12.5px);line-height:1.45;max-width:54%}
-  #heroCarousel .hero-actions{margin-top:.6rem;gap:.5rem}
-  #heroCarousel .hero-actions>*{padding:.5rem .75rem;font-size:9.5px;letter-spacing:.06em;white-space:nowrap}
-  #heroCarousel .hero-controls{bottom:.5rem;padding-left:1rem;padding-right:1rem}
-  #heroCarousel .hero-chevron{width:28px;height:28px}
+  #heroCarousel .hero-kicker{margin-bottom:1rem;font-size:clamp(8.5px,2.4vw,9.5px);letter-spacing:.14em;gap:.55rem}
+  #heroCarousel .hero-kicker-line{display:block;width:1.1rem;flex:none}
+  #heroCarousel .hero-title{font-size:clamp(3rem,14.5vw,3.9rem)}
+  #heroCarousel .hero-slide p{margin-top:1.1rem;font-size:clamp(13.5px,3.8vw,15px);line-height:1.65;max-width:82%}
+  #heroCarousel .hero-actions{margin-top:1.6rem;gap:.65rem;flex-wrap:wrap}
+  #heroCarousel .hero-actions>*{padding:.85rem 1.15rem;font-size:10.5px;letter-spacing:.12em;white-space:nowrap}
+  #heroCarousel .hero-controls{bottom:1.35rem;padding-left:1.25rem;padding-right:1.25rem}
+  #heroCarousel .hero-controls button[data-hero-slide]{width:3.4rem}
+  #heroCarousel .hero-chevron{width:36px;height:36px}
 }
 @media(max-width:639px) and (prefers-reduced-motion:reduce){
-  #heroCarousel .hero-slide.active .hero-bg{animation:none!important}
+  #heroCarousel .hero-slide.active .hero-bg,
+  #heroCarousel .hero-slide.active .hero-bg-img{animation:none!important}
 }

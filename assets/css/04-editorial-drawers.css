@@ -8,8 +8,13 @@
 /* ---------- Overlay + drawers ---------- */
 .overlay{position:fixed;inset:0;z-index:125;background:rgba(20,20,20,.48);opacity:0;pointer-events:none;transition:opacity .3s}
 .overlay.show{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;right:0;bottom:0;z-index:130;width:min(28rem,100vw);background:var(--paper);box-shadow:var(--shadow-md);transform:translateX(105%);transition:transform .42s cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column}
-.drawer.show{transform:translateX(0)}
+/* Closed drawers carry NO shadow and are visibility:hidden:
+   five off-screen drawers each casting a 44px shadow stacked
+   into a dark vertical bar along the right edge beside the
+   scrollbar (2026-12-25, Hasan). Shadow appears only while
+   a drawer is open, like .adm-sidebar. */
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:130;width:min(28rem,100vw);background:var(--paper);box-shadow:none;visibility:hidden;transform:translateX(105%);transition:transform .42s cubic-bezier(.16,1,.3,1),box-shadow .42s ease,visibility 0s linear .42s;display:flex;flex-direction:column}
+.drawer.show{transform:translateX(0);box-shadow:var(--shadow-md);visibility:visible;transition:transform .42s cubic-bezier(.16,1,.3,1),box-shadow .42s ease,visibility 0s}
 .drawer-head{display:flex;align-items:center;gap:.6rem;padding:1.25rem 1.5rem;border-bottom:1px solid var(--border-soft)}
 .drawer-head h2{font-family:var(--font-display);font-weight:500;font-size:1.55rem}
 .drawer-body{flex:1;overflow-y:auto;padding:1.4rem 1.5rem}
