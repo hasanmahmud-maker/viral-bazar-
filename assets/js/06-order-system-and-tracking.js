@@ -140,6 +140,7 @@
             if (r.status === 404) return done(null, "__BACKEND_NOT_READY__");
             var msg = String(r.data.error || r.data.message || "");
             var code = String(r.data.code || r.data.error_code || "").toUpperCase();
+            if (/PHONE_OTP_REQUIRED/.test(msg)) return done(null, "__PHONE_OTP__");
             if (/not found|function.*not|does not exist/i.test(msg)) return done(null, "__BACKEND_NOT_READY__");
             if (r.status === 429 || code === "RATE_LIMITED")
               return done(null, L("একটু বেশি চেষ্টা হয়ে গেছে — কিছুক্ষণ অপেক্ষা করে আবার অর্ডার করুন।",

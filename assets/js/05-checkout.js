@@ -414,6 +414,11 @@
                 finish(localOrder);
                 return;
               }
+              if (err === "__PHONE_OTP__"){
+                placingOrder = false;
+                vbPhoneOtp(d.phone, function(){ document.getElementById("checkoutBtn").click(); });
+                return;
+              }
               if (err){ placingOrder = false; if (errEl) { errEl.textContent = err; errEl.style.display = "block"; } return; }
               finish(o);
             });
