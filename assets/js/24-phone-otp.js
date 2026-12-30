@@ -125,8 +125,53 @@
         fetch(SETTINGS.order_system.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/checkout_phone_needs_otp",
           { method: "POST", headers: osHeaders(), body: JSON.stringify({ p_phone: phone }) })
           .then(function(r){ return r.ok ? r.json() : false; })
-          .then(function(need){ if (seq === vbInline.seq && need === true) vbInlineShow(phone); })
+          .then(function(need){
+            if (seq !== vbInline.seq || need !== true) return;
+            /* Already signed in with an OTP on this number: no new SMS. */
+            return vbMarkVerified(phone).then(function(ok){
+              if (seq !== vbInline.seq) return;
+              if (ok) vbInline.done[phone] = true; else vbInlineShow(phone);
+            });
+          })
           .catch(function(){});
+      }
+      function vbMarkVerified(phone){
+        if (!custToken) return Promise.resolve(false);
+        return fetch(SETTINGS.order_system.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/mark_checkout_phone_verified",
+          { method: "POST", headers: osHeaders(custToken), body: JSON.stringify({ p_phone: phone }) })
+          .then(function(r){ return r.ok ? r.json() : false; })
+          .then(function(v){ return v === true; })
+          .catch(function(){ return false; });
+      }
+      /* A guest's code goes through Supabase Auth, so the one OTP both
+         verifies the order and signs them in. Someone already signed in,
+         or an Auth send that fails, uses the checkout-only code. */
+      function vbSendCode(phone){
+        function plain(){
+          return vbOtpCall({ action: "otp_request", phone: phone, purpose: "checkout" })
+            .then(function(r){ r.via = "sms"; return r; });
+        }
+        if (custUser) return plain();
+        return sbAuth("/auth/v1/otp", { method: "POST", body: { phone: custPhoneIntl(phone), create_user: true } })
+          .then(function(r){
+            if (r.ok) return { ok: true, status: r.status, data: {}, via: "auth" };
+            var msg = String((r.data && (r.data.msg || r.data.message || r.data.error_description)) || "");
+            if (r.status === 429 && /seconds|security/i.test(msg)) return { ok: false, status: 429, data: {}, via: "auth" };
+            return plain();
+          })
+          .catch(plain);
+      }
+      function vbCheckCode(phone, code, via){
+        if (via !== "auth") return vbOtpCall({ action: "otp_verify", phone: phone, code: code, purpose: "checkout" });
+        return sbAuth("/auth/v1/verify", { method: "POST", body: { phone: custPhoneIntl(phone), token: code, type: "sms" } })
+          .then(function(r){
+            if (!(r.data && r.data.access_token)) return { ok: false, status: r.status, data: {} };
+            return custSignInFromOtp(r.data, phone, true)
+              .catch(function(){})
+              .then(function(){ return vbMarkVerified(phone); })
+              .then(function(ok){ return { ok: ok, status: 200, data: {} }; });
+          })
+          .catch(function(){ return { ok: false, status: 0, data: {} }; });
       }
       function vbInlineShow(phone){
         var view = document.getElementById("reviewView");
@@ -145,7 +190,7 @@
           '<p id="vbInMsg" role="alert" style="margin:.5rem 0 0;font-size:12.5px;color:#b3261e"></p>';
         view.parentNode.insertBefore(box, view);
         function el(id){ return document.getElementById(id); }
-        var send = el("vbInSend"), busy = false;
+        var send = el("vbInSend"), busy = false, via = "sms";
         el("vbInTitle").textContent = L("মোবাইল নাম্বার ভেরিফাই করুন", "Verify your mobile number");
         el("vbInInfo").textContent = L("অর্ডার কনফার্ম করার আগে " + phone + " নাম্বারটি একবার ভেরিফাই করতে হবে।", "Verify " + phone + " once before confirming the order.");
         send.textContent = L("OTP কোড পাঠান", "Send OTP code");
@@ -165,8 +210,9 @@
         send.addEventListener("click", function(){
           el("vbInMsg").textContent = "";
           countdown(60);
-          vbOtpCall({ action: "otp_request", phone: phone, purpose: "checkout" }).then(function(r){
+          vbSendCode(phone).then(function(r){
             if (!box.isConnected) return;
+            via = r.via;
             if (r.ok){ el("vbInStep").style.display = "block"; el("vbInCode").focus(); return; }
             el("vbInMsg").textContent = vbOtpError(r, true);
             if (r.status !== 429) countdown(0);
@@ -178,7 +224,7 @@
           if (busy) return;
           if (code.length !== 6){ el("vbInMsg").textContent = L("৬ সংখ্যার কোডটি লিখুন।", "Enter the 6-digit code."); return; }
           busy = true; el("vbInOk").disabled = true; el("vbInMsg").textContent = "";
-          vbOtpCall({ action: "otp_verify", phone: phone, code: code, purpose: "checkout" }).then(function(r){
+          vbCheckCode(phone, code, via).then(function(r){
             if (!box.isConnected) return;
             busy = false; el("vbInOk").disabled = false;
             if (!r.ok){ el("vbInMsg").textContent = vbOtpError(r, false); return; }

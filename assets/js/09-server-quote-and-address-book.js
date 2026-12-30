@@ -1133,12 +1133,12 @@
          profile header + tabs on mobile) instead of the small drawer.
          Every number is real: orders/addresses from the server, cart/
          wishlist from the shop state. */
-      var custAuthTab = "email", custOtpSent = false, custOtpPhone = "";
+      var custAuthTab = "phone", custOtpSent = false, custOtpPhone = "";
       /* Phone sign-in has two modes: "password" (returning customers,
          the primary route — OTP is needed only once) and "otp" (new
          account / forgotten password). After a successful OTP verify
          we prompt once to set a password (skippable). */
-      var custPhoneMode = "password", custOtpFocus = false;
+      var custPhoneMode = "otp", custOtpFocus = false;
       var custSetPassPrompt = false, custSetPassPhone = "";
       try {
         var vbLastPhone = localStorage.getItem("vb_last_phone") || "";
@@ -1448,18 +1448,8 @@
               "<strong>" + L("স্বাগতম!", "Welcome!") + "</strong>" +
               "<p>" + L("অ্যাকাউন্ট থাকলে আপনার অর্ডার, কার্ট আর উইশলিস্ট এক জায়গায় পাবেন, আর নাম-ঠিকানা সেভ থাকায় চেকআউট হবে দ্রুত। অ্যাকাউন্ট ছাড়াও অতিথি হিসেবে অর্ডার করা যাবে।",
                 "With an account your orders, cart and wishlist live in one place, and saved details make checkout faster. Guest checkout always works too.") + "</p></div>" +
-            '<button type="button" class="acct-google" id="custGoogleBtn">' + L("Google দিয়ে চালিয়ে যান", "Continue with Google") + "</button>" +
-            '<div class="acct-or">' + L("অথবা", "or") + "</div>" +
-            '<div class="dash-auth-tabs" role="tablist">' +
-              '<button type="button" role="tab" aria-selected="' + !phoneTab + '" class="dash-auth-tab' + (!phoneTab ? " on" : "") + '" data-auth-tab="email">' + acctIcon("mail") + L("ইমেইল", "Email") + "</button>" +
-              '<button type="button" role="tab" aria-selected="' + phoneTab + '" class="dash-auth-tab' + (phoneTab ? " on" : "") + '" data-auth-tab="phone">' + acctIcon("phone") + L("মোবাইল নম্বর", "Phone") + "</button>" +
-            "</div>" +
             (phoneTab
-              ? '<div class="dash-auth-tabs" role="tablist">' +
-                  '<button type="button" role="tab" aria-selected="' + (custPhoneMode !== "otp") + '" class="dash-auth-tab' + (custPhoneMode !== "otp" ? " on" : "") + '" data-phone-mode="password">' + L("পাসওয়ার্ড দিয়ে সাইন ইন", "Password") + "</button>" +
-                  '<button type="button" role="tab" aria-selected="' + (custPhoneMode === "otp") + '" class="dash-auth-tab' + (custPhoneMode === "otp" ? " on" : "") + '" data-phone-mode="otp">' + L("SMS OTP কোড", "SMS OTP code") + "</button>" +
-                "</div>" +
-                acctField("custPhoneAuth", L("মোবাইল নম্বর", "Mobile number"), custOtpPhone, "tel", "01XXXXXXXXX", 'autocomplete="tel" inputmode="tel"') +
+              ? acctField("custPhoneAuth", L("মোবাইল নম্বর", "Mobile number"), custOtpPhone, "tel", "01XXXXXXXXX", 'autocomplete="tel" inputmode="tel"') +
                 (custPhoneMode === "otp"
                   ? (custOtpSent
                     ? acctField("custOtp", L("SMS-এ পাঠানো ৬ সংখ্যার কোড", "6-digit code sent by SMS"), "", "text", "123456",
@@ -1470,15 +1460,17 @@
                         '<button type="button" class="acct-link" id="custOtpResendBtn">' + L("কোড আবার পাঠান", "Resend code") + "</button>" +
                         '<button type="button" class="acct-link" id="custOtpChangeBtn">' + L("নম্বর বদলান", "Change number") + "</button>" +
                       "</div>"
-                    : '<p class="acct-note">' + L("নতুন অ্যাকাউন্ট খুলতে বা পাসওয়ার্ড ভুলে গেলে OTP কোড ব্যবহার করুন। OTP শুধু একবারই লাগবে — এরপর পাসওয়ার্ড সেট করলেই মোবাইল নম্বর + পাসওয়ার্ডে সাইন ইন হবে।",
-                        "Use an OTP code to open a new account or if you forgot your password. OTP is needed only once — after that, set a password and sign in with mobile number + password.") + "</p>" +
+                    : '<p class="acct-note">' + L("মোবাইল নম্বর দিন, SMS-এর কোড লিখলেই হয়ে যাবে। নতুন হলে অ্যাকাউন্ট নিজে থেকেই খুলবে।",
+                        "Enter your mobile number and the SMS code. A new account opens by itself.") + "</p>" +
                       '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custOtpSendBtn"' + (custBusy ? " disabled" : "") + ">" +
-                        (custBusy ? L("অপেক্ষা করুন…", "Please wait…") : L("SMS কোড পাঠান", "Send SMS code")) + "</button></div>")
+                        (custBusy ? L("অপেক্ষা করুন…", "Please wait…") : L("SMS কোড পাঠান", "Send SMS code")) + "</button></div>" +
+                      '<div style="margin-top:.4rem"><button type="button" class="acct-link" data-phone-mode="password">' +
+                        L("পাসওয়ার্ড দিয়ে সাইন ইন করুন", "Sign in with a password") + "</button></div>")
                   : acctField("custPhonePass", L("পাসওয়ার্ড", "Password"), "", "password", "••••••••", 'autocomplete="current-password"') +
                     '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custPhonePassBtn"' + (custBusy ? " disabled" : "") + ">" +
                       (custBusy ? L("অপেক্ষা করুন…", "Please wait…") : L("সাইন ইন করুন", "Sign in")) + "</button></div>" +
                     '<div style="margin-top:.4rem"><button type="button" class="acct-link" data-phone-mode="otp">' +
-                      L("নতুন অ্যাকাউন্ট / পাসওয়ার্ড ভুলে গেছেন? OTP কোড দিয়ে সাইন ইন করুন", "New account / forgot password? Sign in with an OTP code") + "</button></div>")
+                      L("OTP কোড দিয়ে সাইন ইন করুন", "Sign in with an OTP code") + "</button></div>")
               : acctField("custEmail", L("ইমেইল", "Email"), "", "email", "you@example.com") +
                 (signup ? acctField("custPhone", L("মোবাইল নম্বর", "Mobile number"), "", "tel", "01XXXXXXXXX") : "") +
                 acctField("custPass", L("পাসওয়ার্ড", "Password"), "", "password", "••••••••") +
@@ -1489,6 +1481,11 @@
                   '<button type="button" class="acct-link" id="custModeBtn">' + (signup ? L("আগে থেকেই অ্যাকাউন্ট আছে? সাইন ইন করুন", "Already have an account? Sign in") : L("নতুন? অ্যাকাউন্ট তৈরি করুন", "New here? Create an account")) + "</button>" +
                   (signup ? "" : '<button type="button" class="acct-link" id="custForgotBtn">' + L("পাসওয়ার্ড ভুলে গেছেন?", "Forgot password?") + "</button>") +
                 "</div>");
+          body.insertAdjacentHTML("beforeend",
+            '<div class="acct-or">' + L("অথবা", "or") + "</div>" +
+            '<button type="button" class="acct-google" id="custGoogleBtn">' + L("Google দিয়ে চালিয়ে যান", "Continue with Google") + "</button>" +
+            '<div style="text-align:center;margin-top:.7rem"><button type="button" class="acct-link" data-auth-tab="' + (phoneTab ? "email" : "phone") + '">' +
+              (phoneTab ? L("ইমেইল দিয়ে চালিয়ে যান", "Continue with email") : L("মোবাইল নম্বর দিয়ে চালিয়ে যান", "Continue with mobile number")) + "</button></div>");
           document.getElementById("custGoogleBtn").addEventListener("click", custGoogleLogin);
           body.querySelectorAll("[data-auth-tab]").forEach(function(btn){
             btn.addEventListener("click", function(){
@@ -1831,14 +1828,14 @@
           custOrders = found;
         });
       }
-      function afterCustSignIn(openDrawer){
+      function afterCustSignIn(openDrawer, keepCart){
         vbClearAuthIntent();
         saveCustSession();
         custMsg = null;
         return sbAuth("/auth/v1/user", { user: true, token: custToken }).then(function(r){
           if (r.ok && r.data) custUser = r.data;
           return refreshCustData();
-        }).then(function(){ return syncWishCart(); }).then(function(){
+        }).then(function(){ return keepCart ? null : syncWishCart(); }).then(function(){
           renderAccount(); renderOrders();
           if (openDrawer) openAccount();
         }).catch(function(){ renderAccount(); });
@@ -2071,17 +2068,7 @@
           body: { phone: custPhoneIntl(custOtpPhone), token: code, type: "sms" } }).then(function(r){
           custBusy = false;
           if (r.data && r.data.access_token){
-            custToken = r.data.access_token; custRefresh = r.data.refresh_token || null;
-            custUser = r.data.user || {};
-            var verifiedPhone = custOtpPhone;
-            custOtpSent = false; custOtpCooldownUntil = 0; custOtpCooldownPhone = "";
-            /* OTP once, then password: prompt (skippable) right away. */
-            custSetPassPrompt = true; custSetPassPhone = verifiedPhone;
-            try { localStorage.setItem("vb_last_phone", verifiedPhone); } catch(e){}
-            try { sessionStorage.removeItem("vb_otp_pending"); } catch(e){}
-            acctTab = "dashboard";
-            showToast(L("স্বাগতম ✓", "Welcome ✓"));
-            afterCustSignIn(false).then(function(){ custPersistPhone(verifiedPhone); });
+            custSignInFromOtp(r.data, custOtpPhone, false);
             return;
           }
           if (r.status === 429){
@@ -2092,6 +2079,17 @@
           setCustMsg("err", L("কোডটি মেলেনি বা মেয়াদ শেষ হয়ে গেছে — নতুন কোড পাঠিয়ে আবার চেষ্টা করুন।",
             "The code did not match or has expired — send a new code and try again."));
         });
+      }
+      /* atCheckout: keep the cart exactly as it is being ordered. */
+      function custSignInFromOtp(data, phone, atCheckout){
+        custToken = data.access_token; custRefresh = data.refresh_token || null;
+        custUser = data.user || {};
+        custOtpSent = false; custOtpCooldownUntil = 0; custOtpCooldownPhone = "";
+        try { localStorage.setItem("vb_last_phone", phone); } catch(e){}
+        try { sessionStorage.removeItem("vb_otp_pending"); } catch(e){}
+        acctTab = "dashboard";
+        showToast(L("স্বাগতম ✓", "Welcome ✓"));
+        return afterCustSignIn(false, atCheckout).then(function(){ return custPersistPhone(phone); });
       }
       function custPersistPhone(phone){
         if (!custUser || !phone) return Promise.resolve(false);
