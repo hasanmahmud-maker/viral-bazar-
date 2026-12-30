@@ -183,6 +183,52 @@ async function serveStaticAsset(request, env) {
   });
 }
 
+/* Team hero photos (2026-12-30 mobile fix): the 3 hero slides live in
+   Supabase Storage, but storage serves them Cache-Control: private,
+   no-cache from a cross-origin host — slow/blocked on some mobile
+   networks, so Hasan's phone showed no hero photo. Serve them
+   same-origin through this worker instead: Cloudflare edge-caches
+   each file for a year (immutable, versioned filename), so phones
+   get them from the nearest edge like the old static hero slides.
+   If storage is unreachable, fall back to the old static hero slide
+   so the hero is never blank. */
+const HERO_TEAM_RE = /^\/assets\/hero-team-([123])-v2-20261230\.(webp|jpg)$/;
+
+async function serveHeroTeamImage(request, env, slide, ext) {
+  const upstream = SUPABASE_URL +
+    "/storage/v1/object/public/product-images/hero-team-" + slide +
+    "-20261230." + ext;
+  try {
+    const res = await fetch(upstream, {
+      cf: { cacheTtl: 31536000, cacheEverything: true },
+    });
+    if (!res.ok || !res.body) throw new Error("storage " + res.status);
+    const headers = new Headers();
+    headers.set("Content-Type", ext === "webp" ? "image/webp" : "image/jpeg");
+    headers.set("Cache-Control", "public, max-age=31536000, immutable");
+    const etag = res.headers.get("ETag");
+    if (etag) headers.set("ETag", etag);
+    return new Response(request.method === "HEAD" ? null : res.body, {
+      status: 200, headers,
+    });
+  } catch (e) {
+    const fallback = await env.ASSETS.fetch(new Request(
+      new URL("/assets/hero-slide-" + slide + "." + ext, request.url).toString(),
+      { method: "GET" }
+    ));
+    if (fallback.ok) {
+      const headers = new Headers(fallback.headers);
+      headers.set("Cache-Control", "public, max-age=300");
+      return new Response(request.method === "HEAD" ? null : fallback.body, {
+        status: 200, headers,
+      });
+    }
+    return new Response("Hero image unavailable", {
+      status: 502, headers: { "Cache-Control": "no-store" },
+    });
+  }
+}
+
 const API_PROXY = {
   "/api/order": "create-order",
   "/api/track": "track-order",
@@ -496,6 +542,13 @@ async function route(request, env, ctx) {
       return Response.redirect(new URL("/", request.url).toString(), 301);
     }
 
+    const heroTeam = (request.method === "GET" || request.method === "HEAD")
+      ? path.match(HERO_TEAM_RE) : null;
+    if (heroTeam) {
+      return withEdgeCache(request, ctx,
+        () => serveHeroTeamImage(request, env, heroTeam[1], heroTeam[2]),
+        new URL(path, request.url).toString());
+    }
     if (request.method === "POST" && path === "/api/cart/quote") {
       try {
         const payload = await request.json().catch(() => ({}));
