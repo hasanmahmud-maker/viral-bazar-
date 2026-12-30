@@ -100,6 +100,16 @@
         };
       }
       function serverPlaceOrder(d, done){
+        /* Signed in: send the customer's own token so the server can
+           verify it and attach the order to the account
+           (orders.user_id). Refresh first if it is about to expire;
+           guests keep the anonymous path exactly as before. */
+        var fresh = (typeof ensureCustFresh === "function")
+          ? ensureCustFresh() : Promise.resolve(null);
+        fresh.then(function(token){ serverPlaceOrderWithToken(d, done, token); },
+          function(){ serverPlaceOrderWithToken(d, done, null); });
+      }
+      function serverPlaceOrderWithToken(d, done, custTok){
         var del = deliveryChargeFor(d.district);
         var qSnap = (typeof currentServerQuote === "function") ? currentServerQuote() : null;
         var payload = {
@@ -118,8 +128,8 @@
           customer: { name: d.name, phone: d.phone, email: d.email || "" },
           email: d.email || "",
           customer_email: d.email || "",
-          user_id: (custUser && custUser.id) || null,
-          customer_id: (custUser && custUser.id) || null,
+          user_id: (custTok && custUser && custUser.id) || null,
+          customer_id: (custTok && custUser && custUser.id) || null,
           district: d.district, area: d.area, thana: d.area, upazila: d.area, address: d.address,
           landmark: d.landmark || "", note: d.note || "",
           delivery_zone: isHomeDistrict(d.district) ? "home_district" : "other_district",
@@ -132,7 +142,22 @@
           subtotal: activeSubtotal(),
           language: lang
         };
-        osFetch("/create-order", payload)
+        osFetch("/create-order", payload, custTok || undefined)
+        .then(function(r){
+          /* Token rejected (expired between check and send): refresh
+             once and resend the SAME payload/idempotency key, so the
+             server can never create a duplicate from the retry. */
+          if (r.status === 401 && custTok &&
+              typeof refreshCustSession === "function"){
+            return refreshCustSession().then(function(ok){
+              if (!ok || !custToken) return r;
+              payload.user_id = (custUser && custUser.id) || null;
+              payload.customer_id = payload.user_id;
+              return osFetch("/create-order", payload, custToken);
+            });
+          }
+          return r;
+        })
         .then(function(r){
           if (r.netErr) return done(null, "__BACKEND_NOT_READY__");
           if (!r.ok){

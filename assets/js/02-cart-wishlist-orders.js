@@ -141,8 +141,17 @@
         showToast(n !== null ? (s("stock_cap_n") + bnDigits(n) + s("stock_cap_left")) : s("stock_cap"));
       }
       function cartQtyFor(id){ return cartItems.reduce(function(n, it){ return String(it.id) === String(id) ? n + it.qty : n; }, 0); }
-      function saveCart(){ lsSet("vb_cart_v2", cartItems); resetIdem(); }
-      function saveWish(){ lsSet("vb_wishlist_v2", Object.keys(wishlist).map(function(k){ return /^\d+$/.test(k) ? Number(k) : k; })); }
+      function saveCart(){
+        lsSet("vb_cart_v2", cartItems.concat(
+          (typeof vbPendingCart !== "undefined" && Array.isArray(vbPendingCart)) ? vbPendingCart : []));
+        resetIdem();
+        /* Signed in: mirror to the account (debounced, in 09). */
+        if (typeof scheduleWishCartPush === "function") scheduleWishCartPush();
+      }
+      function saveWish(){
+        lsSet("vb_wishlist_v2", Object.keys(wishlist).map(function(k){ return /^\d+$/.test(k) ? Number(k) : k; }));
+        if (typeof scheduleWishCartPush === "function") scheduleWishCartPush();
+      }
       function saveOrders(){ lsSet("vb_orders_v1", orders); }
 
       /* ---------- cart ---------- */
@@ -426,7 +435,8 @@ function renderCart(){
       function renderOrders(){
         var body = document.getElementById("ordersBody");
         var banner = custUser
-          ? '<div class="orders-signin"><p>' + L("সাইন ইন করা আছে: ", "Signed in as ") + "<strong>" + esc(custUser.email || "") + "</strong></p>" +
+          ? '<div class="orders-signin"><p>' + L("সাইন ইন করা আছে: ", "Signed in as ") + "<strong>" +
+            esc(custUser.email || (typeof custPhoneDisplay === "function" ? custPhoneDisplay() : "") || "") + "</strong></p>" +
             '<button type="button" class="mini-btn" data-acct-open>' + L("আমার অ্যাকাউন্ট ও সার্ভার অর্ডার", "My account & server orders") + "</button></div>"
           : '<div class="orders-signin"><p>' + L("অ্যাকাউন্টে সাইন ইন করলে সব ডিভাইস থেকে আপনার অর্ডার দেখতে পাবেন। অ্যাকাউন্ট ছাড়াও অর্ডার করা যাবে।",
               "Sign in to see your orders from any device. You can always order without an account too.") + "</p>" +

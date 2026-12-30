@@ -490,19 +490,305 @@
         vbClearAuthIntent();
         return v;
       }
-      function custRest(method, path, body){
-        return sbRest(method, path, body, { "Authorization": "Bearer " + (custToken || SETTINGS.order_system.supabaseAnonKey) });
+      var custRefreshTimer = null, custRefreshPromise = null;
+      function custTokenExp(){
+        try {
+          var part = String(custToken || "").split(".")[1];
+          if (!part) return 0;
+          var b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+          while (b64.length % 4) b64 += "=";
+          var payload = JSON.parse(decodeURIComponent(escape(window.atob(b64))));
+          return payload && payload.exp ? payload.exp * 1000 : 0;
+        } catch(e){ return 0; }
+      }
+      function scheduleCustRefresh(){
+        if (custRefreshTimer){ clearTimeout(custRefreshTimer); custRefreshTimer = null; }
+        if (!custToken || !custRefresh) return;
+        var exp = custTokenExp();
+        if (!exp) return;
+        /* Refresh a minute before expiry; clamp so a far-off exp or a
+           clock skew can never park the timer forever. */
+        var delay = Math.max(5000, Math.min(exp - Date.now() - 60000, 50 * 60 * 1000));
+        custRefreshTimer = setTimeout(function(){ refreshCustSession(); }, delay);
+      }
+      function refreshCustSession(){
+        if (custRefreshPromise) return custRefreshPromise;
+        if (!custRefresh) return Promise.resolve(false);
+        var sentRefresh = custRefresh;
+        custRefreshPromise = sbAuth("/auth/v1/token?grant_type=refresh_token",
+          { method: "POST", body: { refresh_token: sentRefresh } })
+        .then(function(r){
+          custRefreshPromise = null;
+          /* Signed out (or a different sign-in) while refreshing:
+             never resurrect the old session. */
+          if (custRefresh !== sentRefresh) return false;
+          if (r.data && r.data.access_token){
+            custToken = r.data.access_token;
+            custRefresh = r.data.refresh_token || custRefresh;
+            if (r.data.user) custUser = r.data.user;
+            saveCustSession();
+            return true;
+          }
+          return false;
+        }).catch(function(){ custRefreshPromise = null; return false; });
+        return custRefreshPromise;
+      }
+      /* Resolve the token to send with a customer request, refreshing
+         first when it is expired / about to expire. Null = guest. */
+      function ensureCustFresh(){
+        if (!custToken) return Promise.resolve(null);
+        var exp = custTokenExp();
+        if (!exp || exp - Date.now() > 60000) return Promise.resolve(custToken);
+        if (!custRefresh) return Promise.resolve(exp > Date.now() ? custToken : null);
+        return refreshCustSession().then(function(ok){
+          if (ok) return custToken;
+          return custTokenExp() > Date.now() ? custToken : null;
+        });
+      }
+      function custRest(method, path, body, extra, retried){
+        var headers = { "Authorization": "Bearer " + (custToken || SETTINGS.order_system.supabaseAnonKey) };
+        if (extra) for (var k in extra) headers[k] = extra[k];
+        return sbRest(method, path, body, headers).then(function(r){
+          /* One refresh + retry on an expired-token 401, never a loop. */
+          if (r && r.status === 401 && custToken && custRefresh && !retried)
+            return refreshCustSession().then(function(ok){
+              return ok ? custRest(method, path, body, extra, true) : r;
+            });
+          return r;
+        });
       }
       function saveCustSession(){
         try {
           if (custToken) localStorage.setItem("vb_customer_session", JSON.stringify({ t: custToken, r: custRefresh || null }));
           else localStorage.removeItem("vb_customer_session");
         } catch(e){}
+        scheduleCustRefresh();
+      }
+      function custPhoneDisplay(){
+        var md = (custUser && custUser.user_metadata) || {};
+        var raw = (custProfile && custProfile.phone) || md.phone ||
+          (custUser && custUser.phone) || custOtpPhone || "";
+        var norm = (typeof normalizePhone === "function") ? normalizePhone(raw) : "";
+        return norm && norm.length === 11 ? norm : String(raw || "");
       }
       function custDisplayName(){
         if (custProfile && (custProfile.name || custProfile.full_name)) return custProfile.name || custProfile.full_name;
         var md = (custUser && custUser.user_metadata) || {};
-        return md.full_name || md.name || (custUser && custUser.email) || "";
+        return md.full_name || md.name || (custUser && custUser.email) || custPhoneDisplay() || "";
+      }
+
+      /* ---------- wishlist + cart server sync ----------
+         Guest cart/wishlist live in localStorage (vb_cart_v2 /
+         vb_wishlist_v2, keyed by storefront product id: the live
+         products UUID, or the SKU for embedded fallback rows).
+         Signed in, they also sync to wishlist_items (by SKU) and
+         user_carts (items jsonb) under the customer's own token
+         (RLS owner-only). Every sync error is swallowed: shopping
+         must never break because sync could not run. */
+      var vbSyncKnownWish = {}, vbPendingCart = [], vbSyncTimer = null,
+          vbSyncBusy = false, vbSyncQueued = false, vbSyncRetryAfter = 0;
+      var VB_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      function vbSkuOf(idOrSku){
+        var pr = prodById(idOrSku);
+        if (pr) return pr.sku ? String(pr.sku) : String(pr.id);
+        var t = String(idOrSku == null ? "" : idOrSku);
+        return t && !VB_UUID_RE.test(t) ? t : "";
+      }
+      function vbLocalWishSkus(){
+        var seen = {}, out = [];
+        var keys = Object.keys(wishlist).concat(lsGet("vb_wishlist_v2", []) || []);
+        keys.forEach(function(k){
+          var sku = vbSkuOf(k);
+          if (sku && !seen[sku]){ seen[sku] = true; out.push(sku); }
+        });
+        return out;
+      }
+      function vbCartRow(it){
+        var pr = prodById(it && (it.sku || it.id));
+        if (!pr) return null;
+        var clean = sanitizeItem({ id: pr.id, v: it.v, qty: it.qty, size: it.size,
+          colour: it.colour, colour_bn: it.colour_bn, colour_hex: it.colour_hex });
+        if (!clean || !pr.in_stock) return null;
+        return { id: pr.id, sku: pr.sku ? String(pr.sku) : String(pr.id), v: clean.v,
+          qty: clean.qty, size: clean.size, colour: clean.colour,
+          colour_bn: clean.colour_bn, colour_hex: clean.colour_hex };
+      }
+      function vbCartKey(row){
+        return row.sku + "|" + (row.size || "") + "|" + (row.colour_hex || row.colour || "");
+      }
+      /* Merge item lists by sku+size+colour; quantity is the MAX of
+         the copies (never summed, so a re-login cannot double a
+         cart), capped at known stock per product. Items whose
+         product is not in the catalogue yet (live list still
+         loading, or removed) are kept raw in vbPendingCart so a
+         sync can never silently drop them from the server copy. */
+      function vbMergeCartRows(lists){
+        var byKey = {}, order = [], pending = [], pendingKeys = {};
+        lists.forEach(function(list){
+          (Array.isArray(list) ? list : []).forEach(function(it){
+            if (!it || !(it.qty > 0)) return;
+            var row = vbCartRow(it);
+            if (!row){
+              var sku = vbSkuOf(it.sku || it.id);
+              if (!sku) return;
+              var pk = sku + "|" + (it.size || "") + "|" + (it.colour_hex || it.colour || "");
+              var prev = pendingKeys[pk];
+              var raw = { id: it.id || sku, sku: sku, v: it.v || 0,
+                qty: Math.max(1, parseInt(it.qty, 10) || 1), size: it.size || "",
+                colour: it.colour || "", colour_bn: it.colour_bn || "",
+                colour_hex: it.colour_hex || "" };
+              if (prev) prev.qty = Math.max(prev.qty, raw.qty);
+              else { pendingKeys[pk] = raw; pending.push(raw); }
+              return;
+            }
+            var key = vbCartKey(row);
+            if (byKey[key]) byKey[key].qty = Math.max(byKey[key].qty, row.qty);
+            else { byKey[key] = row; order.push(row); }
+          });
+        });
+        var used = {};
+        order = order.filter(function(row){
+          var pr = prodById(row.id), stock = pr ? productStock(pr) : null;
+          if (stock === null) return true;
+          var already = used[row.id] || 0;
+          if (already >= stock) return false;
+          if (already + row.qty > stock) row.qty = stock - already;
+          used[row.id] = already + row.qty;
+          return row.qty > 0;
+        });
+        return { rows: order, pending: pending };
+      }
+      function vbApplyWishCart(wishSkus, merged){
+        wishlist = {};
+        wishSkus.forEach(function(sku){
+          var pr = prodById(sku);
+          wishlist[pr ? pr.id : sku] = true;
+        });
+        lsSet("vb_wishlist_v2", Object.keys(wishlist).map(function(k){
+          return /^\d+$/.test(k) ? Number(k) : k;
+        }));
+        vbPendingCart = merged.pending;
+        cartItems = merged.rows.map(function(row){
+          return { id: row.id, v: row.v, qty: row.qty, size: row.size,
+            colour: row.colour, colour_bn: row.colour_bn, colour_hex: row.colour_hex };
+        });
+        lsSet("vb_cart_v2", merged.rows.concat(merged.pending));
+        resetIdem();
+        try {
+          updateCartBadge(); updateWishBadge(); renderCart(); renderWish();
+          if (typeof renderProducts === "function") renderProducts();
+          if (typeof renderFeatured === "function") renderFeatured();
+          var d = document.getElementById("accountDrawer");
+          if (d && d.classList.contains("show") && custUser){
+            var ae = document.activeElement;
+            if (!(ae && d.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)))
+              renderAccount();
+            else syncAccountLive();
+          }
+        } catch(e){}
+      }
+      function vbPushWishCart(cartMayPush){
+        if (!custUser || !custUser.id || !custToken) return Promise.resolve(false);
+        var uid = custUser.id;
+        var skus = vbLocalWishSkus();
+        var jobs = [];
+        if (skus.length){
+          var rows = skus.map(function(sku){
+            var pr = prodById(sku);
+            return { user_id: uid, sku: sku,
+              product_id: pr && VB_UUID_RE.test(String(pr.id)) ? pr.id : null };
+          });
+          jobs.push(custRest("POST", "wishlist_items?on_conflict=user_id,sku", rows,
+            { "Prefer": "resolution=merge-duplicates,return=minimal" }));
+        }
+        /* Delete only rows this device knows the server had AND can
+           still resolve to a product: an unresolvable SKU may just
+           mean the live catalogue has not landed yet. */
+        Object.keys(vbSyncKnownWish).forEach(function(sku){
+          if (skus.indexOf(sku) > -1 || !prodById(sku)) return;
+          jobs.push(custRest("DELETE", "wishlist_items?user_id=eq." +
+            encodeURIComponent(uid) + "&sku=eq." + encodeURIComponent(sku), undefined,
+            { "Prefer": "return=minimal" }));
+        });
+        if (cartMayPush !== false){
+          var merged = vbMergeCartRows([cartItems, vbPendingCart]);
+          vbPendingCart = merged.pending;
+          jobs.push(custRest("POST", "user_carts?on_conflict=user_id",
+            { user_id: uid, items: merged.rows.concat(merged.pending),
+              updated_at: new Date().toISOString() },
+            { "Prefer": "resolution=merge-duplicates,return=minimal" }));
+        }
+        return Promise.all(jobs.map(function(j){
+          return Promise.resolve(j).catch(function(){ return { ok: false, status: 0 }; });
+        })).then(function(res){
+          var ok = res.every(function(r){ return r && r.ok; });
+          if (ok){
+            var known = {};
+            skus.forEach(function(sku){ known[sku] = true; });
+            Object.keys(vbSyncKnownWish).forEach(function(sku){
+              if (!prodById(sku)) known[sku] = true;
+            });
+            vbSyncKnownWish = known;
+          } else if (res.some(function(r){ return r && (r.status === 404 || r.status === 400); })){
+            /* Tables not deployed yet: back off instead of retrying
+               on every cart tap. Local shopping is unaffected. */
+            vbSyncRetryAfter = Date.now() + 5 * 60 * 1000;
+          }
+          return ok;
+        }).catch(function(){ return false; });
+      }
+      function scheduleWishCartPush(){
+        if (!custUser || !custToken) return;
+        if (vbSyncTimer) clearTimeout(vbSyncTimer);
+        vbSyncTimer = setTimeout(function(){
+          vbSyncTimer = null;
+          if (Date.now() < vbSyncRetryAfter) return;
+          if (vbSyncBusy){ vbSyncQueued = true; return; }
+          vbSyncBusy = true;
+          vbPushWishCart(true).then(function(){
+            vbSyncBusy = false;
+            if (vbSyncQueued){ vbSyncQueued = false; scheduleWishCartPush(); }
+          });
+        }, 1200);
+      }
+      function syncWishCart(){
+        if (!custUser || !custUser.id || !custToken) return Promise.resolve(false);
+        if (vbSyncBusy){ vbSyncQueued = true; return Promise.resolve(false); }
+        vbSyncBusy = true;
+        var syncUid = custUser.id;
+        var uid = encodeURIComponent(syncUid);
+        return Promise.all([
+          custRest("GET", "wishlist_items?select=sku,product_id&user_id=eq." + uid)
+            .catch(function(){ return { ok: false, data: null }; }),
+          custRest("GET", "user_carts?select=items&user_id=eq." + uid + "&limit=1")
+            .catch(function(){ return { ok: false, data: null }; })
+        ]).then(function(res){
+          if (!custUser || custUser.id !== syncUid) return false;
+          var wishRes = res[0], cartRes = res[1];
+          var serverSkus = (wishRes.ok && Array.isArray(wishRes.data))
+            ? wishRes.data.map(function(r){ return vbSkuOf(r.sku || r.product_id); }).filter(Boolean)
+            : [];
+          vbSyncKnownWish = {};
+          serverSkus.forEach(function(sku){ vbSyncKnownWish[sku] = true; });
+          var wishUnion = vbLocalWishSkus();
+          serverSkus.forEach(function(sku){
+            if (wishUnion.indexOf(sku) < 0) wishUnion.push(sku);
+          });
+          var serverCart = (cartRes.ok && Array.isArray(cartRes.data) &&
+            cartRes.data.length && Array.isArray(cartRes.data[0].items))
+            ? cartRes.data[0].items : [];
+          var merged = vbMergeCartRows([serverCart, cartItems,
+            lsGet("vb_cart_v2", []), vbPendingCart]);
+          vbApplyWishCart(wishUnion, merged);
+          /* Only overwrite the server cart when its current copy was
+             actually read; a failed read must not erase another
+             device's cart. Wishlist upserts are union-safe. */
+          return vbPushWishCart(cartRes.ok);
+        }).then(function(ok){
+          vbSyncBusy = false;
+          if (vbSyncQueued){ vbSyncQueued = false; scheduleWishCartPush(); }
+          return ok;
+        }).catch(function(){ vbSyncBusy = false; return false; });
       }
       function openAccount(){
         closeCart(); closeWish(); closeOrders(); closeTrack(); closeAdmin();
@@ -517,10 +803,10 @@
         if (d) d.classList.remove("show");
         syncOverlay();
       }
-      function acctField(id, label, val, type, ph){
+      function acctField(id, label, val, type, ph, attrs){
         return '<div class="field"><label for="' + id + '">' + label + '</label>' +
           '<input id="' + id + '" aria-label="' + esc(label) + '" type="' + (type || "text") + '" value="' + esc(val || "") + '"' +
-          (ph ? ' placeholder="' + esc(ph) + '"' : "") + ' /></div>';
+          (ph ? ' placeholder="' + esc(ph) + '"' : "") + (attrs ? " " + attrs : "") + ' /></div>';
       }
       /* Dashboard order timeline: Order Placed -> Processing ->
          In Transit -> Delivered, driven by the real order_status.
@@ -848,11 +1134,61 @@
          Every number is real: orders/addresses from the server, cart/
          wishlist from the shop state. */
       var custAuthTab = "email", custOtpSent = false, custOtpPhone = "";
+      var custOtpCooldownUntil = 0, custOtpCooldownPhone = "", custOtpCooldownTimer = null;
+      /* A code request survives a reload / drawer reopen within this
+         tab session, so the customer can still type the SMS code. */
+      (function(){
+        try {
+          var raw = sessionStorage.getItem("vb_otp_pending");
+          if (!raw) return;
+          var pend = JSON.parse(raw);
+          if (pend && pend.phone && Date.now() - (pend.ts || 0) < 10 * 60 * 1000){
+            custOtpPhone = pend.phone;
+            custOtpSent = !!pend.sent;
+            if (pend.cooldownUntil && pend.cooldownUntil > Date.now()){
+              custOtpCooldownUntil = pend.cooldownUntil;
+              custOtpCooldownPhone = pend.phone;
+            }
+          } else sessionStorage.removeItem("vb_otp_pending");
+        } catch(e){}
+      })();
+      function custOtpPersistPending(){
+        try {
+          if (custOtpPhone) sessionStorage.setItem("vb_otp_pending", JSON.stringify({
+            phone: custOtpPhone, sent: custOtpSent, ts: Date.now(),
+            cooldownUntil: custOtpCooldownUntil }));
+          else sessionStorage.removeItem("vb_otp_pending");
+        } catch(e){}
+      }
+      function custOtpCooldownLeft(phone){
+        if (!custOtpCooldownUntil || (phone && custOtpCooldownPhone !== phone)) return 0;
+        return Math.max(0, Math.ceil((custOtpCooldownUntil - Date.now()) / 1000));
+      }
+      function paintCustOtpCooldown(){
+        var btn = document.getElementById("custOtpResendBtn");
+        if (custOtpCooldownTimer){ clearInterval(custOtpCooldownTimer); custOtpCooldownTimer = null; }
+        if (!btn) return;
+        function tick(){
+          var left = custOtpCooldownLeft(custOtpPhone);
+          if (left <= 0){
+            if (custOtpCooldownTimer){ clearInterval(custOtpCooldownTimer); custOtpCooldownTimer = null; }
+            btn.disabled = false; btn.style.opacity = "";
+            btn.textContent = L("কোড আবার পাঠান", "Resend code");
+            return;
+          }
+          btn.disabled = true; btn.style.opacity = ".55";
+          btn.textContent = L("আবার পাঠানো যাবে " + bnDigits(left) + " সেকেন্ড পরে",
+            "Resend in " + left + "s");
+        }
+        tick();
+        if (custOtpCooldownLeft(custOtpPhone) > 0)
+          custOtpCooldownTimer = setInterval(tick, 1000);
+      }
       function acctProfileData(){
         var p = custProfile || {}, md = (custUser && custUser.user_metadata) || {};
         return {
           name: p.name || p.full_name || md.full_name || md.name || "",
-          phone: p.phone || md.phone || "",
+          phone: p.phone || md.phone || custPhoneDisplay() || "",
           district: p.district || md.district || "",
           area: p.area || md.area || "",
           address: p.address || md.address || ""
@@ -880,7 +1216,7 @@
         return '<section class="dash-card dash-profile-card"><span class="acct-ava dash-ava">' + esc(initial) + "</span>" +
           '<div class="dash-profile-info"><strong>' + esc(custDisplayName()) + "</strong>" +
           (pd.phone ? '<span class="dash-profile-line">' + acctIcon("phone") + "<span>" + esc(pd.phone) + "</span></span>" : "") +
-          '<span class="dash-profile-line">' + acctIcon("mail") + "<span>" + esc(custUser.email || "") + "</span></span>" +
+          (custUser.email ? '<span class="dash-profile-line">' + acctIcon("mail") + "<span>" + esc(custUser.email) + "</span></span>" : "") +
           (drow ? '<span class="dash-profile-line">' + acctIcon("pin") + "<span>" +
             esc([pd.area, districtName(drow[0])].filter(Boolean).join(", ")) + "</span></span>" : "") +
           "</div>" +
@@ -953,13 +1289,15 @@
           '<p class="dash-card-sub">' + L("এই তথ্য চেকআউটে নিজে নিজে বসে যাবে, তাই অর্ডার করা হবে দ্রুত।", "These details fill in automatically at checkout, so ordering is faster.") + "</p></div></div>" +
           '<div class="dash-form-person"><span class="acct-ava dash-ava">' + esc(initial || "V") + "</span>" +
             '<span class="dash-form-person-info"><strong>' + esc(custDisplayName()) + "</strong>" +
-            "<span>" + esc(custUser.email || "") + "</span></span></div>" +
+            (custUser.email ? "<span>" + esc(custUser.email) + "</span>" : "") + "</span></div>" +
           '<div class="dash-form-grid">' +
           '<p class="dash-form-sec">' + L("যোগাযোগের তথ্য", "Contact details") + "</p>" +
           acctField("cpName", L("আপনার নাম", "Your name"), pd.name) +
           acctField("cpPhone", L("মোবাইল নম্বর", "Mobile number"), pd.phone, "tel", "01XXXXXXXXX") +
-          '<div class="field dash-span2"><label for="cpEmail">' + L("ইমেইল", "Email") + '</label>' +
-            '<input id="cpEmail" type="email" value="' + esc(custUser.email || "") + '" readonly aria-readonly="true" /></div>' +
+          (custUser.email
+            ? '<div class="field dash-span2"><label for="cpEmail">' + L("ইমেইল", "Email") + '</label>' +
+              '<input id="cpEmail" type="email" value="' + esc(custUser.email) + '" readonly aria-readonly="true" /></div>'
+            : "") +
           '<p class="dash-form-sec">' + L("ডেলিভারি ঠিকানা", "Delivery address") + "</p>" +
           acctLocFields("cp", pd.district, pd.area) +
           '<div class="field dash-span2"><label for="cpAddr">' + L("সম্পূর্ণ ঠিকানা", "Full address") + '</label><textarea id="cpAddr" rows="2" placeholder="' + esc(L("বাসা/হোল্ডিং, রোড, এলাকা", "House/holding, road, area")) + '">' + esc(pd.address) + "</textarea></div>" +
@@ -1013,16 +1351,24 @@
         var html = '<section class="dash-card dash-form-card"><div class="dash-card-head"><div><h3>' + L("অ্যাকাউন্ট সেটিংস ও নিরাপত্তা", "Account Settings & Security") + "</h3>" +
           '<p class="dash-card-sub">' + L("মোবাইল নম্বর ও পাসওয়ার্ড এখান থেকে বদলাতে পারবেন।", "Change your mobile number and password here.") + "</p></div></div>" +
           '<div class="dash-form-grid">' +
-          '<div class="field"><label for="setEmail">' + L("ইমেইল", "Email") + '</label>' +
-            '<input id="setEmail" type="email" value="' + esc(custUser.email || "") + '" readonly aria-readonly="true" /></div>' +
-          acctField("setPhone", L("মোবাইল নম্বর", "Mobile number"), pd.phone, "tel", "01XXXXXXXXX") +
+          (custUser.email
+            ? '<div class="field"><label for="setEmail">' + L("ইমেইল", "Email") + '</label>' +
+              '<input id="setEmail" type="email" value="' + esc(custUser.email) + '" readonly aria-readonly="true" /></div>'
+            : "") +
+          acctField("setPhone", L("মোবাইল নম্বর", "Mobile number"), pd.phone, "tel", "01XXXXXXXXX", 'autocomplete="tel" inputmode="tel"') +
           "</div>" +
           '<div class="acct-actions"><button type="button" class="btn btn-primary" id="dashSavePhoneBtn">' + L("মোবাইল নম্বর সেভ করুন", "Save mobile number") + "</button></div></section>";
         html += '<section class="dash-card dash-form-card"><div class="dash-card-head"><h3>' + L("পাসওয়ার্ড পরিবর্তন", "Change password") + "</h3></div>";
         if (!custHasEmailPassword()){
-          html += '<p class="acct-note">' + L("আপনি Google দিয়ে সাইন ইন করেছেন, তাই এই অ্যাকাউন্টে আলাদা কোনো পাসওয়ার্ড নেই। Google অ্যাকাউন্টের পাসওয়ার্ড বদলাতে Google-এর সেটিংস ব্যবহার করুন। চাইলে ইমেইলে পাসওয়ার্ড সেট করার লিংকও পাঠাতে পারি।",
-            "You signed in with Google, so this account has no separate password. Change your Google password in your Google settings. If you like, we can also email you a link to set a password for this account.") + "</p>" +
-            '<div class="acct-actions"><button type="button" class="btn btn-outline" id="dashResetLinkBtn">' + L("ইমেইলে পাসওয়ার্ড সেট করার লিংক পাঠান", "Email me a password set-up link") + "</button></div>";
+          var providers = (custUser.app_metadata && custUser.app_metadata.providers) || [];
+          if (!custUser.email || providers.indexOf("phone") > -1){
+            html += '<p class="acct-note">' + L("আপনি মোবাইল নম্বরে SMS কোড দিয়ে সাইন ইন করেন, তাই এই অ্যাকাউন্টে আলাদা কোনো পাসওয়ার্ড নেই। পরেরবারও একই নম্বরে কোড পাঠিয়ে সাইন ইন করতে পারবেন।",
+              "You sign in with an SMS code to your mobile number, so this account has no separate password. Next time, sign in with a code to the same number.") + "</p>";
+          } else {
+            html += '<p class="acct-note">' + L("আপনি Google দিয়ে সাইন ইন করেছেন, তাই এই অ্যাকাউন্টে আলাদা কোনো পাসওয়ার্ড নেই। Google অ্যাকাউন্টের পাসওয়ার্ড বদলাতে Google-এর সেটিংস ব্যবহার করুন। চাইলে ইমেইলে পাসওয়ার্ড সেট করার লিংকও পাঠাতে পারি।",
+              "You signed in with Google, so this account has no separate password. Change your Google password in your Google settings. If you like, we can also email you a link to set a password for this account.") + "</p>" +
+              '<div class="acct-actions"><button type="button" class="btn btn-outline" id="dashResetLinkBtn">' + L("ইমেইলে পাসওয়ার্ড সেট করার লিংক পাঠান", "Email me a password set-up link") + "</button></div>";
+          }
         } else {
           html += '<div class="dash-form-grid">' +
             acctField("dashNewPass", L("নতুন পাসওয়ার্ড", "New password"), "", "password", "••••••••") +
@@ -1090,9 +1436,10 @@
               '<button type="button" role="tab" aria-selected="' + phoneTab + '" class="dash-auth-tab' + (phoneTab ? " on" : "") + '" data-auth-tab="phone">' + acctIcon("phone") + L("মোবাইল নম্বর", "Phone") + "</button>" +
             "</div>" +
             (phoneTab
-              ? acctField("custPhoneAuth", L("মোবাইল নম্বর", "Mobile number"), custOtpPhone, "tel", "01XXXXXXXXX") +
+              ? acctField("custPhoneAuth", L("মোবাইল নম্বর", "Mobile number"), custOtpPhone, "tel", "01XXXXXXXXX", 'autocomplete="tel" inputmode="tel"') +
                 (custOtpSent
-                  ? acctField("custOtp", L("SMS-এ পাঠানো কোড", "Code sent by SMS"), "", "text", "123456") +
+                  ? acctField("custOtp", L("SMS-এ পাঠানো কোড", "Code sent by SMS"), "", "text", "123456",
+                      'inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"') +
                     '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custOtpVerifyBtn"' + (custBusy ? " disabled" : "") + ">" +
                       (custBusy ? L("অপেক্ষা করুন…", "Please wait…") : L("কোড যাচাই করে সাইন ইন করুন", "Verify code & sign in")) + "</button></div>" +
                     '<button type="button" class="acct-link" id="custOtpResendBtn">' + L("কোড আবার পাঠান", "Resend code") + "</button>"
@@ -1121,6 +1468,7 @@
             if (resendBtn) resendBtn.addEventListener("click", custPhoneSendOtp);
             var verifyBtn = document.getElementById("custOtpVerifyBtn");
             if (verifyBtn) verifyBtn.addEventListener("click", custPhoneVerifyOtp);
+            paintCustOtpCooldown();
             ["custPhoneAuth", "custOtp"].forEach(function(id){
               var el = document.getElementById(id);
               if (el) el.addEventListener("keydown", function(e){
@@ -1305,7 +1653,7 @@
           if (el && val && !el.value) el.value = val;
         }
         fill("cName", p.name || p.full_name || md.full_name || md.name || "");
-        fill("cPhone", p.phone || md.phone || "");
+        fill("cPhone", p.phone || md.phone || custPhoneDisplay() || "");
         fill("cEmail", custUser.email || "");
         fill("cAddr", p.address || md.address || "");
         var dist = p.district || md.district || "";
@@ -1342,7 +1690,14 @@
       }
       function fetchCustProfile(){
         var cached = lsGet("vb_cust_profile", null);
-        if (cached && custUser && cached.email === custUser.email) custProfile = cached;
+        /* Match the cached profile to THIS account by id (phone-only
+           accounts have no email, and a blank-email match could leak
+           the previous account's profile on a shared device). */
+        if (cached && custUser &&
+            ((cached.id && custUser.id && cached.id === custUser.id) ||
+             (cached.email && custUser.email && cached.email === custUser.email)))
+          custProfile = cached;
+        else if (cached && custUser) custProfile = null;
         if (!custUser || !custUser.id) return Promise.resolve();
         return custRest("GET", "customer_profiles?select=*&id=eq." + encodeURIComponent(custUser.id) + "&limit=1")
         .then(function(r){
@@ -1352,7 +1707,8 @@
         })
         .then(function(row){
           if (row){
-            custProfile = Object.assign({}, custProfile || {}, row, { email: custUser.email });
+            custProfile = Object.assign({}, custProfile || {}, row,
+              { id: custUser.id, email: custUser.email || "" });
             lsSet("vb_cust_profile", custProfile);
           }
         })
@@ -1360,12 +1716,18 @@
       }
       function fetchCustOrders(){
         if (!custUser) return Promise.resolve();
+        /* Account-owned orders first (orders.user_id, set server-side
+           from the verified token — this is what phone-only accounts
+           rely on); the email match stays as a secondary path for
+           orders placed as guest with the same email. A query for a
+           column the server does not have yet simply returns an
+           error and is skipped. */
         var queries = [];
-        if (custUser.email) queries.push("orders?select=*&customer_email=eq." + encodeURIComponent(custUser.email) + "&order=created_at.desc&limit=50");
         if (custUser.id){
           queries.push("orders?select=*&user_id=eq." + encodeURIComponent(custUser.id) + "&order=created_at.desc&limit=50");
           queries.push("orders?select=*&customer_id=eq." + encodeURIComponent(custUser.id) + "&order=created_at.desc&limit=50");
         }
+        if (custUser.email) queries.push("orders?select=*&customer_email=eq." + encodeURIComponent(custUser.email) + "&order=created_at.desc&limit=50");
         var found = [], seen = {};
         var chain = Promise.resolve();
         queries.forEach(function(q){
@@ -1390,7 +1752,7 @@
         return sbAuth("/auth/v1/user", { user: true, token: custToken }).then(function(r){
           if (r.ok && r.data) custUser = r.data;
           return refreshCustData();
-        }).then(function(){
+        }).then(function(){ return syncWishCart(); }).then(function(){
           renderAccount(); renderOrders();
           if (openDrawer) openAccount();
         }).catch(function(){ renderAccount(); });
@@ -1472,6 +1834,14 @@
         if (!validPhone(phone)){
           setCustMsg("err", L("সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, ১১ সংখ্যা)।", "Enter a valid mobile number (starts with 01, 11 digits).")); return;
         }
+        var left = custOtpCooldownLeft(phone);
+        if (left > 0){
+          custOtpPhone = phone; custOtpSent = true; custOtpPersistPending();
+          setCustMsg("err", L("একটু অপেক্ষা করুন — " + bnDigits(left) + " সেকেন্ড পরে আবার কোড পাঠানো যাবে।",
+            "Please wait — you can request a new code in " + left + " seconds."));
+          return;
+        }
+        custOtpPhone = phone; custOtpPersistPending();
         custBusy = true; custMsg = null; renderAccount();
         sbAuth("/auth/v1/settings", {}).then(function(r){
           var phoneOn = r.ok && r.data && r.data.external && r.data.external.phone;
@@ -1486,7 +1856,17 @@
             custBusy = false;
             if (r2.ok){
               custOtpSent = true; custOtpPhone = phone;
+              custOtpCooldownPhone = phone;
+              custOtpCooldownUntil = Date.now() + 60000;
+              custOtpPersistPending();
               setCustMsg("ok", L("SMS-এ একটি কোড পাঠানো হয়েছে — কোডটি নিচে লিখুন।", "A code was sent by SMS — type it below."));
+            } else if (r2.status === 429){
+              custOtpSent = true; custOtpPhone = phone;
+              custOtpCooldownPhone = phone;
+              custOtpCooldownUntil = Date.now() + 60000;
+              custOtpPersistPending();
+              setCustMsg("err", L("একটু বেশি চেষ্টা হয়ে গেছে — ৬০ সেকেন্ড অপেক্ষা করে আবার কোড পাঠান।",
+                "Too many attempts — please wait 60 seconds, then request a new code."));
             } else {
               setCustMsg("err", L("SMS কোড পাঠানো যায়নি — নম্বরটি দেখে আবার চেষ্টা করুন, অথবা ইমেইল/Google দিয়ে সাইন ইন করুন।",
                 "The SMS code could not be sent — check the number and try again, or sign in with email/Google."));
@@ -1499,9 +1879,11 @@
       }
       function custPhoneVerifyOtp(){
         var codeEl = document.getElementById("custOtp");
-        var code = codeEl ? codeEl.value.replace(/\D/g, "") : "";
-        if (!custOtpPhone || code.length < 4){
-          setCustMsg("err", L("SMS-এ পাঠানো কোডটি ঠিকমতো লিখুন।", "Type the code sent by SMS correctly.")); return;
+        var code = codeEl ? codeEl.value.replace(/[০-৯]/g, function(c){
+          return "০১২৩৪৫৬৭৮৯".indexOf(c);
+        }).replace(/\D/g, "") : "";
+        if (!custOtpPhone || code.length !== 6){
+          setCustMsg("err", L("SMS-এ পাঠানো ৬ সংখ্যার কোডটি ঠিকমতো লিখুন।", "Type the 6-digit code sent by SMS correctly.")); return;
         }
         custBusy = true; custMsg = null; renderAccount();
         sbAuth("/auth/v1/verify", { method: "POST",
@@ -1510,10 +1892,17 @@
           if (r.data && r.data.access_token){
             custToken = r.data.access_token; custRefresh = r.data.refresh_token || null;
             custUser = r.data.user || {};
-            custOtpSent = false;
+            var verifiedPhone = custOtpPhone;
+            custOtpSent = false; custOtpCooldownUntil = 0; custOtpCooldownPhone = "";
+            try { sessionStorage.removeItem("vb_otp_pending"); } catch(e){}
             acctTab = "dashboard";
             showToast(L("স্বাগতম ✓", "Welcome ✓"));
-            afterCustSignIn(false).then(function(){ custPersistPhone(custOtpPhone); });
+            afterCustSignIn(false).then(function(){ custPersistPhone(verifiedPhone); });
+            return;
+          }
+          if (r.status === 429){
+            setCustMsg("err", L("একটু বেশি চেষ্টা হয়ে গেছে — কিছুক্ষণ অপেক্ষা করে আবার চেষ্টা করুন।",
+              "Too many attempts — please wait a little, then try again."));
             return;
           }
           setCustMsg("err", L("কোডটি মেলেনি বা মেয়াদ শেষ হয়ে গেছে — নতুন কোড পাঠিয়ে আবার চেষ্টা করুন।",
@@ -1522,7 +1911,8 @@
       }
       function custPersistPhone(phone){
         if (!custUser || !phone) return Promise.resolve(false);
-        custProfile = Object.assign({}, custProfile || {}, { email: custUser.email || "", phone: phone });
+        custProfile = Object.assign({}, custProfile || {},
+          { id: custUser.id, email: custUser.email || "", phone: phone });
         lsSet("vb_cust_profile", custProfile);
         if (custUser.user_metadata) custUser.user_metadata.phone = phone;
         prefillCheckoutFromProfile();
@@ -1619,6 +2009,7 @@
           return;
         }
         var profile = {
+          id: custUser.id,
           email: custUser.email || "",
           name: document.getElementById("cpName").value.trim(),
           phone: normalizePhone(document.getElementById("cpPhone").value),
@@ -1652,6 +2043,12 @@
         custToken = null; custRefresh = null; custUser = null; custProfile = null; custOrders = [];
         custAddresses = []; addressBookState = "idle"; selectedAddressId = null;
         acctTab = "dashboard"; custOtpSent = false; custOtpPhone = "";
+        /* Local cart/wishlist stay on this device (guest shopping
+           continues); the server copy stays on the account for the
+           next sign-in. Only this session's sync bookkeeping goes. */
+        vbSyncKnownWish = {}; vbPendingCart = [];
+        if (vbSyncTimer){ clearTimeout(vbSyncTimer); vbSyncTimer = null; }
+        try { sessionStorage.removeItem("vb_otp_pending"); } catch(e){}
         acctAddrFormOpen = false; acctEditAddrId = null;
         paintSavedAddrPicker();
         saveCustSession();
@@ -1666,7 +2063,12 @@
         if (!sess || !sess.t) return;
         custToken = sess.t; custRefresh = sess.r || null;
         sbAuth("/auth/v1/user", { user: true, token: custToken }).then(function(r){
-          if (r.ok && r.data){ custUser = r.data; refreshCustData().then(function(){ renderOrders(); }); return; }
+          if (r.ok && r.data){
+            custUser = r.data; scheduleCustRefresh();
+            refreshCustData().then(function(){ return syncWishCart(); })
+              .then(function(){ renderOrders(); });
+            return;
+          }
           if (!custRefresh) throw new Error("expired");
           return sbAuth("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: custRefresh } })
             .then(function(r2){
@@ -1674,7 +2076,8 @@
               custToken = r2.data.access_token; custRefresh = r2.data.refresh_token || custRefresh;
               custUser = r2.data.user || null;
               saveCustSession();
-              return refreshCustData().then(function(){ renderOrders(); });
+              return refreshCustData().then(function(){ return syncWishCart(); })
+                .then(function(){ renderOrders(); });
             });
         }).catch(function(){
           custToken = null; custRefresh = null; custUser = null; saveCustSession();
