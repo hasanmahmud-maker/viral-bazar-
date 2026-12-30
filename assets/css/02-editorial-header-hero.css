@@ -621,3 +621,7 @@ img,video,svg{max-width:100%}
   #heroCarousel .hero-slide.active .hero-bg,
   #heroCarousel .hero-slide.active .hero-bg-img{animation:none!important}
 }
+
+/* Hero copy is light-coloured: keep a dark base behind it so text and
+   buttons stay visible while a photo loads or if it fails. */
+#heroCarousel .hero-slide .hero-bg{background:#3a332e}

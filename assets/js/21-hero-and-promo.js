@@ -165,6 +165,24 @@
       if (img.getAttribute('src') !== fallback) img.src = fallback;
     });
   });
+  /* Any slide photo that fails (also admin slides added later) falls
+     back to a photo shipped with the site. */
+  var heroBox = document.getElementById('heroCarousel');
+  if (heroBox) heroBox.addEventListener('error', function (e) {
+    var img = e.target;
+    if (!img || !img.classList || !img.classList.contains('hero-bg-img')) return;
+    if (img.getAttribute('src').indexOf('/assets/hero-slide-') === 0) return;
+    var n = (Number(img.closest('.hero-slide').getAttribute('data-slide')) || 0) % 3 + 1;
+    var source = img.parentNode.querySelector('source');
+    if (source) source.remove();
+    img.src = '/assets/hero-slide-' + n + '.jpg';
+  }, true);
+  /* A photo can fail before this deferred script runs, so the error
+     event is already gone: replay it for those images. */
+  originals.forEach(function (s) {
+    var img = s.querySelector('.hero-bg-img');
+    if (img && img.complete && img.getAttribute('src') && !img.naturalWidth) img.dispatchEvent(new Event('error'));
+  });
   window.vbHeroBuild = function () {
     var box = document.getElementById('heroCarousel');
     if (!box || !originals.length || !barBox) return;
