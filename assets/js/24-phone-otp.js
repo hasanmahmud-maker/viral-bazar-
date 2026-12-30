@@ -94,3 +94,103 @@
         el("vbOtpCode").focus();
         send();
       }
+
+/* ============ Verification inside the Confirm step ============
+   When the number on step 3 still needs a code, a box above the
+   order summary sends and checks it, and "Place order" stays off
+   until it is verified. If the status check fails, ordering is left
+   on: the server still enforces the rule and the popup above opens. */
+      var vbInline = { phone: "", done: {}, timer: null, seq: 0 };
+      function vbInlineLock(on){
+        var b = document.getElementById("checkoutBtn");
+        if (!b) return;
+        b.disabled = !!on;
+        b.style.opacity = on ? ".45" : "";
+      }
+      function vbInlineRemove(){
+        var box = document.getElementById("vbInlineOtp");
+        clearInterval(vbInline.timer);
+        if (box) box.remove();
+        vbInline.phone = "";
+        vbInline.seq++;
+        vbInlineLock(false);
+      }
+      function vbInlineCheck(rawPhone){
+        var phone = vbOtpPhone(rawPhone);
+        if (vbInline.phone === phone) return;  /* summary repaint: keep the box as is */
+        vbInlineRemove();
+        if (vbInline.done[phone] || !osConfigured()) return;
+        vbInline.phone = phone;
+        var seq = vbInline.seq;
+        fetch(SETTINGS.order_system.supabaseUrl.replace(/\/$/, "") + "/rest/v1/rpc/checkout_phone_needs_otp",
+          { method: "POST", headers: osHeaders(), body: JSON.stringify({ p_phone: phone }) })
+          .then(function(r){ return r.ok ? r.json() : false; })
+          .then(function(need){ if (seq === vbInline.seq && need === true) vbInlineShow(phone); })
+          .catch(function(){});
+      }
+      function vbInlineShow(phone){
+        var view = document.getElementById("reviewView");
+        if (!view) return;
+        var btn = "display:block;width:100%;border:0;cursor:pointer;padding:.8rem;font-weight:600;font-size:14px;border-radius:8px;";
+        var box = document.createElement("div");
+        box.id = "vbInlineOtp";
+        box.className = "sum-box";
+        box.innerHTML =
+          '<p id="vbInTitle" style="margin:0 0 .3rem;font-weight:700"></p>' +
+          '<p id="vbInInfo" style="margin:0 0 .7rem;font-size:13px;line-height:1.6"></p>' +
+          '<button type="button" id="vbInSend" style="' + btn + 'background:#1a1a1a;color:#faf8f5"></button>' +
+          '<div id="vbInStep" style="display:none">' +
+          '<input id="vbInCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="width:100%;text-align:center;font-size:20px;letter-spacing:.4em;padding:.6rem;border:1px solid #cfc8bf;border-radius:8px;background:#fff;color:#1a1a1a;margin-bottom:.6rem">' +
+          '<button type="button" id="vbInOk" style="' + btn + 'background:#1a1a1a;color:#faf8f5"></button></div>' +
+          '<p id="vbInMsg" role="alert" style="margin:.5rem 0 0;font-size:12.5px;color:#b3261e"></p>';
+        view.parentNode.insertBefore(box, view);
+        function el(id){ return document.getElementById(id); }
+        var send = el("vbInSend"), busy = false;
+        el("vbInTitle").textContent = L("মোবাইল নাম্বার ভেরিফাই করুন", "Verify your mobile number");
+        el("vbInInfo").textContent = L("অর্ডার কনফার্ম করার আগে " + phone + " নাম্বারটি একবার ভেরিফাই করতে হবে।", "Verify " + phone + " once before confirming the order.");
+        send.textContent = L("OTP কোড পাঠান", "Send OTP code");
+        el("vbInOk").textContent = L("ভেরিফাই করুন", "Verify");
+        vbInlineLock(true);
+        function countdown(sec){
+          clearInterval(vbInline.timer);
+          function tick(){
+            if (sec <= 0){ clearInterval(vbInline.timer); send.disabled = false; send.style.opacity = ""; send.textContent = L("কোড আবার পাঠান", "Resend code"); return; }
+            send.disabled = true; send.style.opacity = ".5";
+            send.textContent = L("আবার পাঠানো যাবে " + sec + " সেকেন্ড পরে", "Resend in " + sec + "s");
+            sec--;
+          }
+          tick();
+          vbInline.timer = setInterval(tick, 1000);
+        }
+        send.addEventListener("click", function(){
+          el("vbInMsg").textContent = "";
+          countdown(60);
+          vbOtpCall({ action: "otp_request", phone: phone, purpose: "checkout" }).then(function(r){
+            if (!box.isConnected) return;
+            if (r.ok){ el("vbInStep").style.display = "block"; el("vbInCode").focus(); return; }
+            el("vbInMsg").textContent = vbOtpError(r, true);
+            if (r.status !== 429) countdown(0);
+            else el("vbInStep").style.display = "block";
+          });
+        });
+        function verify(){
+          var code = el("vbInCode").value.replace(/[০-৯]/g, function(c){ return "০১২৩৪৫৬৭৮৯".indexOf(c); }).replace(/\D/g, "");
+          if (busy) return;
+          if (code.length !== 6){ el("vbInMsg").textContent = L("৬ সংখ্যার কোডটি লিখুন।", "Enter the 6-digit code."); return; }
+          busy = true; el("vbInOk").disabled = true; el("vbInMsg").textContent = "";
+          vbOtpCall({ action: "otp_verify", phone: phone, code: code, purpose: "checkout" }).then(function(r){
+            if (!box.isConnected) return;
+            busy = false; el("vbInOk").disabled = false;
+            if (!r.ok){ el("vbInMsg").textContent = vbOtpError(r, false); return; }
+            vbInline.done[phone] = true;
+            clearInterval(vbInline.timer);
+            box.innerHTML = '<p style="margin:0;font-weight:700;color:#0b6b4a"></p>';
+            box.firstChild.textContent = L("✓ নাম্বার ভেরিফাই হয়েছে। এখন অর্ডার কনফার্ম করুন।", "✓ Number verified. You can place the order now.");
+            vbInlineLock(false);
+          });
+        }
+        el("vbInOk").addEventListener("click", verify);
+        el("vbInCode").addEventListener("keydown", function(e){ if (e.key === "Enter") verify(); });
+        var body = document.querySelector("#drawer .drawer-body");
+        if (body) body.scrollTop = 0;
+      }

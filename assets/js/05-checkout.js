@@ -61,6 +61,7 @@
           scheduleCartLead();
         }
         if (n === 3){ buildReview(); scheduleCartLead(); }
+        else if (typeof vbInlineRemove === "function") vbInlineRemove();
         updateTotals();
         document.querySelector("#drawer .drawer-body").scrollTop = 0;
       }
@@ -320,6 +321,7 @@
       function buildReview(){
         var d = collectDetails();
         document.getElementById("reviewView").innerHTML = orderSummaryHTML(d, true);
+        if (typeof vbInlineCheck === "function") vbInlineCheck(d.phone);
         if (typeof scheduleServerQuote === "function") scheduleServerQuote();
       }
       function genOrderId(){
