@@ -1134,6 +1134,16 @@
          Every number is real: orders/addresses from the server, cart/
          wishlist from the shop state. */
       var custAuthTab = "email", custOtpSent = false, custOtpPhone = "";
+      /* Phone sign-in has two modes: "password" (returning customers,
+         the primary route — OTP is needed only once) and "otp" (new
+         account / forgotten password). After a successful OTP verify
+         we prompt once to set a password (skippable). */
+      var custPhoneMode = "password", custOtpFocus = false;
+      var custSetPassPrompt = false, custSetPassPhone = "";
+      try {
+        var vbLastPhone = localStorage.getItem("vb_last_phone") || "";
+        if (/^01\d{9}$/.test(vbLastPhone)) custOtpPhone = vbLastPhone;
+      } catch(e){}
       var custOtpCooldownUntil = 0, custOtpCooldownPhone = "", custOtpCooldownTimer = null;
       /* A code request survives a reload / drawer reopen within this
          tab session, so the customer can still type the SMS code. */
@@ -1145,6 +1155,9 @@
           if (pend && pend.phone && Date.now() - (pend.ts || 0) < 10 * 60 * 1000){
             custOtpPhone = pend.phone;
             custOtpSent = !!pend.sent;
+            /* A pending code must be visible again after a reload:
+               land straight on the Phone tab in OTP mode, not Email. */
+            if (custOtpSent){ custAuthTab = "phone"; custPhoneMode = "otp"; }
             if (pend.cooldownUntil && pend.cooldownUntil > Date.now()){
               custOtpCooldownUntil = pend.cooldownUntil;
               custOtpCooldownPhone = pend.phone;
@@ -1362,8 +1375,14 @@
         if (!custHasEmailPassword()){
           var providers = (custUser.app_metadata && custUser.app_metadata.providers) || [];
           if (!custUser.email || providers.indexOf("phone") > -1){
-            html += '<p class="acct-note">' + L("আপনি মোবাইল নম্বরে SMS কোড দিয়ে সাইন ইন করেন, তাই এই অ্যাকাউন্টে আলাদা কোনো পাসওয়ার্ড নেই। পরেরবারও একই নম্বরে কোড পাঠিয়ে সাইন ইন করতে পারবেন।",
-              "You sign in with an SMS code to your mobile number, so this account has no separate password. Next time, sign in with a code to the same number.") + "</p>";
+            html += '<p class="acct-note">' + L("OTP কোড শুধু প্রথমবারই লাগে। এখানে পাসওয়ার্ড সেট করে রাখলে পরেরবার মোবাইল নম্বর + পাসওয়ার্ড দিয়েই সাইন ইন হবে — আর OTP লাগবে না।",
+              "The OTP code is needed only the first time. Set a password here and next time you sign in with mobile number + password — no OTP needed.") + "</p>" +
+              '<div class="dash-form-grid">' +
+              acctField("dashNewPass", L("নতুন পাসওয়ার্ড", "New password"), "", "password", "••••••••") +
+              acctField("dashNewPass2", L("নতুন পাসওয়ার্ড আবার লিখুন", "Confirm new password"), "", "password", "••••••••") +
+              "</div>" +
+              '<p class="acct-note">' + L("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।", "The password must be at least 6 characters.") + "</p>" +
+              '<div class="acct-actions"><button type="button" class="btn btn-primary" id="dashChangePassBtn">' + L("পাসওয়ার্ড সেট করুন", "Set password") + "</button></div>";
           } else {
             html += '<p class="acct-note">' + L("আপনি Google দিয়ে সাইন ইন করেছেন, তাই এই অ্যাকাউন্টে আলাদা কোনো পাসওয়ার্ড নেই। Google অ্যাকাউন্টের পাসওয়ার্ড বদলাতে Google-এর সেটিংস ব্যবহার করুন। চাইলে ইমেইলে পাসওয়ার্ড সেট করার লিংকও পাঠাতে পারি।",
               "You signed in with Google, so this account has no separate password. Change your Google password in your Google settings. If you like, we can also email you a link to set a password for this account.") + "</p>" +
@@ -1436,15 +1455,30 @@
               '<button type="button" role="tab" aria-selected="' + phoneTab + '" class="dash-auth-tab' + (phoneTab ? " on" : "") + '" data-auth-tab="phone">' + acctIcon("phone") + L("মোবাইল নম্বর", "Phone") + "</button>" +
             "</div>" +
             (phoneTab
-              ? acctField("custPhoneAuth", L("মোবাইল নম্বর", "Mobile number"), custOtpPhone, "tel", "01XXXXXXXXX", 'autocomplete="tel" inputmode="tel"') +
-                (custOtpSent
-                  ? acctField("custOtp", L("SMS-এ পাঠানো কোড", "Code sent by SMS"), "", "text", "123456",
-                      'inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"') +
-                    '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custOtpVerifyBtn"' + (custBusy ? " disabled" : "") + ">" +
-                      (custBusy ? L("অপেক্ষা করুন…", "Please wait…") : L("কোড যাচাই করে সাইন ইন করুন", "Verify code & sign in")) + "</button></div>" +
-                    '<button type="button" class="acct-link" id="custOtpResendBtn">' + L("কোড আবার পাঠান", "Resend code") + "</button>"
-                  : '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custOtpSendBtn"' + (custBusy ? " disabled" : "") + ">" +
-                      (custBusy ? L("অপেক্ষা করুন…", "Please wait…") : L("SMS কোড পাঠান", "Send SMS code")) + "</button></div>")
+              ? '<div class="dash-auth-tabs" role="tablist">' +
+                  '<button type="button" role="tab" aria-selected="' + (custPhoneMode !== "otp") + '" class="dash-auth-tab' + (custPhoneMode !== "otp" ? " on" : "") + '" data-phone-mode="password">' + L("পাসওয়ার্ড দিয়ে সাইন ইন", "Password") + "</button>" +
+                  '<button type="button" role="tab" aria-selected="' + (custPhoneMode === "otp") + '" class="dash-auth-tab' + (custPhoneMode === "otp" ? " on" : "") + '" data-phone-mode="otp">' + L("SMS OTP কোড", "SMS OTP code") + "</button>" +
+                "</div>" +
+                acctField("custPhoneAuth", L("মোবাইল নম্বর", "Mobile number"), custOtpPhone, "tel", "01XXXXXXXXX", 'autocomplete="tel" inputmode="tel"') +
+                (custPhoneMode === "otp"
+                  ? (custOtpSent
+                    ? acctField("custOtp", L("SMS-এ পাঠানো ৬ সংখ্যার কোড", "6-digit code sent by SMS"), "", "text", "123456",
+                        'inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"') +
+                      '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custOtpVerifyBtn"' + (custBusy ? " disabled" : "") + ">" +
+                        (custBusy ? L("অপেক্ষা করুন…", "Please wait…") : L("কোড যাচাই করে সাইন ইন করুন", "Verify code & sign in")) + "</button></div>" +
+                      '<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:.4rem">' +
+                        '<button type="button" class="acct-link" id="custOtpResendBtn">' + L("কোড আবার পাঠান", "Resend code") + "</button>" +
+                        '<button type="button" class="acct-link" id="custOtpChangeBtn">' + L("নম্বর বদলান", "Change number") + "</button>" +
+                      "</div>"
+                    : '<p class="acct-note">' + L("নতুন অ্যাকাউন্ট খুলতে বা পাসওয়ার্ড ভুলে গেলে OTP কোড ব্যবহার করুন। OTP শুধু একবারই লাগবে — এরপর পাসওয়ার্ড সেট করলেই মোবাইল নম্বর + পাসওয়ার্ডে সাইন ইন হবে।",
+                        "Use an OTP code to open a new account or if you forgot your password. OTP is needed only once — after that, set a password and sign in with mobile number + password.") + "</p>" +
+                      '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custOtpSendBtn"' + (custBusy ? " disabled" : "") + ">" +
+                        (custBusy ? L("অপেক্ষা করুন…", "Please wait…") : L("SMS কোড পাঠান", "Send SMS code")) + "</button></div>")
+                  : acctField("custPhonePass", L("পাসওয়ার্ড", "Password"), "", "password", "••••••••", 'autocomplete="current-password"') +
+                    '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custPhonePassBtn"' + (custBusy ? " disabled" : "") + ">" +
+                      (custBusy ? L("অপেক্ষা করুন…", "Please wait…") : L("সাইন ইন করুন", "Sign in")) + "</button></div>" +
+                    '<div style="margin-top:.4rem"><button type="button" class="acct-link" data-phone-mode="otp">' +
+                      L("নতুন অ্যাকাউন্ট / পাসওয়ার্ড ভুলে গেছেন? OTP কোড দিয়ে সাইন ইন করুন", "New account / forgot password? Sign in with an OTP code") + "</button></div>")
               : acctField("custEmail", L("ইমেইল", "Email"), "", "email", "you@example.com") +
                 (signup ? acctField("custPhone", L("মোবাইল নম্বর", "Mobile number"), "", "tel", "01XXXXXXXXX") : "") +
                 acctField("custPass", L("পাসওয়ার্ড", "Password"), "", "password", "••••••••") +
@@ -1462,17 +1496,43 @@
             });
           });
           if (phoneTab){
+            body.querySelectorAll("[data-phone-mode]").forEach(function(btn){
+              btn.addEventListener("click", function(){
+                var phEl = document.getElementById("custPhoneAuth");
+                if (phEl && normalizePhone(phEl.value)) custOtpPhone = normalizePhone(phEl.value);
+                custPhoneMode = btn.getAttribute("data-phone-mode");
+                custMsg = null; renderAccount();
+              });
+            });
+            var passBtn = document.getElementById("custPhonePassBtn");
+            if (passBtn) passBtn.addEventListener("click", custPhonePasswordLogin);
             var sendBtn = document.getElementById("custOtpSendBtn");
             if (sendBtn) sendBtn.addEventListener("click", custPhoneSendOtp);
             var resendBtn = document.getElementById("custOtpResendBtn");
             if (resendBtn) resendBtn.addEventListener("click", custPhoneSendOtp);
             var verifyBtn = document.getElementById("custOtpVerifyBtn");
             if (verifyBtn) verifyBtn.addEventListener("click", custPhoneVerifyOtp);
+            var changeBtn = document.getElementById("custOtpChangeBtn");
+            if (changeBtn) changeBtn.addEventListener("click", function(){
+              custOtpSent = false; custOtpPersistPending(); custMsg = null; renderAccount();
+              var ph = document.getElementById("custPhoneAuth"); if (ph) ph.focus();
+            });
             paintCustOtpCooldown();
-            ["custPhoneAuth", "custOtp"].forEach(function(id){
+            if (custOtpFocus){
+              custOtpFocus = false;
+              var codeFocus = document.getElementById("custOtp");
+              if (codeFocus) codeFocus.focus();
+            }
+            ["custPhoneAuth", "custOtp", "custPhonePass"].forEach(function(id){
               var el = document.getElementById(id);
               if (el) el.addEventListener("keydown", function(e){
-                if (e.key === "Enter") (custOtpSent && id === "custOtp" ? custPhoneVerifyOtp : custPhoneSendOtp)();
+                if (e.key !== "Enter") return;
+                if (id === "custOtp") custPhoneVerifyOtp();
+                else if (id === "custPhonePass") custPhonePasswordLogin();
+                else if (custPhoneMode === "otp"){
+                  if (custOtpSent){ var c = document.getElementById("custOtp"); if (c) c.focus(); }
+                  else custPhoneSendOtp();
+                } else custPhonePasswordLogin();
               });
             });
           } else {
@@ -1487,6 +1547,32 @@
               if (el) el.addEventListener("keydown", function(e){ if (e.key === "Enter") custEmailAuth(); });
             });
           }
+          return;
+        }
+        if (custSetPassPrompt){
+          if (drawer) drawer.classList.remove("dash");
+          body.innerHTML = msg +
+            '<div class="acct-welcome"><span class="acct-welcome-ic">' + acctIcon("user") + "</span>" +
+              "<strong>" + L("স্বাগতম ✓ এখন একটি পাসওয়ার্ড সেট করুন", "Welcome ✓ Now set a password") + "</strong>" +
+              "<p>" + L("OTP শুধু এই একবারই লাগল। পাসওয়ার্ড সেট করে রাখলে পরেরবার মোবাইল নম্বর + পাসওয়ার্ড দিয়েই সাইন ইন হবে — আর OTP কোড লাগবে না।",
+                "OTP was needed only this once. Set a password and next time you sign in with mobile number + password — no OTP code needed.") + "</p></div>" +
+            acctField("custSetPass", L("নতুন পাসওয়ার্ড", "New password"), "", "password", "••••••••", 'autocomplete="new-password"') +
+            acctField("custSetPass2", L("পাসওয়ার্ড আবার লিখুন", "Confirm password"), "", "password", "••••••••", 'autocomplete="new-password"') +
+            '<p class="acct-note">' + L("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।", "The password must be at least 6 characters.") + "</p>" +
+            '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custSetPassBtn">' +
+              L("পাসওয়ার্ড সেট করুন", "Set password") + "</button></div>" +
+            '<div style="margin-top:.4rem"><button type="button" class="acct-link" id="custSetPassSkipBtn">' +
+              L("পরে করব — আপাতত অ্যাকাউন্টে যান", "Later — go to my account") + "</button></div>";
+          document.getElementById("custSetPassBtn").addEventListener("click", custSetPasswordFromOtp);
+          document.getElementById("custSetPassSkipBtn").addEventListener("click", function(){
+            custSetPassPrompt = false; custMsg = null; renderAccount();
+          });
+          ["custSetPass", "custSetPass2"].forEach(function(id){
+            var el = document.getElementById(id);
+            if (el) el.addEventListener("keydown", function(e){
+              if (e.key === "Enter") custSetPasswordFromOtp();
+            });
+          });
           return;
         }
         if (drawer) drawer.classList.add("dash");
@@ -1829,14 +1915,18 @@
          provider is enabled in Supabase this same flow works as-is. */
       function custPhoneIntl(phone){ return "+880" + phone.slice(1); }
       function custPhoneSendOtp(){
+        custPhoneMode = "otp";
         var el = document.getElementById("custPhoneAuth");
         var phone = normalizePhone(el ? el.value : custOtpPhone);
         if (!validPhone(phone)){
           setCustMsg("err", L("সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, ১১ সংখ্যা)।", "Enter a valid mobile number (starts with 01, 11 digits).")); return;
         }
+        var wasSent = custOtpSent && custOtpPhone === phone;
         var left = custOtpCooldownLeft(phone);
         if (left > 0){
-          custOtpPhone = phone; custOtpSent = true; custOtpPersistPending();
+          /* Cooldown alone never proves a code was sent: only keep the
+             code-entry step if a send already succeeded for this number. */
+          custOtpPhone = phone; custOtpSent = wasSent; custOtpPersistPending();
           setCustMsg("err", L("একটু অপেক্ষা করুন — " + bnDigits(left) + " সেকেন্ড পরে আবার কোড পাঠানো যাবে।",
             "Please wait — you can request a new code in " + left + " seconds."));
           return;
@@ -1846,7 +1936,7 @@
         sbAuth("/auth/v1/settings", {}).then(function(r){
           var phoneOn = r.ok && r.data && r.data.external && r.data.external.phone;
           if (!phoneOn){
-            custBusy = false;
+            custBusy = false; custOtpSent = wasSent;
             setCustMsg("err", L("মোবাইল নম্বর দিয়ে সাইন আপ শীঘ্রই আসছে — SMS পাঠানোর ব্যবস্থা এখনো চালু হয়নি। আপাতত ইমেইল বা Google দিয়ে অ্যাকাউন্ট খুলুন; মোবাইল নম্বরটি অ্যাকাউন্টের তথ্যে সেভ করে রাখতে পারবেন।",
               "Phone sign-up is coming soon — SMS sending is not enabled yet. For now, create your account with email or Google; you can still save your mobile number in your account details."));
             return;
@@ -1855,25 +1945,109 @@
           .then(function(r2){
             custBusy = false;
             if (r2.ok){
-              custOtpSent = true; custOtpPhone = phone;
+              /* Successful send -> code entry + Verify + resend cooldown. */
+              custOtpSent = true; custOtpPhone = phone; custOtpFocus = true;
               custOtpCooldownPhone = phone;
               custOtpCooldownUntil = Date.now() + 60000;
               custOtpPersistPending();
               setCustMsg("ok", L("SMS-এ একটি কোড পাঠানো হয়েছে — কোডটি নিচে লিখুন।", "A code was sent by SMS — type it below."));
             } else if (r2.status === 429){
-              custOtpSent = true; custOtpPhone = phone;
+              custOtpSent = wasSent; custOtpPhone = phone;
               custOtpCooldownPhone = phone;
               custOtpCooldownUntil = Date.now() + 60000;
               custOtpPersistPending();
               setCustMsg("err", L("একটু বেশি চেষ্টা হয়ে গেছে — ৬০ সেকেন্ড অপেক্ষা করে আবার কোড পাঠান।",
                 "Too many attempts — please wait 60 seconds, then request a new code."));
             } else {
+              custOtpSent = wasSent;
               setCustMsg("err", L("SMS কোড পাঠানো যায়নি — নম্বরটি দেখে আবার চেষ্টা করুন, অথবা ইমেইল/Google দিয়ে সাইন ইন করুন।",
                 "The SMS code could not be sent — check the number and try again, or sign in with email/Google."));
             }
           });
         }).catch(function(){
+          custBusy = false; custOtpSent = wasSent;
+          setCustMsg("err", L("সার্ভারে পৌঁছানো যায়নি — সংযোগ দেখে আবার চেষ্টা করুন।", "Could not reach the server — check your connection and try again."));
+        });
+      }
+      /* Returning customers: mobile number + password, no OTP.
+         Supabase Auth password grant with phone (signInWithPassword). */
+      function custPhonePasswordLogin(){
+        var el = document.getElementById("custPhoneAuth");
+        var passEl = document.getElementById("custPhonePass");
+        var phone = normalizePhone(el ? el.value : custOtpPhone);
+        var pass = passEl ? passEl.value : "";
+        if (!validPhone(phone)){
+          setCustMsg("err", L("সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, ১১ সংখ্যা)।", "Enter a valid mobile number (starts with 01, 11 digits).")); return;
+        }
+        if (!pass || pass.length < 6){
+          setCustMsg("err", L("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে। নতুন হলে OTP কোড দিয়ে অ্যাকাউন্ট খুলুন।",
+            "The password must be at least 6 characters. New here? Open your account with an OTP code.")); return;
+        }
+        custOtpPhone = phone;
+        custBusy = true; custMsg = null; renderAccount();
+        sbAuth("/auth/v1/token?grant_type=password",
+          { method: "POST", body: { phone: custPhoneIntl(phone), password: pass } }).then(function(r){
           custBusy = false;
+          if (r.data && r.data.access_token){
+            custToken = r.data.access_token; custRefresh = r.data.refresh_token || null;
+            custUser = r.data.user || {};
+            try {
+              localStorage.setItem("vb_last_phone", phone);
+              localStorage.setItem("vb_phone_has_password", phone);
+            } catch(e){}
+            acctTab = "dashboard";
+            showToast(L("স্বাগতম ✓", "Welcome ✓"));
+            afterCustSignIn(false).then(function(){ custPersistPhone(phone); });
+            return;
+          }
+          if (r.netErr || r.status === 0){
+            setCustMsg("err", L("সার্ভারে পৌঁছানো যায়নি — সংযোগ দেখে আবার চেষ্টা করুন। অতিথি হিসেবে অর্ডার করতে পারবেন।",
+              "Could not reach the server — check your connection and try again. You can still order as a guest."));
+            return;
+          }
+          setCustMsg("err", L("মোবাইল নম্বর বা পাসওয়ার্ড মেলেনি। নতুন অ্যাকাউন্ট হলে বা পাসওয়ার্ড ভুলে গেলে উপরে “SMS OTP কোড” বেছে কোড দিয়ে সাইন ইন করুন।",
+            "Mobile number or password did not match. New account or forgot your password? Choose “SMS OTP code” above and sign in with a code."));
+        }).catch(function(){
+          custBusy = false;
+          setCustMsg("err", L("সার্ভারে পৌঁছানো যায়নি — সংযোগ দেখে আবার চেষ্টা করুন।", "Could not reach the server — check your connection and try again."));
+        });
+      }
+      /* After OTP verify: set a password once (Supabase Auth
+         updateUser({ password }) == PUT /auth/v1/user), so OTP is
+         never needed again. Skippable from the prompt. */
+      function custSetPasswordFromOtp(){
+        var p1El = document.getElementById("custSetPass");
+        var p2El = document.getElementById("custSetPass2");
+        var p1 = p1El ? p1El.value : "", p2 = p2El ? p2El.value : "";
+        if (!p1 || p1.length < 6){
+          setCustMsg("err", L("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।", "The password must be at least 6 characters.")); return;
+        }
+        if (p1 !== p2){
+          setCustMsg("err", L("দুইবার দেওয়া পাসওয়ার্ড মেলেনি — দুটো ঘরেই একই পাসওয়ার্ড লিখুন।",
+            "The two passwords do not match — type the same password in both fields.")); return;
+        }
+        var btn = document.getElementById("custSetPassBtn");
+        if (btn) btn.disabled = true;
+        var phone = custSetPassPhone || custPhoneDisplay();
+        sbAuth("/auth/v1/user", { method: "PUT", user: true, token: custToken,
+          body: { password: p1, data: { phone: phone, vb_has_password: true } } })
+        .then(function(r){
+          if (btn) btn.disabled = false;
+          if (r.ok){
+            if (r.data) custUser = r.data;
+            custSetPassPrompt = false;
+            try {
+              if (phone) localStorage.setItem("vb_last_phone", phone);
+              if (phone) localStorage.setItem("vb_phone_has_password", phone);
+            } catch(e){}
+            setCustMsg("ok", L("পাসওয়ার্ড সেট হয়েছে ✓ পরেরবার মোবাইল নম্বর + পাসওয়ার্ড দিয়েই সাইন ইন হবে, OTP লাগবে না।",
+              "Password set ✓ Next time sign in with mobile number + password — no OTP needed."));
+          } else {
+            setCustMsg("err", L("পাসওয়ার্ড সেট করা যায়নি — আবার চেষ্টা করুন, অথবা “পরে করব” বেছে অ্যাকাউন্টে যান।",
+              "The password could not be set — try again, or choose “Later” to go to your account."));
+          }
+        }).catch(function(){
+          if (btn) btn.disabled = false;
           setCustMsg("err", L("সার্ভারে পৌঁছানো যায়নি — সংযোগ দেখে আবার চেষ্টা করুন।", "Could not reach the server — check your connection and try again."));
         });
       }
@@ -1882,6 +2056,13 @@
         var code = codeEl ? codeEl.value.replace(/[০-৯]/g, function(c){
           return "০১২৩৪৫৬৭৮৯".indexOf(c);
         }).replace(/\D/g, "") : "";
+        var phEl = document.getElementById("custPhoneAuth");
+        var typedPhone = phEl ? normalizePhone(phEl.value) : custOtpPhone;
+        if (typedPhone && custOtpPhone && typedPhone !== custOtpPhone){
+          custOtpPhone = typedPhone; custOtpSent = false; custOtpPersistPending();
+          setCustMsg("err", L("মোবাইল নম্বর বদলে গেছে — নতুন নম্বরে আবার কোড পাঠান।",
+            "The mobile number changed — send a new code to the new number.")); return;
+        }
         if (!custOtpPhone || code.length !== 6){
           setCustMsg("err", L("SMS-এ পাঠানো ৬ সংখ্যার কোডটি ঠিকমতো লিখুন।", "Type the 6-digit code sent by SMS correctly.")); return;
         }
@@ -1894,6 +2075,9 @@
             custUser = r.data.user || {};
             var verifiedPhone = custOtpPhone;
             custOtpSent = false; custOtpCooldownUntil = 0; custOtpCooldownPhone = "";
+            /* OTP once, then password: prompt (skippable) right away. */
+            custSetPassPrompt = true; custSetPassPhone = verifiedPhone;
+            try { localStorage.setItem("vb_last_phone", verifiedPhone); } catch(e){}
             try { sessionStorage.removeItem("vb_otp_pending"); } catch(e){}
             acctTab = "dashboard";
             showToast(L("স্বাগতম ✓", "Welcome ✓"));
@@ -1949,9 +2133,17 @@
         sbAuth("/auth/v1/user", { method: "PUT", user: true, token: custToken, body: { password: p1 } })
         .then(function(r){
           if (btn) btn.disabled = false;
-          if (r.ok) setCustMsg("ok", L("পাসওয়ার্ড পরিবর্তন হয়েছে ✓ পরেরবার নতুন পাসওয়ার্ড দিয়ে সাইন ইন করুন।",
-            "Password changed ✓ Use the new password next time you sign in."));
-          else setCustMsg("err", L("পাসওয়ার্ড পরিবর্তন করা যায়নি — আবার সাইন ইন করে চেষ্টা করুন।",
+          if (r.ok){
+            try {
+              var cp = custPhoneDisplay();
+              if (/^01\d{9}$/.test(cp)){
+                localStorage.setItem("vb_last_phone", cp);
+                localStorage.setItem("vb_phone_has_password", cp);
+              }
+            } catch(e){}
+            setCustMsg("ok", L("পাসওয়ার্ড সেট হয়েছে ✓ পরেরবার মোবাইল নম্বর + পাসওয়ার্ড দিয়ে সাইন ইন করুন, OTP লাগবে না।",
+            "Password set ✓ Next time sign in with mobile number + password — no OTP needed."));
+          } else setCustMsg("err", L("পাসওয়ার্ড পরিবর্তন করা যায়নি — আবার সাইন ইন করে চেষ্টা করুন।",
             "The password could not be changed — sign in again and retry."));
         }).catch(function(){
           if (btn) btn.disabled = false;
@@ -2042,7 +2234,11 @@
         if (custToken) sbAuth("/auth/v1/logout", { method: "POST", user: true, token: custToken }).catch(function(){});
         custToken = null; custRefresh = null; custUser = null; custProfile = null; custOrders = [];
         custAddresses = []; addressBookState = "idle"; selectedAddressId = null;
-        acctTab = "dashboard"; custOtpSent = false; custOtpPhone = "";
+        acctTab = "dashboard"; custOtpSent = false; custSetPassPrompt = false; custPhoneMode = "password";
+        try {
+          var lo = localStorage.getItem("vb_last_phone") || "";
+          custOtpPhone = /^01\d{9}$/.test(lo) ? lo : "";
+        } catch(e){ custOtpPhone = ""; }
         /* Local cart/wishlist stay on this device (guest shopping
            continues); the server copy stays on the account for the
            next sign-in. Only this session's sync bookkeeping goes. */
