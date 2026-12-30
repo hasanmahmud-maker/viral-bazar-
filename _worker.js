@@ -199,9 +199,21 @@ async function serveHeroTeamImage(request, env, slide, ext) {
     "/storage/v1/object/public/product-images/hero-team-" + slide +
     "-20261230." + ext;
   try {
-    const res = await fetch(upstream, {
-      cf: { cacheTtl: 31536000, cacheEverything: true },
-    });
+    /* Short timeout: on an edge-cache MISS a slow storage origin
+       must not hang the hero blank on a phone — fall back to the
+       old static slide photo instead (2026-12-30 intermittent
+       blank hero on Hasan's phone). */
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 2500);
+    let res;
+    try {
+      res = await fetch(upstream, {
+        cf: { cacheTtl: 31536000, cacheEverything: true },
+        signal: ctrl.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
     if (!res.ok || !res.body) throw new Error("storage " + res.status);
     const headers = new Headers();
     headers.set("Content-Type", ext === "webp" ? "image/webp" : "image/jpeg");
@@ -545,7 +557,11 @@ async function route(request, env, ctx) {
     const heroTeam = (request.method === "GET" || request.method === "HEAD")
       ? path.match(HERO_TEAM_RE) : null;
     if (heroTeam) {
-      return withEdgeCache(request, ctx,
+      /* Public immutable image: always use the edge cache, even
+         when the phone sends cookies (withEdgeCache bypasses on
+         Cookie, which forced a slow storage fetch on every visit
+         for signed-in/returning phones). */
+      return withEdgeCache(new Request(request.url, { method: "GET" }), ctx,
         () => serveHeroTeamImage(request, env, heroTeam[1], heroTeam[2]),
         new URL(path, request.url).toString());
     }

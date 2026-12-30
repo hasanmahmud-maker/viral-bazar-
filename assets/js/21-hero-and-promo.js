@@ -103,12 +103,41 @@
     if (b) goToSlide(Number(b.getAttribute('data-hero-slide')) || 0);
   });
 
+  /* Team hero photos are served same-origin by the worker
+     (/assets/hero-team-N-v2-20261230.webp). Older settings and
+     phone-cached live-content payloads may still carry the
+     cross-origin Supabase Storage URL (private/no-cache, slow or
+     blocked on mobile networks — hero showed blank on Hasan's
+     phone 2026-12-30). Map any such legacy URL back to the
+     same-origin path before it is ever used as an img src. */
+  function normalizeHeroPhoto(src) {
+    src = String(src || '').trim();
+    var m = src.match(/hero-team-([123])(?:-v2)?-20261230\.(?:webp|jpg)/);
+    if (m) return '/assets/hero-team-' + m[1] + '-v2-20261230.webp';
+    return src;
+  }
+  /* Swap an img to a new photo only after it has loaded, so the
+     slide never blanks while waiting on the network. The photo
+     already painted from the HTML stays until then; if the new
+     photo fails, the painted one simply remains. */
+  function swapPhotoWhenLoaded(img, src) {
+    if (!img || !src || img.getAttribute('src') === src) return;
+    var pre = new Image();
+    pre.decoding = 'async';
+    pre.onload = function () {
+      img.src = src;
+      img.removeAttribute('data-src');
+    };
+    pre.onerror = function () { img.removeAttribute('data-src'); };
+    pre.src = src;
+  }
+
   /* Admin photos load only when their slide is current or next. */
   function loadPhotos() {
     var all = document.querySelectorAll('.hero-slide');
     [currentSlide, (currentSlide + 1) % totalSlides].forEach(function (i) {
       var img = all[i] && all[i].querySelector('img[data-src]');
-      if (img) { img.src = img.getAttribute('data-src'); img.removeAttribute('data-src'); }
+      if (img) swapPhotoWhenLoaded(img, img.getAttribute('data-src'));
     });
   }
 
@@ -116,12 +145,47 @@
      three built-in slides in turn unless the slide has its own. */
   var originals = Array.prototype.slice.call(document.querySelectorAll('#heroCarousel .hero-slide'));
   var originalBars = barBox ? barBox.innerHTML : '';
+  /* The photo each built-in slide already paints from the HTML. */
+  function builtinPhoto(slide) {
+    var source = slide.querySelector('source');
+    var img = slide.querySelector('.hero-bg-img');
+    var url = (source && (source.getAttribute('srcset') || '').split(/\s+/)[0]) ||
+      (img && img.getAttribute('src')) || '';
+    return normalizeHeroPhoto(url);
+  }
+  /* If a built-in hero photo itself fails (network/worker), fall
+     back to the old static slide photo instead of a blank hero. */
+  originals.forEach(function (s, i) {
+    var img = s.querySelector('.hero-bg-img');
+    if (!img) return;
+    img.addEventListener('error', function () {
+      var fallback = '/assets/hero-slide-' + ((i % 3) + 1) + '.jpg';
+      var source = s.querySelector('source');
+      if (source) source.remove();
+      if (img.getAttribute('src') !== fallback) img.src = fallback;
+    });
+  });
   window.vbHeroBuild = function () {
     var box = document.getElementById('heroCarousel');
     if (!box || !originals.length || !barBox) return;
-    var photos = (SETTINGS.hero_photos || []).slice(0, 10), caps = SETTINGS.hero_captions || {};
+    var rawPhotos = (SETTINGS.hero_photos || []).slice(0, 10);
+    var photos = rawPhotos.map(normalizeHeroPhoto), caps = SETTINGS.hero_captions || {};
     var sig = photos.length ? JSON.stringify([photos, caps]) : '';
     if (sig === builtSig) return;
+    /* Settings list is exactly the built-in slides (the current
+       team photos): the HTML already paints them, so do NOT
+       rebuild. Rebuilding removed the painted img src and made
+       the hero depend on a fresh download — intermittently
+       blank on phones. First slide must paint from HTML+CSS
+       alone, with no JS/settings dependency. */
+    var isBuiltin = photos.length === originals.length &&
+      !Object.keys(caps).length &&
+      photos.every(function (p, i) { return p === builtinPhoto(originals[i]); });
+    if (isBuiltin && box.contains(originals[0])) {
+      builtSig = sig;
+      totalSlides = originals.length;
+      return;
+    }
     builtSig = sig;
     var controls = box.querySelector('.hero-controls');
     box.querySelectorAll('.hero-slide').forEach(function (s) { s.remove(); });
@@ -132,8 +196,11 @@
       if (i) s.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
       var source = s.querySelector('source'); if (source) source.remove();
       var img = s.querySelector('.hero-bg-img');
-      img.removeAttribute('src'); img.setAttribute('data-src', src);
-      var cap = caps[vbHeroCaptionKey(src)] || {};
+      /* Keep the built-in photo painted as placeholder; swap to
+         the admin photo only once it has actually loaded. */
+      img.setAttribute('data-src', src);
+      swapPhotoWhenLoaded(img, src);
+      var cap = caps[vbHeroCaptionKey(rawPhotos[i] || src)] || {};
       [['t', '[data-ref$="_t"]'], ['d', '[data-ref$="_d"]'], ['b', '[data-ref$="_b1"]']].forEach(function (f) {
         var el = s.querySelector(f[1]), bn = cap[f[0] + '_bn'], en = cap[f[0] + '_en'];
         if (!el || (!bn && !en)) return;
