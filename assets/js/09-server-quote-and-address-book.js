@@ -1139,6 +1139,8 @@
          account / forgotten password). After a successful OTP verify
          we prompt once to set a password (skippable). */
       var custPhoneMode = "password", custOtpFocus = false;
+      /* SMS OTP sign-in is off for now. Set to true when SMS is set up again. */
+      var CUST_SMS_OTP = false;
       var custSetPassPrompt = false, custSetPassPhone = "";
       try {
         var vbLastPhone = localStorage.getItem("vb_last_phone") || "";
@@ -1157,7 +1159,7 @@
             custOtpSent = !!pend.sent;
             /* A pending code must be visible again after a reload:
                land straight on the Phone tab in OTP mode, not Email. */
-            if (custOtpSent){ custAuthTab = "phone"; custPhoneMode = "otp"; }
+            if (custOtpSent && CUST_SMS_OTP){ custAuthTab = "phone"; custPhoneMode = "otp"; }
             if (pend.cooldownUntil && pend.cooldownUntil > Date.now()){
               custOtpCooldownUntil = pend.cooldownUntil;
               custOtpCooldownPhone = pend.phone;
@@ -1455,10 +1457,10 @@
               '<button type="button" role="tab" aria-selected="' + phoneTab + '" class="dash-auth-tab' + (phoneTab ? " on" : "") + '" data-auth-tab="phone">' + acctIcon("phone") + L("মোবাইল নম্বর", "Phone") + "</button>" +
             "</div>" +
             (phoneTab
-              ? '<div class="dash-auth-tabs" role="tablist">' +
+              ? (CUST_SMS_OTP ? '<div class="dash-auth-tabs" role="tablist">' +
                   '<button type="button" role="tab" aria-selected="' + (custPhoneMode !== "otp") + '" class="dash-auth-tab' + (custPhoneMode !== "otp" ? " on" : "") + '" data-phone-mode="password">' + L("পাসওয়ার্ড দিয়ে সাইন ইন", "Password") + "</button>" +
                   '<button type="button" role="tab" aria-selected="' + (custPhoneMode === "otp") + '" class="dash-auth-tab' + (custPhoneMode === "otp" ? " on" : "") + '" data-phone-mode="otp">' + L("SMS OTP কোড", "SMS OTP code") + "</button>" +
-                "</div>" +
+                "</div>" : "") +
                 acctField("custPhoneAuth", L("মোবাইল নম্বর", "Mobile number"), custOtpPhone, "tel", "01XXXXXXXXX", 'autocomplete="tel" inputmode="tel"') +
                 (custPhoneMode === "otp"
                   ? (custOtpSent
@@ -1477,8 +1479,8 @@
                   : acctField("custPhonePass", L("পাসওয়ার্ড", "Password"), "", "password", "••••••••", 'autocomplete="current-password"') +
                     '<div class="acct-actions"><button type="button" class="btn btn-primary" id="custPhonePassBtn"' + (custBusy ? " disabled" : "") + ">" +
                       (custBusy ? L("অপেক্ষা করুন…", "Please wait…") : L("সাইন ইন করুন", "Sign in")) + "</button></div>" +
-                    '<div style="margin-top:.4rem"><button type="button" class="acct-link" data-phone-mode="otp">' +
-                      L("নতুন অ্যাকাউন্ট / পাসওয়ার্ড ভুলে গেছেন? OTP কোড দিয়ে সাইন ইন করুন", "New account / forgot password? Sign in with an OTP code") + "</button></div>")
+                    (CUST_SMS_OTP ? '<div style="margin-top:.4rem"><button type="button" class="acct-link" data-phone-mode="otp">' +
+                      L("নতুন অ্যাকাউন্ট / পাসওয়ার্ড ভুলে গেছেন? OTP কোড দিয়ে সাইন ইন করুন", "New account / forgot password? Sign in with an OTP code") + "</button></div>" : ""))
               : acctField("custEmail", L("ইমেইল", "Email"), "", "email", "you@example.com") +
                 (signup ? acctField("custPhone", L("মোবাইল নম্বর", "Mobile number"), "", "tel", "01XXXXXXXXX") : "") +
                 acctField("custPass", L("পাসওয়ার্ড", "Password"), "", "password", "••••••••") +
@@ -1980,8 +1982,8 @@
           setCustMsg("err", L("সঠিক মোবাইল নম্বর দিন (01 দিয়ে শুরু, ১১ সংখ্যা)।", "Enter a valid mobile number (starts with 01, 11 digits).")); return;
         }
         if (!pass || pass.length < 6){
-          setCustMsg("err", L("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে। নতুন হলে OTP কোড দিয়ে অ্যাকাউন্ট খুলুন।",
-            "The password must be at least 6 characters. New here? Open your account with an OTP code.")); return;
+          setCustMsg("err", L("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে। নতুন হলে ইমেইল বা Google দিয়ে অ্যাকাউন্ট খুলুন।",
+            "The password must be at least 6 characters. New here? Create your account with email or Google.")); return;
         }
         custOtpPhone = phone;
         custBusy = true; custMsg = null; renderAccount();
@@ -2005,8 +2007,8 @@
               "Could not reach the server — check your connection and try again. You can still order as a guest."));
             return;
           }
-          setCustMsg("err", L("মোবাইল নম্বর বা পাসওয়ার্ড মেলেনি। নতুন অ্যাকাউন্ট হলে বা পাসওয়ার্ড ভুলে গেলে উপরে “SMS OTP কোড” বেছে কোড দিয়ে সাইন ইন করুন।",
-            "Mobile number or password did not match. New account or forgot your password? Choose “SMS OTP code” above and sign in with a code."));
+          setCustMsg("err", L("মোবাইল নম্বর বা পাসওয়ার্ড মেলেনি। নতুন হলে ইমেইল বা Google দিয়ে অ্যাকাউন্ট খুলুন।",
+            "Mobile number or password did not match. New here? Create your account with email or Google."));
         }).catch(function(){
           custBusy = false;
           setCustMsg("err", L("সার্ভারে পৌঁছানো যায়নি — সংযোগ দেখে আবার চেষ্টা করুন।", "Could not reach the server — check your connection and try again."));
