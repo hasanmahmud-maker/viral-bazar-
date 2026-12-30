@@ -2,7 +2,7 @@
 
 Viral Bazar e-commerce website — household items, games and showpieces, cash on delivery across Bangladesh, WhatsApp ordering.
 
-- Live site: https://viral-bazar.pages.dev
+- Live site: https://viralbazar.shop
 - WhatsApp: 01325-252615
 - Facebook: https://www.facebook.com/viralbazaarbsl
 

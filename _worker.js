@@ -15,7 +15,10 @@
 
 const SUPABASE_URL = "https://emrqjzazsrbmzhdnrdln.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_7YYBlUxakcBtbrF0hdEKVA_dl2UujK-";
-const SITE_ORIGIN = "https://viral-bazar.pages.dev";
+/* Canonical public origin (2026-12-30): viralbazar.shop is the live
+   domain; viral-bazar.pages.dev stays reachable as a fallback but must
+   never appear in canonical/OG/JSON-LD/sitemap/share output. */
+const SITE_ORIGIN = "https://viralbazar.shop";
 
 /* Security headers (2026-12-24 hardening). Set on EVERY worker
    response because _headers may not apply to advanced-mode worker
@@ -378,6 +381,16 @@ async function serveProductPage(request, env, sku) {
     '<script src="/assets/js/00-ssr-bootstrap.js?v=20261224-sec2"></script>',
   ].join("\n    ");
   html = html.replace(/<title>[^<]*<\/title>/, "");
+  /* Drop the homepage canonical/OG/description so the product tags below
+     are the only ones scrapers see, and pin relative asset URLs to the
+     site root: without <base>, /product/<sku> resolves assets/... to
+     /product/assets/... (HTML fallback, dead CSS/JS = glitched page). */
+  html = html
+    .replace(/<link rel="canonical"[^>]*>/, "")
+    .replace(/<meta property="og:(?:type|title|description|url|image)"[^>]*>/g, "")
+    .replace(/<meta name="description"[^>]*>/, "")
+    .replace(/<meta name="twitter:[^"]*"[^>]*>/g, "")
+    .replace("<head>", '<head>\n    <base href="/" />');
   html = html.replace("</head>", "    " + head + "\n  </head>");
   return htmlResponse(html);
 }
@@ -470,6 +483,18 @@ async function proxyRest(path, rewriteProducts) {
 async function route(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
+
+    /* Canonical host: www permanently redirects to the apex domain.
+       pages.dev is left serving as a fallback (canonical tags point
+       here), so old links keep working without leaking the old domain. */
+    if (url.hostname === "www.viralbazar.shop") {
+      return Response.redirect("https://viralbazar.shop" + path + url.search, 301);
+    }
+    /* Legacy duplicate copy of the old site still sitting in the repo:
+       never serve it publicly, send visitors to the real homepage. */
+    if (path === "/viral-bazar-site" || path.startsWith("/viral-bazar-site/")) {
+      return Response.redirect(new URL("/", request.url).toString(), 301);
+    }
 
     if (request.method === "POST" && path === "/api/cart/quote") {
       try {

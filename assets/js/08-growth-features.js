@@ -12,7 +12,7 @@
          coupon, no fake payment, no analytics script at all until
          the admin saves a Pixel / GA id.
          ============================================================ */
-      var VB_SITE_URL = "https://viral-bazar.pages.dev/";
+      var VB_SITE_URL = "https://viralbazar.shop/";
       function vbAnonAuth(){ return { "Authorization": "Bearer " + (custToken || SETTINGS.order_system.supabaseAnonKey) }; }
 
       /* ---------- analytics (Facebook Pixel + Google Analytics) ---------- */
