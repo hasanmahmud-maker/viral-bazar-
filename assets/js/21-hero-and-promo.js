@@ -103,8 +103,8 @@
     if (b) goToSlide(Number(b.getAttribute('data-hero-slide')) || 0);
   });
 
-  /* Team hero photos are served same-origin by the worker
-     (/assets/hero-team-N-v2-20261230.webp). Older settings and
+  /* Team hero photos are static files of the site
+     (/assets/hero-team-N-v4.webp, shipped in the repo). Older settings and
      phone-cached live-content payloads may still carry the
      cross-origin Supabase Storage URL (private/no-cache, slow or
      blocked on mobile networks — hero showed blank on Hasan's
@@ -112,8 +112,8 @@
      same-origin path before it is ever used as an img src. */
   function normalizeHeroPhoto(src) {
     src = String(src || '').trim();
-    var m = src.match(/hero-team-([123])(?:-v2)?-20261230\.(?:webp|jpg)/);
-    if (m) return '/assets/hero-team-' + m[1] + '-v2-20261230.webp';
+    var m = src.match(/hero-team-([123])(?:-v\d+)?-20261230\.(?:webp|jpg)/);
+    if (m) return '/assets/hero-team-' + m[1] + '-v4.webp';
     return src;
   }
   /* Swap an img to a new photo only after it has loaded, so the
