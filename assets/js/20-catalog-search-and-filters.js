@@ -1,6 +1,6 @@
 /* ============================================================
    Viral Bazar — 20-catalog-search-and-filters.js
-   Catalog discovery: Bangla/English search, typeahead, facet filters, sorts, load-more pagination.
+   Catalog discovery: Bangla/English search, typeahead, facet filters, sorts. All matching products render at once (no Load More — Hasan, 2026-12-30).
    Plain classic script/CSS, loaded in numbered order from
    index.html (no modules, no eval — phone webviews block those).
    Full file map: assets/FILE-MAP.md
@@ -12,7 +12,7 @@
    - Facet filters: availability (in stock / pre-order), price range,
      offers only, brand (when brands exist), category counts
    - Extra sorts: newest, name A-Z, biggest discount
-   - Load-more pagination with an honest "showing X of Y" count
+   - Every matching product renders at once (no pagination gate)
    - URL query-state sync (?q=&cat=&sort=&min=&max=&stock=&offer=&brand=)
    - Live wiring: on the deployed site, queries go to the Phase 2 worker
      endpoint GET /api/catalog/search (Supabase catalog_search RPC) and its
@@ -25,14 +25,11 @@
   "use strict";
   if (typeof visibleProducts !== "function" || typeof renderProducts !== "function") return;
 
-  var PAGE = 12;
   var state = {
     avail: "",            /* "" | "in_stock" | "preorder" */
     min: null, max: null, /* price range, taka */
     offer: false,
     brand: "",
-    limit: PAGE,
-    slicing: false,
     sig: "",
     serverIds: null,      /* ordered SKUs from /api/catalog/search */
     serverKey: "",
@@ -131,8 +128,7 @@
     return list;
   }
   visibleProducts = function () {
-    var list = filteredList();
-    return state.slicing ? list.slice(0, state.limit) : list;
+    return filteredList();
   };
 
   function queryKey() {
@@ -159,7 +155,7 @@
     if (serverDead || typeof fetch !== "function") return;
     var host = "";
     try { host = location.hostname || ""; } catch (e) { return; }
-    if (!/(^|\.)pages\.dev$/.test(host) && host.indexOf("viral-bazar") < 0) return;
+    if (!/(^|\.)pages\.dev$/.test(host) && host.indexOf("viral-bazar") < 0 && host.indexOf("viralbazar.shop") < 0) return;
     var q = (window.searchQuery || "").trim();
     if (!q && !serverSort() && !anyFacet() && (window.activeCat || "all") === "all") return;
     var key = queryKey();
@@ -174,7 +170,7 @@
       if (state.avail) params.set("availability", state.avail);
       params.set("sort", serverSort() || "newest");
       params.set("page", "1");
-      params.set("per_page", "100");
+      params.set("per_page", "500");
       fetch("/api/catalog/search?" + params.toString(), { headers: { "Accept": "application/json" } })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (data) {
@@ -189,7 +185,7 @@
   }
 
   /* ---------- facet bar UI ---------- */
-  var bar = null, moreWrap = null;
+  var bar = null;
   function brands() {
     var out = [];
     (window.PRODUCTS || []).forEach(function (p) { if (p.brand && out.indexOf(p.brand) < 0) out.push(p.brand); });
@@ -226,21 +222,6 @@
     bar.addEventListener("keydown", function (e) {
       if (e.key === "Enter" && (e.target.id === "vb2Min" || e.target.id === "vb2Max")) e.target.blur();
     });
-
-    var grid = document.getElementById("grid");
-    if (grid) {
-      moreWrap = document.createElement("div");
-      moreWrap.className = "vb2-more";
-      moreWrap.id = "vb2More";
-      moreWrap.hidden = true;
-      grid.parentNode.insertBefore(moreWrap, grid.nextSibling);
-      moreWrap.addEventListener("click", function (e) {
-        if (e.target.closest && e.target.closest("#vb2MoreBtn")) {
-          state.limit += PAGE;
-          renderProducts();
-        }
-      });
-    }
   }
   function paintBar() {
     if (!bar) return;
@@ -366,32 +347,19 @@
     return used;
   }
 
-  /* ---------- render wrapper: pagination, count, empty state ---------- */
+  /* ---------- render wrapper: count, empty state (all products show) ---------- */
   var prevRender = renderProducts;
   renderProducts = function () {
     buildBar();
-    var sig = queryKey();
-    if (sig !== state.sig) { state.sig = sig; state.limit = PAGE; }
+    state.sig = queryKey();
     var full = filteredList();
-    state.slicing = true;
-    try { prevRender(); } finally { state.slicing = false; }
+    prevRender();
 
-    var shown = Math.min(state.limit, full.length);
     var countEl = document.getElementById("prodCount");
     if (countEl && full.length) {
       countEl.textContent = bn()
-        ? digits(full.length) + "টির মধ্যে " + digits(shown) + "টি পণ্য"
-        : "Showing " + shown + " of " + full.length + (full.length === 1 ? " product" : " products");
-    }
-    if (moreWrap) {
-      if (full.length > shown) {
-        moreWrap.hidden = false;
-        moreWrap.innerHTML =
-          '<button type="button" id="vb2MoreBtn">' + T("আরো পণ্য দেখুন", "Load more products") + "</button>" +
-          "<span>" + (bn()
-            ? digits(full.length) + "টির মধ্যে " + digits(shown) + "টি দেখানো হচ্ছে"
-            : "Showing " + shown + " of " + full.length) + "</span>";
-      } else moreWrap.hidden = true;
+        ? digits(full.length) + "টি পণ্য"
+        : "Showing " + full.length + (full.length === 1 ? " product" : " products");
     }
     if (!full.length && (anyFacet() || (window.searchQuery || "").trim())) {
       var grid = document.getElementById("grid");
