@@ -46,8 +46,64 @@
           '</div>' +
         '</article>';
       }
+      /* ---------- Trending: rotate through every product in random order ---------- */
+      var TREND_EVERY_MS = 4000;
+      var trendIds = [], trendQueue = [], trendBusy = false, trendSeen = true, trendHover = false, trendTouchedAt = 0;
+      function nextTrendIds(){
+        var picks = [], guard = 0;
+        while (picks.length < 4 && guard++ < 3){
+          while (trendQueue.length && picks.length < 4){
+            var id = trendQueue.pop();
+            if (prodById(id) && picks.indexOf(id) < 0) picks.push(id);
+          }
+          if (picks.length < 4){ /* everything has had a turn: reshuffle */
+            trendQueue = PRODUCTS.map(function(p){ return p.id; });
+            for (var i = trendQueue.length - 1; i > 0; i--){
+              var j = Math.floor(Math.random() * (i + 1)), t = trendQueue[i];
+              trendQueue[i] = trendQueue[j]; trendQueue[j] = t;
+            }
+          }
+        }
+        return picks;
+      }
+      function rotateTrending(){
+        var grid = document.getElementById("trendGrid");
+        /* Hold still while a customer is looking closely or tapping, or cannot see it. */
+        if (!grid || trendBusy || document.hidden || !trendSeen || trendHover ||
+            Date.now() - trendTouchedAt < 8000 || PRODUCTS.length <= 4) return;
+        var ids = nextTrendIds();
+        trendBusy = true;
+        /* load the next pictures first so the cards do not flash empty */
+        var probe = document.createElement("div");
+        probe.innerHTML = ids.map(function(id){ return cardHTML(prodById(id), true, true); }).join("");
+        var waits = Array.prototype.map.call(probe.querySelectorAll("img"), function(img){
+          return new Promise(function(done){
+            if (img.complete) return done();
+            img.onload = img.onerror = done;
+          });
+        });
+        Promise.race([Promise.all(waits), new Promise(function(done){ setTimeout(done, 2500); })]).then(function(){
+          grid.style.transition = "opacity .35s ease";
+          grid.style.opacity = "0";
+          setTimeout(function(){
+            trendIds = ids; renderFeatured();
+            grid.style.opacity = "1"; trendBusy = false;
+          }, 350);
+        });
+      }
+      (function startTrending(){
+        var grid = document.getElementById("trendGrid"); if (!grid) return;
+        grid.addEventListener("pointerenter", function(e){ if (e.pointerType === "mouse") trendHover = true; });
+        grid.addEventListener("pointerleave", function(){ trendHover = false; });
+        grid.addEventListener("pointerdown", function(){ trendTouchedAt = Date.now(); });
+        if (window.IntersectionObserver){
+          trendSeen = false;
+          new IntersectionObserver(function(entries){ trendSeen = entries[entries.length - 1].isIntersecting; }).observe(grid);
+        }
+        setInterval(rotateTrending, TREND_EVERY_MS);
+      })();
       function renderFeatured(){
-        var feat = FEATURED_IDS.map(function(id){ return prodById(id); }).filter(Boolean).slice(0, 4);
+        var feat = (trendIds.length ? trendIds : FEATURED_IDS).map(function(id){ return prodById(id); }).filter(Boolean).slice(0, 4);
         var grid = document.getElementById("trendGrid") || document.getElementById("featGrid");
         var sig = lang + "|" + feat.map(function(p){ return p.id + ":" + p.price + ":" + (wishlist[p.id] ? 1 : 0); }).join(",");
         if (grid && grid.getAttribute("data-sig") !== sig){ grid.setAttribute("data-sig", sig); grid.innerHTML = feat.map(function(p, i){ return cardHTML(p, i < 4, true); }).join(""); }
