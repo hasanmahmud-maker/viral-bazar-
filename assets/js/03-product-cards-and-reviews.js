@@ -70,6 +70,20 @@
         else if (sortMode === "popular") list.sort(function(a,b){ return a.pop - b.pop; });
         return list;
       }
+      var ALL_PRODUCTS_PREVIEW = 12;
+      var showAllProducts = false;
+      function addLoadAllButton(grid){
+        var wrap = document.createElement("div");
+        wrap.style.cssText = "grid-column:1/-1;display:flex;justify-content:center;padding:1.5rem 0 .5rem";
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "loadAllProducts";
+        btn.textContent = "Load all products";
+        btn.style.cssText = "background:#E7E2DC;color:#1A1A1A;border:0;cursor:pointer;padding:1rem 2.5rem;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase";
+        btn.addEventListener("click", function(){ showAllProducts = true; renderProducts(); });
+        wrap.appendChild(btn);
+        grid.appendChild(wrap);
+      }
       function renderProducts(){
         var shown = visibleProducts();
         var grid = document.getElementById("grid");
@@ -97,7 +111,13 @@
           }
           grid.innerHTML = '<p class="empty-note">' + s(!PRODUCTS.length && !searchQuery ? "products_coming" : "no_products") + '</p>'; return;
         }
-        grid.innerHTML = shown.map(function(p, i){ return cardHTML(p, i < 4, false); }).join("");
+        /* Unfiltered "All Products" starts with the first few; a category, search or
+           filter narrows the list, so every match is shown there. */
+        var collapsed = !showAllProducts && activeCat === "all" && !searchQuery &&
+          shown.length === PRODUCTS.length && shown.length > ALL_PRODUCTS_PREVIEW;
+        var list = collapsed ? shown.slice(0, ALL_PRODUCTS_PREVIEW) : shown;
+        grid.innerHTML = list.map(function(p, i){ return cardHTML(p, i < 4, false); }).join("");
+        if (collapsed) addLoadAllButton(grid);
       }
       function renderFilters(){
         var keys = ["all"].concat(Object.keys(CATS));

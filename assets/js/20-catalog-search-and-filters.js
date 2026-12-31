@@ -1,6 +1,6 @@
 /* ============================================================
    Viral Bazar — 20-catalog-search-and-filters.js
-   Catalog discovery: Bangla/English search, typeahead, facet filters, sorts. All matching products render at once (no Load More — Hasan, 2026-12-30).
+   Catalog discovery: Bangla/English search, typeahead, facet filters, sorts. All Products starts collapsed behind a "Load all products" button (see 03).
    Plain classic script/CSS, loaded in numbered order from
    index.html (no modules, no eval — phone webviews block those).
    Full file map: assets/FILE-MAP.md
@@ -12,7 +12,7 @@
    - Facet filters: availability (in stock / pre-order), price range,
      offers only, brand (when brands exist), category counts
    - Extra sorts: newest, name A-Z, biggest discount
-   - Every matching product renders at once (no pagination gate)
+   - Every filtered or searched match renders at once
    - URL query-state sync (?q=&cat=&sort=&min=&max=&stock=&offer=&brand=)
    - Live wiring: on the deployed site, queries go to the Phase 2 worker
      endpoint GET /api/catalog/search (Supabase catalog_search RPC) and its
