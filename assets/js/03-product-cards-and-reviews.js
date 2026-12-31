@@ -128,15 +128,19 @@
       }
       var ALL_PRODUCTS_PREVIEW = 12;
       var showAllProducts = false;
-      function addLoadAllButton(grid){
+      function addListToggleButton(grid){
         var wrap = document.createElement("div");
         wrap.style.cssText = "grid-column:1/-1;display:flex;justify-content:center;padding:1.5rem 0 .5rem";
         var btn = document.createElement("button");
         btn.type = "button";
-        btn.id = "loadAllProducts";
-        btn.textContent = "Load all products";
+        btn.id = showAllProducts ? "showLessProducts" : "loadAllProducts";
+        btn.textContent = showAllProducts ? "Show less" : "Load all products";
         btn.style.cssText = "background:#E7E2DC;color:#1A1A1A;border:0;cursor:pointer;padding:1rem 2.5rem;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase";
-        btn.addEventListener("click", function(){ showAllProducts = true; renderProducts(); });
+        btn.addEventListener("click", function(){
+          showAllProducts = !showAllProducts; renderProducts();
+          /* after closing the long list, return the customer to its start */
+          if (!showAllProducts) document.getElementById("products").scrollIntoView({ block: "start" });
+        });
         wrap.appendChild(btn);
         grid.appendChild(wrap);
       }
@@ -169,11 +173,12 @@
         }
         /* Unfiltered "All Products" starts with the first few; a category, search or
            filter narrows the list, so every match is shown there. */
-        var collapsed = !showAllProducts && activeCat === "all" && !searchQuery &&
+        var canCollapse = activeCat === "all" && !searchQuery &&
           shown.length === PRODUCTS.length && shown.length > ALL_PRODUCTS_PREVIEW;
+        var collapsed = canCollapse && !showAllProducts;
         var list = collapsed ? shown.slice(0, ALL_PRODUCTS_PREVIEW) : shown;
         grid.innerHTML = list.map(function(p, i){ return cardHTML(p, i < 4, false); }).join("");
-        if (collapsed) addLoadAllButton(grid);
+        if (canCollapse) addListToggleButton(grid);
       }
       function renderFilters(){
         var keys = ["all"].concat(Object.keys(CATS));
